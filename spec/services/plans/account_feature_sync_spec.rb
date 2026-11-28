@@ -20,16 +20,22 @@ RSpec.describe Plans::AccountFeatureSync do
     expect(account.reload).to be_feature_enabled(flag)
   end
 
-  it 'keeps the Copilot ask bar enabled across plan changes without granting Captain' do
-    expect(described_class::BASE_FLAGS).to include('copilot_ask_bar')
-    account.disable_features!('copilot_ask_bar')
+  it 'gives the Copilot ask bar to plans with AI tools for agents and honors exceptions' do
+    expect(Plan::PLAN_FLAGS).to include('copilot_ask_bar')
+    expect(described_class::BASE_FLAGS).not_to include('copilot_ask_bar')
+
+    plan.update!(feature_keys: %w[captain_integration captain_tasks])
     described_class.call(account)
     expect(account.reload).to be_feature_enabled('copilot_ask_bar')
 
-    plan.update!(feature_keys: ['automations'])
+    plan.update!(feature_keys: %w[captain_integration])
+    described_class.call(account)
+    expect(account.reload).not_to be_feature_enabled('copilot_ask_bar')
+
+    AccountFeatureOverride.create!(account: account, created_by: create(:user), feature_key: 'captain_tasks', enabled: true,
+                                   reason: 'test override')
     described_class.call(account)
     expect(account.reload).to be_feature_enabled('copilot_ask_bar')
-    expect(account).not_to be_feature_enabled('captain_integration')
   end
 
   it 'syncs the assigned plan after account creation and plan changes' do

@@ -207,7 +207,7 @@ class Plan < ApplicationRecord # rubocop:disable Metrics/ClassLength
       key: 'captain_tasks', label_en: 'AI tools for agents', label_es: 'Herramientas de IA para agentes',
       description_en: 'Summarize, rewrite, and suggest replies with AI.',
       description_es: 'Resumir, reescribir y sugerir respuestas con IA.',
-      group: 'AI', flags: %w[captain_tasks]
+      group: 'AI', flags: %w[captain_tasks copilot_ask_bar]
     },
     {
       key: 'calendar_integration', label_en: 'Calendars', label_es: 'Calendarios',
