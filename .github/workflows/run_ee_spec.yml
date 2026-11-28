@@ -123,6 +123,9 @@ jobs:
       - name: Install pnpm dependencies
         run: pnpm i
 
+      - name: Build Vite assets for backend tests
+        run: bundle exec vite build --mode test
+
       - name: Prepare process databases
         shell: bash
         run: |
@@ -198,6 +201,8 @@ jobs:
           exit "$STATUS"
         env:
           NODE_OPTIONS: --openssl-legacy-provider
+          # All RSpec processes share the assets built before the tests.
+          VITE_RUBY_AUTO_BUILD: 'false'
 
       - name: Upload test results
         uses: actions/upload-artifact@v4
