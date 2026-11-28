@@ -19,7 +19,9 @@ class AccountDashboard < Administrate::BaseDashboard
                                  # Add all_features last so it appears after manually_managed_features
                                  attributes[:all_features] = AccountFeaturesField
                                  attributes[:captain_models] = CaptainModelOverridesField
-                                 attributes[:plan] = Field::BelongsTo.with_options(searchable: true, searchable_field: 'name', order: 'display_order ASC')
+                                 attributes[:plan] = Field::BelongsTo.with_options(
+                                   searchable: true, searchable_fields: [:name], order: 'display_order ASC'
+                                 )
 
                                  attributes
                                else
