@@ -4,6 +4,22 @@ RSpec.describe Plans::AccountFeatureSync do
   let(:plan) { Plan.create!(name: 'Feature plan', slug: 'feature-plan', feature_keys: %w[captain_integration automations]) }
   let(:account) { create(:account, plan: plan) }
 
+  it 'treats WhatsApp quick setup as a base flag across plan changes' do
+    flag = 'whatsapp_embedded_signup_inbox_creation'
+    expect(described_class::BASE_FLAGS).to include(flag)
+    expect(described_class::SYSTEM_FLAGS).not_to include(flag)
+    expect(Plan::PLAN_FLAGS).not_to include(flag)
+    account.disable_features!(flag)
+
+    expect(described_class.preview(account)).to include(flag => [false, true])
+    described_class.call(account)
+    expect(account.reload).to be_feature_enabled(flag)
+
+    plan.update!(feature_keys: ['captain_integration'])
+    described_class.call(account)
+    expect(account.reload).to be_feature_enabled(flag)
+  end
+
   it 'syncs the assigned plan after account creation and plan changes' do
     expect(account).to be_feature_automations
 

@@ -117,6 +117,7 @@ RSpec.describe Account do
 
     it 'reschedules the overdue backlog in the same transaction that re-enables the flag' do
       row = create(:automation_rule_pending_execution, account: account, due_at: 5.days.ago)
+      original_due_at = row.due_at
 
       ActiveRecord::Base.transaction(requires_new: true) do
         account.enable_features!('delayed_automations')
@@ -127,7 +128,7 @@ RSpec.describe Account do
       end
 
       expect(account.reload.feature_delayed_automations?).to be(false)
-      expect(row.reload.due_at).to be_within(5.seconds).of(5.days.ago)
+      expect(row.reload.due_at).to eq(original_due_at)
     end
 
     it 'leaves the backlog alone when the flag is turned off' do
@@ -142,6 +143,15 @@ RSpec.describe Account do
 
   describe 'feature flag columns' do
     let(:account) { described_class.new(name: 'Test Account') }
+
+    it 'enables WhatsApp quick setup for new accounts using the installation defaults' do
+      InstallationConfig.find_or_initialize_by(name: 'ACCOUNT_LEVEL_FEATURE_DEFAULTS').update!(
+        value: Featurable::FEATURE_LIST,
+        locked: true
+      )
+
+      expect(create(:account)).to be_feature_enabled('whatsapp_embedded_signup_inbox_creation')
+    end
 
     it 'configures the account feature flag extension column' do
       expect(described_class.flag_columns).to include('feature_flags', 'feature_flags_ext_1')
