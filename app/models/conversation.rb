@@ -87,8 +87,8 @@ class Conversation < ApplicationRecord
   validate :validate_referer_url
   validate :validate_business_rules_on_status_change, if: :will_save_change_to_status?
 
-  enum status: { open: 0, resolved: 1, pending: 2, snoozed: 3 }
-  enum priority: { low: 0, medium: 1, high: 2, urgent: 3 }
+  enum :status, { open: 0, resolved: 1, pending: 2, snoozed: 3 }
+  enum :priority, { low: 0, medium: 1, high: 2, urgent: 3 }
 
   # Captain answers a pending conversation it owns: upstream's typed AI assignee (assigned automatically when Captain
   # engages a new conversation, or by an agent from the assignment dropdown).

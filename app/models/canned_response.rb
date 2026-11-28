@@ -30,8 +30,8 @@ class CannedResponse < ApplicationRecord
   belongs_to :reviewed_by,
              class_name: :User, optional: true
 
-  enum visibility: { personal: 0, global: 1 }
-  enum approval_status: { pending: 0, approved: 1, rejected: 2 }
+  enum :visibility, { personal: 0, global: 1 }
+  enum :approval_status, { pending: 0, approved: 1, rejected: 2 }
 
   def set_visibility(user, params)
     self.visibility = params[:visibility] if params[:visibility].present?
