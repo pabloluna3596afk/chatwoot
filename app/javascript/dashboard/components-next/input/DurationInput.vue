@@ -10,25 +10,20 @@ const props = defineProps({
   min: { type: Number, default: 0 },
   max: { type: Number, default: Infinity },
   disabled: { type: Boolean, default: false },
+  units: { type: Array, default: () => Object.values(DURATION_UNITS) },
 });
 
 defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
-const unitOptions = computed(() => [
-  {
-    value: DURATION_UNITS.MINUTES,
-    label: t('DURATION_INPUT.MINUTES'),
-  },
-  {
-    value: DURATION_UNITS.HOURS,
-    label: t('DURATION_INPUT.HOURS'),
-  },
-  {
-    value: DURATION_UNITS.DAYS,
-    label: t('DURATION_INPUT.DAYS'),
-  },
-]);
+const unitOptions = computed(() => {
+  const labels = {
+    [DURATION_UNITS.MINUTES]: t('DURATION_INPUT.MINUTES'),
+    [DURATION_UNITS.HOURS]: t('DURATION_INPUT.HOURS'),
+    [DURATION_UNITS.DAYS]: t('DURATION_INPUT.DAYS'),
+  };
+  return props.units.map(value => ({ value, label: labels[value] }));
+});
 const duration = defineModel('modelValue', { type: Number, default: null });
 const unit = defineModel('unit', {
   type: String,
@@ -37,6 +32,8 @@ const unit = defineModel('unit', {
     return Object.values(DURATION_UNITS).includes(value);
   },
 });
+
+let hasTypedValue = false;
 
 const convertToMinutes = newValue => {
   if (unit.value === DURATION_UNITS.MINUTES) {
@@ -60,6 +57,7 @@ const transformedValue = computed({
     return 0;
   },
   set(newValue) {
+    hasTypedValue = true;
     if (newValue == null || newValue === '') {
       duration.value = null;
       return;
@@ -69,8 +67,9 @@ const transformedValue = computed({
 });
 
 const normalizeDuration = () => {
-  if (duration.value == null) return;
+  if (!hasTypedValue || duration.value == null) return;
 
+  hasTypedValue = false;
   duration.value = Math.min(Math.max(duration.value, props.min), props.max);
 };
 
@@ -120,14 +119,12 @@ watch(unit, () => {
     :disabled="disabled"
     class="max-sm:!min-h-11 mb-0 text-sm disabled:outline-n-weak disabled:opacity-40"
   >
-    <option :value="DURATION_UNITS.MINUTES">
-      {{ t('DURATION_INPUT.MINUTES') }}
-    </option>
-    <option :value="DURATION_UNITS.HOURS">
-      {{ t('DURATION_INPUT.HOURS') }}
-    </option>
-    <option :value="DURATION_UNITS.DAYS">
-      {{ t('DURATION_INPUT.DAYS') }}
+    <option
+      v-for="option in unitOptions"
+      :key="option.value"
+      :value="option.value"
+    >
+      {{ option.label }}
     </option>
   </select>
 </template>
