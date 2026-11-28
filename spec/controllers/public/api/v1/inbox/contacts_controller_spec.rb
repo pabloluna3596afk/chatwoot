@@ -91,6 +91,21 @@ RSpec.describe 'Public Inbox Contacts API', type: :request do
       expect(data.keys).not_to include('account_id', 'identifier', 'custom_attributes', 'additional_attributes', 'company_id')
     end
 
+    it 'keeps an anonymous API session apart from an identified contact matching its email' do
+      anonymous_contact = create(:contact, account: api_channel.account)
+      anonymous_session = create(:contact_inbox, contact: anonymous_contact, inbox: api_channel.inbox)
+      identified_contact = create(:contact, account: api_channel.account, identifier: 'customer-1', email: 'customer@test.com',
+                                            name: 'Customer', phone_number: '+15555550100')
+
+      patch "/public/api/v1/inboxes/#{api_channel.identifier}/contacts/#{anonymous_session.source_id}",
+            params: { email: identified_contact.email }
+
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body).to include('id' => anonymous_contact.id, 'name' => anonymous_contact.name, 'phone_number' => nil)
+      expect(anonymous_session.reload.contact_id).to eq anonymous_contact.id
+      expect(anonymous_contact.reload.email).to be_nil
+    end
+
     it 'does not update a contact with a hash for a different identifier' do
       other_hash = OpenSSL::HMAC.hexdigest('sha256', api_channel.hmac_token, 'other-identifier')
 

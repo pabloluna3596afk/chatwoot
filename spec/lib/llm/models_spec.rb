@@ -3,6 +3,21 @@
 require 'rails_helper'
 
 RSpec.describe Llm::Models do
+  describe 'RubyLLM model registry' do
+    it 'registers the OpenAI GPT-6.1 Sol pricing and capabilities' do
+      registry = JSON.parse(Rails.root.join('config/llm_models.json').read)
+      matches = registry.select { |model| model['id'] == 'gpt-6.1-sol' && model['provider'] == 'openai' }
+
+      expect(matches.size).to eq(1)
+      model = matches.first
+      expect(model['capabilities']).to include('function_calling', 'reasoning')
+      expect(model.dig('pricing', 'text_tokens', 'standard')).to include(
+        'input_per_million' => 2, 'output_per_million' => 10, 'cache_read_input_per_million' => 0.1
+      )
+      expect(model.dig('pricing', 'text_tokens', 'long_context_threshold')).to eq(272_000)
+    end
+  end
+
   describe '.providers' do
     it 'loads provider metadata from the config' do
       expect(described_class.providers).to include(
