@@ -44,6 +44,7 @@ const buildStore = ({
   drafts = {},
   uiSettings = {},
   inboxes,
+  lastEmail = null,
   isMetaMessageSendingDisabled = false,
 }) =>
   createStore({
@@ -74,7 +75,7 @@ const buildStore = ({
       getCurrentAccountId: () => 1,
       getMessageSignature: () => '',
       getUISettings: () => uiSettings,
-      getLastEmailInSelectedChat: () => null,
+      getLastEmailInSelectedChat: () => lastEmail,
       'globalConfig/get': () => ({}),
       'globalConfig/isMetaMessageSendingDisabled': () =>
         isMetaMessageSendingDisabled,
@@ -100,6 +101,7 @@ const mountWith = ({
   drafts,
   uiSettings,
   inboxes,
+  lastEmail,
   isMetaMessageSendingDisabled,
 }) => {
   const store = buildStore({
@@ -109,6 +111,7 @@ const mountWith = ({
     drafts,
     uiSettings,
     inboxes,
+    lastEmail,
     isMetaMessageSendingDisabled,
   });
   const wrapper = shallowMount(ReplyBox, {
@@ -851,6 +854,66 @@ describe('ReplyBox', () => {
       expect(store.getters['draftMessages/getReplyEditorMode']).toBe(
         REPLY_EDITOR_MODES.NOTE
       );
+    });
+  });
+  describe('email quote flag', () => {
+    const EMAIL_INBOX = {
+      channel_type: 'Channel::Email',
+      email: 'support@acme.inc',
+    };
+    const LAST_EMAIL = {
+      id: 5,
+      message_type: 0,
+      content: 'Where is my order?',
+      created_at: 1700000000,
+      content_attributes: { email: { from: ['priya@example.com'] } },
+    };
+    const mountEmail = () =>
+      mountWith({
+        inbox: EMAIL_INBOX,
+        chat: REPLIABLE,
+        lastEmail: LAST_EMAIL,
+        uiSettings: { channel_email_quoted_reply_enabled: true },
+      });
+
+    it('flags a reply that ends with the appended thread', () => {
+      const { wrapper } = mountEmail();
+
+      const payload = wrapper.vm.getMessagePayload('It ships today.');
+
+      expect(payload.message).toContain('> Where is my order?');
+      expect(payload.contentAttributes).toEqual({ email_quote_appended: true });
+      wrapper.unmount();
+    });
+
+    it('marks the reply as unquoted when the agent disables the thread', () => {
+      const { wrapper } = mountWith({
+        inbox: EMAIL_INBOX,
+        chat: REPLIABLE,
+        lastEmail: LAST_EMAIL,
+        uiSettings: { channel_email_quoted_reply_enabled: false },
+      });
+
+      const payload = wrapper.vm.getMessagePayload('It ships today.');
+
+      expect(payload.message).toBe('It ships today.');
+      expect(payload.contentAttributes).toEqual({
+        email_quote_appended: false,
+      });
+      wrapper.unmount();
+    });
+
+    it('sends no flag on a private note', async () => {
+      const { wrapper } = mountEmail();
+      wrapper
+        .findComponent({ name: 'ReplyTopPanel' })
+        .vm.$emit('setReplyMode', REPLY_EDITOR_MODES.NOTE);
+      await nextTick();
+
+      const payload = wrapper.vm.getMessagePayload('Internal note');
+
+      expect(payload.contentAttributes).toBeUndefined();
+      wrapper.unmount();
     });
   });
 });
