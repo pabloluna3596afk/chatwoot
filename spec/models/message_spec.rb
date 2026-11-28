@@ -445,6 +445,11 @@ RSpec.describe Message do
       expect(message.webhook_data.key?(:attachments)).to be false
     end
 
+    it 'contains the message status' do
+      message = create(:message, status: :delivered)
+      expect(message.webhook_data[:status]).to eq('delivered')
+    end
+
     it 'uses raw content without markdown rendering for webhook content' do
       message = create(:message, content: 'Test **bold** content')
 
@@ -950,6 +955,43 @@ RSpec.describe Message do
       message = create(:message, additional_attributes: { 'template_params' => { 'name' => 'saludo', 'processed_params' => {} } })
 
       expect(message.attachments).to be_empty
+    end
+  end
+
+  describe '#content_without_email_quoted_thread' do
+    let(:email_inbox) { create(:inbox, channel: create(:channel_email)) }
+    let(:conversation) { create(:conversation, inbox: email_inbox) }
+    let(:history) { "> On Monday customer wrote:\n>\n> Where is my order?" }
+    let(:message) { build(:message, conversation: conversation, message_type: :outgoing, content: "It ships today.\n\n#{history}") }
+
+    it 'removes only the trailing thread from legacy email replies' do
+      expect(message.email_quoted_thread).to eq(history)
+      expect(message.content_without_email_quoted_thread).to eq('It ships today.')
+    end
+
+    it 'preserves incoming quoted replies' do
+      message.message_type = :incoming
+      expect(message.content_without_email_quoted_thread).to eq(message.content)
+    end
+
+    it 'preserves a quote the agent wrote when the composer appended no history' do
+      message.content_attributes['email_quote_appended'] = false
+      expect(message.content_without_email_quoted_thread).to eq(message.content)
+    end
+
+    it 'preserves quoted lines followed by an inline answer' do
+      message.content += "\n\nPlease send the invoice."
+      expect(message.content_without_email_quoted_thread).to eq(message.content)
+    end
+
+    it 'leaves non-email replies untouched' do
+      message.conversation = create(:conversation, inbox: create(:inbox))
+      expect(message.content_without_email_quoted_thread).to eq(message.content)
+    end
+
+    it 'keeps empty content for attachment-only replies' do
+      message.content = nil
+      expect(message.content_without_email_quoted_thread).to be_nil
     end
   end
 end

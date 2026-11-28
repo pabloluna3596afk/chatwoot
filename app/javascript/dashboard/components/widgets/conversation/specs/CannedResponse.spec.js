@@ -46,6 +46,13 @@ describe('CannedResponse', () => {
     );
   });
 
+  it('finds a response ignoring accents in the search term', () => {
+    const wrapper = mountPicker({ searchKey: 'thánks' });
+
+    expect(wrapper.findAll('li')).toHaveLength(1);
+    expect(listItem(wrapper).text()).toContain('thanks for writing in');
+  });
+
   it.each(['', 'hello'])(
     'renders markup in variable values as text (search: "%s")',
     searchKey => {

@@ -22,6 +22,7 @@ import ConversationResolveAttributesModal from 'dashboard/components-next/Conver
 
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAlert } from 'dashboard/composables';
+import { useConversationStatsRefetch } from 'dashboard/composables/chatlist/useConversationStatsRefetch';
 import { useBulkActions } from 'dashboard/composables/chatlist/useBulkActions';
 import { useFilter } from 'shared/composables/useFilter';
 import { useTrack } from 'dashboard/composables';
@@ -30,7 +31,6 @@ import {
   useCamelCase,
   useSnakeCase,
 } from 'dashboard/composables/useTransformKeys';
-import { useEmitter } from 'dashboard/composables/emitter';
 import { useBusinessRulesStatusGuard } from 'dashboard/composables/useBusinessRulesStatusGuard';
 
 import { emitter } from 'shared/helpers/mitt';
@@ -908,9 +908,9 @@ function toggleSelectAll(check) {
   selectAllConversations(check, conversationList);
 }
 
-useEmitter('fetch_conversation_stats', () => {
-  if (hasAppliedFiltersOrActiveFolders.value) return;
-  store.dispatch('conversationStats/get', conversationFilters.value);
+useConversationStatsRefetch({
+  filters: conversationFilters,
+  isDisabled: hasAppliedFiltersOrActiveFolders,
 });
 
 function applyBotInboxViewDefaults({ skipFetch = false } = {}) {

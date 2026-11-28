@@ -9,6 +9,28 @@ vi.mock('dashboard/composables/store', () => ({
 }));
 
 describe('CopilotMenuBar', () => {
+  it('keeps its selection anchor when a menu click clears the selection', async () => {
+    const wrapper = mount(CopilotMenuBar, {
+      props: { hasSelection: true, isEditorMenuPopover: true },
+    });
+
+    await wrapper.setProps({ hasSelection: false });
+
+    expect(wrapper.classes()).toContain('selection-menu');
+    wrapper.unmount();
+  });
+
+  it('keeps an unanchored menu unanchored when the selection changes', async () => {
+    const wrapper = mount(CopilotMenuBar, {
+      props: { hasSelection: false, isEditorMenuPopover: true },
+    });
+
+    await wrapper.setProps({ hasSelection: true });
+
+    expect(wrapper.classes()).not.toContain('selection-menu');
+    wrapper.unmount();
+  });
+
   beforeEach(() => {
     useMapGetter.mockReturnValue({ value: REPLY_EDITOR_MODES.REPLY });
   });
