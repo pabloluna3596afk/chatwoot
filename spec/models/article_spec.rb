@@ -289,7 +289,11 @@ RSpec.describe Article do
     [false, true].each do |enabled|
       context "with the feature #{enabled ? 'enabled' : 'disabled'}" do
         before do
-          account.enable_features!('help_center_article_webhooks') if enabled
+          if enabled
+            account.enable_features!('help_center_article_webhooks')
+          else
+            account.disable_features!('help_center_article_webhooks')
+          end
           portal_1.reload
         end
 
@@ -329,11 +333,20 @@ RSpec.describe Article do
           expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with(/article[.]/, any_args)
         end
 
-        it 'does not emit an archive transition from published' do
+        it 'announces leaving published with only the id and status' do
           article.update!(status: :published)
-          expect(Rails.configuration.dispatcher).not_to receive(:dispatch).with('article.updated', any_args)
-
           article.update!(status: :archived, content: 'Private archive')
+
+          if enabled
+            expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
+              'article.updated', kind_of(Time),
+              article_data: { id: article.id, account: account.webhook_data, portal: portal_1.webhook_data,
+                              slug: article.slug, status: 'archived' },
+              changed_attributes: { 'status' => %w[published archived] }
+            )
+          else
+            expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with('article.updated', any_args)
+          end
         end
       end
     end

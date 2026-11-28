@@ -456,7 +456,7 @@
   description: Allow agents to turn auto-translate off or on for individual conversations.
 - name: help_center_article_webhooks
   display_name: Help Center Article Webhooks
-  enabled: false
+  enabled: true
   column: feature_flags_ext_1
   category: integrations
   description: Emit account webhooks only for published help center articles.

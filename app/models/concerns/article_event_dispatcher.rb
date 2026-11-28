@@ -39,6 +39,7 @@ module ArticleEventDispatcher
   end
 
   def dispatch_update_event
+    return dispatch_unpublish_event if unpublished_by_last_save?
     return unless article_webhook_enabled?
 
     changed_attributes = previous_changes.except('draft_title', 'draft_content')
@@ -47,6 +48,19 @@ module ArticleEventDispatcher
     # Previous values on first publication may contain unpublished text.
     changed_attributes = changed_attributes.slice('status') if saved_change_to_status? && status_before_last_save != 'published'
     Rails.configuration.dispatcher.dispatch(ARTICLE_UPDATED, Time.zone.now, article_data: webhook_data, changed_attributes: changed_attributes)
+  end
+
+  # Subscribers keep a public copy, so tell them when it stops being public, without any text.
+  def dispatch_unpublish_event
+    return unless account&.feature_enabled?('help_center_article_webhooks')
+
+    article_data = { id: id, account: account.webhook_data, portal: portal.webhook_data, slug: slug, status: status }
+    changed_attributes = { 'status' => [status_before_last_save, status] }
+    Rails.configuration.dispatcher.dispatch(ARTICLE_UPDATED, Time.zone.now, article_data: article_data, changed_attributes: changed_attributes)
+  end
+
+  def unpublished_by_last_save?
+    saved_change_to_status? && status_before_last_save == 'published' && !published?
   end
 
   def dispatch_destroy_event
