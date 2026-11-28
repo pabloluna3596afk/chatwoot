@@ -58,6 +58,7 @@ RSpec.describe 'Google Translate integration API', type: :request do
   end
 
   it 'rejects invalid settings changed through the generic hook API' do
+    allow(Integrations::GoogleTranslate::CredentialsValidator).to receive(:valid?).and_return(true)
     hook = create(:integrations_hook, :google_translate, account: account)
     allow(Integrations::GoogleTranslate::CredentialsValidator).to receive(:valid?).and_return(false)
 
