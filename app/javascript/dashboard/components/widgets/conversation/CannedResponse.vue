@@ -52,6 +52,8 @@ const highlightMatches = text =>
     : escapeHtml(text);
 
 const buildSnippet = text => {
+  if (!searchTerm.value) return text;
+
   const normalizedText = normalizeForSearch(text).toLowerCase();
   if (normalizedText.length !== text.length) return text;
 
@@ -70,13 +72,12 @@ const resolveContent = message =>
 
 const records = computed(() =>
   cannedResponses.value.map(({ id, short_code: shortCode, content }) => {
-    const plainText = getPlainText(content)
-      .normalize('NFC')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const resolved = resolveContent(content);
+    const plainText = getPlainText(resolved).replace(/\s+/g, ' ').trim();
     return {
       id,
       content,
+      resolved,
       shortCode,
       plainText,
       searchShortCode: normalizeForSearch(shortCode),
@@ -98,6 +99,7 @@ const items = computed(() =>
   filteredRecords.value.map(record => ({
     id: record.id,
     content: record.content,
+    resolved: record.resolved,
     label: `/${record.shortCode}`,
     title: highlightMatches(`/${record.shortCode}`),
     subtitle: highlightMatches(buildSnippet(record.plainText)),
@@ -106,6 +108,7 @@ const items = computed(() =>
 
 const fetchCannedResponses = () => {
   store.dispatch('getCannedResponse', {
+    searchKey: props.searchKey,
     usable: true,
   });
 };
@@ -116,6 +119,7 @@ watch(
   () => props.searchKey,
   value => {
     searchQuery.value = value;
+    fetchCannedResponses();
   }
 );
 
@@ -141,10 +145,7 @@ onMounted(fetchCannedResponses);
     @remove-trigger="emit('removeTrigger')"
   >
     <template #preview="{ item }">
-      <ShortcutPreview
-        :content="resolveContent(item?.content || '')"
-        class="px-4 py-3"
-      />
+      <ShortcutPreview :content="item?.resolved || ''" class="px-4 py-3" />
     </template>
   </CaretAnchoredPicker>
 </template>
