@@ -1,67 +1,42 @@
-<script>
-import { mapGetters } from 'vuex';
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
-import { useAccount } from 'dashboard/composables/useAccount';
+import { useCopilotAskBar } from 'dashboard/composables/useCopilotAskBar';
+import CopilotAskBar from 'dashboard/components-next/copilot/CopilotAskBar.vue';
 import OnboardingView from '../OnboardingView.vue';
 import EmptyStateMessage from './EmptyStateMessage.vue';
 
-export default {
-  components: {
-    OnboardingView,
-    EmptyStateMessage,
-  },
-  props: {
-    isOnExpandedLayout: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  setup() {
-    const { isAdmin } = useAdmin();
-
-    const { accountScopedUrl } = useAccount();
-
-    return {
-      isAdmin,
-      accountScopedUrl,
-    };
-  },
-  computed: {
-    ...mapGetters({
-      currentChat: 'getSelectedChat',
-      allConversations: 'getAllConversations',
-      inboxesList: 'inboxes/getInboxes',
-      uiFlags: 'inboxes/getUIFlags',
-      loadingChatList: 'getChatListLoadingStatus',
-    }),
-    loadingIndicatorMessage() {
-      if (this.uiFlags.isFetching) {
-        return this.$t('CONVERSATION.LOADING_INBOXES');
-      }
-      return this.$t('CONVERSATION.LOADING_CONVERSATIONS');
-    },
-    conversationMissingMessage() {
-      if (!this.isOnExpandedLayout) {
-        return this.$t('CONVERSATION.SELECT_A_CONVERSATION');
-      }
-      return this.$t('CONVERSATION.404');
-    },
-    newInboxURL() {
-      return this.accountScopedUrl('settings/inboxes/new');
-    },
-    emptyClassName() {
-      if (
-        !this.inboxesList.length &&
-        !this.uiFlags.isFetching &&
-        !this.loadingChatList &&
-        this.isAdmin
-      ) {
-        return 'h-full overflow-auto w-full';
-      }
-      return 'flex-1 min-w-0 px-0 flex flex-col items-center justify-center h-full bg-n-surface-1';
-    },
-  },
-};
+const props = defineProps({
+  isOnExpandedLayout: { type: Boolean, default: false },
+});
+const { t } = useI18n();
+const { isAdmin } = useAdmin();
+const { showAskBar } = useCopilotAskBar();
+const currentChat = useMapGetter('getSelectedChat');
+const allConversations = useMapGetter('getAllConversations');
+const inboxesList = useMapGetter('inboxes/getInboxes');
+const uiFlags = useMapGetter('inboxes/getUIFlags');
+const loadingChatList = useMapGetter('getChatListLoadingStatus');
+const loadingIndicatorMessage = computed(() =>
+  uiFlags.value.isFetching
+    ? t('CONVERSATION.LOADING_INBOXES')
+    : t('CONVERSATION.LOADING_CONVERSATIONS')
+);
+const conversationMissingMessage = computed(() =>
+  props.isOnExpandedLayout
+    ? t('CONVERSATION.404')
+    : t('CONVERSATION.SELECT_A_CONVERSATION')
+);
+const emptyClassName = computed(() =>
+  !inboxesList.value.length &&
+  !uiFlags.value.isFetching &&
+  !loadingChatList.value &&
+  isAdmin.value
+    ? 'h-full overflow-auto w-full'
+    : 'flex-1 min-w-0 px-0 flex flex-col items-center justify-center h-full bg-n-surface-1'
+);
 </script>
 
 <template>
@@ -82,15 +57,20 @@ export default {
 
     <div
       v-else-if="!uiFlags.isFetching && !loadingChatList"
-      class="flex flex-col items-center justify-center h-full"
+      class="flex w-full flex-col items-center justify-center h-full"
     >
+      <CopilotAskBar v-if="showAskBar && !isOnExpandedLayout" />
       <!-- No conversations available -->
       <EmptyStateMessage
-        v-if="!allConversations.length"
+        v-if="!showAskBar && !allConversations.length"
         :message="$t('CONVERSATION.NO_MESSAGE_1')"
       />
       <EmptyStateMessage
-        v-else-if="allConversations.length && !currentChat.id"
+        v-else-if="
+          (!showAskBar || isOnExpandedLayout) &&
+          allConversations.length &&
+          !currentChat.id
+        "
         :message="conversationMissingMessage"
       />
     </div>

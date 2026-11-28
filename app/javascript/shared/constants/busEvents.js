@@ -1,4 +1,6 @@
 export const BUS_EVENTS = {
+  ASK_COPILOT: 'copilot_ask',
+  OPEN_COPILOT_PAGE: 'copilot_open_page',
   CALENDAR_EVENTS_CHANGED: 'calendar.events_changed',
   SHOW_ALERT: 'SHOW_ALERT',
   START_NEW_CONVERSATION: 'START_NEW_CONVERSATION',
