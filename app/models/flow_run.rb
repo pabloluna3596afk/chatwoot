@@ -23,7 +23,7 @@ class FlowRun < ApplicationRecord
   belongs_to :account
   has_many :flow_events, dependent: :destroy
 
-  enum state: { running: 0, waiting: 1, completed: 2, handed_off: 3, failed: 4, cancelled: 5 }
+  enum :state, { running: 0, waiting: 1, completed: 2, handed_off: 3, failed: 4, cancelled: 5 }
 
   validates :state, presence: true
 

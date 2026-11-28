@@ -36,3 +36,33 @@ const initializeAccountSuspensionForm = () => {
 };
 
 document.addEventListener('DOMContentLoaded', initializeAccountSuspensionForm);
+
+// Administrate 1.0 uses a Stimulus controller for row navigation. Super Admin's
+// custom tables handle clicks and keyboard activation here to keep full page loads.
+document.addEventListener('click', event => {
+  const row = event.target.closest('tr.js-table-row[data-url]');
+  if (
+    !row ||
+    event.defaultPrevented ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  if (
+    event.target.closest('a, button, input, select, textarea, label') ||
+    window.getSelection()?.toString()
+  )
+    return;
+
+  window.location.assign(row.dataset.url);
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  if (!event.target.matches('tr.js-table-row[data-url]')) return;
+
+  event.preventDefault();
+  window.location.assign(event.target.dataset.url);
+});

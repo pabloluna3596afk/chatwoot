@@ -9,8 +9,8 @@ class AccountPlanUsageDashboard < Administrate::BaseDashboard
   # on pages throughout the dashboard.
   ATTRIBUTE_TYPES = {
     id: Field::Number,
-    account: Field::BelongsTo.with_options(searchable: true, searchable_field: 'name'),
-    plan: Field::BelongsTo.with_options(searchable: true, searchable_field: 'name'),
+    account: Field::BelongsTo.with_options(searchable: true, searchable_fields: [:name]),
+    plan: Field::BelongsTo.with_options(searchable: true, searchable_fields: [:name]),
     period_start: Field::DateTime,
     period_end: Field::DateTime,
     responses_consumed: Field::Number,

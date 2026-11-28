@@ -13,6 +13,13 @@ Rails.application.config.active_storage.content_types_allowed_inline += %w[
   audio/x-wav
 ]
 
+# Rails blocks these untrusted libvips loaders. Serve the originals without variants.
+Rails.application.config.active_storage.variable_content_types -= %w[
+  image/bmp
+  image/vnd.microsoft.icon
+  image/vnd.adobe.photoshop
+]
+
 module ActiveStorageDirectUploadMetadataFilter
   INTERNAL_METADATA_KEYS = %w[identified analyzed composed].freeze
 
