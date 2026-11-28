@@ -150,4 +150,28 @@ RSpec.describe Portal do
       expect(portal.display_title).to eq('Help Center | Acme')
     end
   end
+
+  describe '#remove_locale!' do
+    it 'removes translated and recommended content while preserving persisted settings' do
+      portal = create(:portal, config: {
+                        allowed_locales: %w[en es fr], default_locale: 'en', draft_locales: %w[es fr], layout: 'documentation',
+                        analytics: { ga4_measurement_id: 'G-ABC123' }, social_profiles: { github: 'https://github.com/example' },
+                        locale_translations: { en: { name: 'Help' }, es: { name: 'Ayuda' } },
+                        popular_content: { en: { article_ids: [1] }, es: { article_ids: [2] } }
+                      })
+      category = create(:category, portal: portal, locale: 'es')
+      article = create(:article, portal: portal, category: category)
+      original_config = portal.config.deep_dup
+
+      portal.remove_locale!('es')
+
+      expect(portal.reload.config).to eq(original_config.merge(
+                                           'allowed_locales' => %w[en fr], 'draft_locales' => ['fr'],
+                                           'locale_translations' => { 'en' => { 'name' => 'Help' } },
+                                           'popular_content' => { 'en' => { 'article_ids' => [1] } }
+                                         ))
+      expect(Article.exists?(article.id)).to be(false)
+      expect(Category.exists?(category.id)).to be(false)
+    end
+  end
 end

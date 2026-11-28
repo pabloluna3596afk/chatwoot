@@ -89,7 +89,10 @@
             "CONTACT_UPDATED": "Contacto actualizado",
             "CONVERSATION_TYPING_ON": "Conversación: empieza a escribir",
             "CONVERSATION_TYPING_OFF": "Conversación: deja de escribir",
-            "INBOX_UPDATED": "Bandeja de entrada actualizada"
+            "INBOX_UPDATED": "Bandeja de entrada actualizada",
+            "ARTICLE_CREATED": "Artículo del Centro de Ayuda creado",
+            "ARTICLE_UPDATED": "Artículo del Centro de Ayuda actualizado",
+            "ARTICLE_DELETED": "Artículo del Centro de Ayuda eliminado"
           }
         },
         "NAME": {

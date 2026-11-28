@@ -11579,10 +11579,13 @@
                 "message_updated",
                 "webwidget_triggered",
                 "conversation_typing_on",
-                "conversation_typing_off"
+                "conversation_typing_off",
+                "article_created",
+                "article_updated",
+                "article_deleted"
               ]
             },
-            "description": "The list of subscribed events"
+            "description": "The list of subscribed events. Article events require help_center_article_webhooks (disabled by default) and contain a snapshot of published data only. Publishing an existing draft emits article_updated without previous private values. Archiving emits no article event."
           },
           "secret": {
             "type": "string",
@@ -14545,7 +14548,10 @@
                 "contact_updated",
                 "webwidget_triggered",
                 "conversation_typing_on",
-                "conversation_typing_off"
+                "conversation_typing_off",
+                "article_created",
+                "article_updated",
+                "article_deleted"
               ]
             },
             "description": "The events you want to subscribe to.",
