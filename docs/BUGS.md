@@ -1,3 +1,12 @@
+### B-NEW-325 - Captain: idioma y audio; continuidad y control de traducción (2026-11-27)
+
+- **Problema:** el idioma del navegador podía sesgar Captain, el saneador omitía el idioma detectado y los mensajes cortos volvían al idioma de la cuenta. Un autosave podía encolar dos transcripciones; un audio rechazado interrumpía el contexto. Un error de traducción podía dejar sin enviar la respuesta del agente.
+- **Cambio:** contexto sin pistas del navegador y con idioma de conversación; reutiliza el algoritmo existente para mensajes cortos y el bloqueo/caché de audio. Evita la doble cola; el rechazo de audio vuelve como error controlado. El fallo de traducción libera el envío original y marca el mensaje. Valida credenciales Google también al editar ajustes mediante la API genérica, sin duplicar la validación del alta/reconexión.
+- **Control nuevo:** `conversation_auto_translate`, apagado por defecto. Permite a agentes activar/desactivar por conversación desde el menú existente, valida booleanos en API y registra actividad en el idioma de la cuenta. Conserva proveedor, planes, tres bolsas de IA y reservas. Sin migraciones ni cambios de modelos configurados.
+- **Archivos:** prompts/saneador de Captain; `AudioTranscriptionService`/job/concern de Attachment; servicios de traducción y validación Google; controlador de conversaciones y concern Enterprise; `MoreActions.vue`, `useConversationTranslation.js`, `MessageList.vue`, burbuja Text y cliente de conversaciones.
+- **Cómo probar:** specs de prompts/saneador, response builder, Attachment, audio, idioma, traducción, API Google, API/control/actividad por conversación; Vitest de menú, composable, lista y acción API. Matriz A1–A8 y comandos en `../docs-crm/codex/tabla-grupo3.md`.
+- **Pendiente:** RSpec/RuboCop con el PM y revisión visual antes del PR. `5d4fa938fb` aplazado: el cierre por espera está ligado al seguimiento, la reapertura y las decisiones propios; no sustituir el evaluador compartido ni saltar recordatorios existentes. El PM/dueño debe acordar ese contrato en un cambio separado. Sin Docker, navegador, fetch, push ni PR.
+
 ### B-NEW-314 - Navegación de citas y continuidad del scroll del chat (2026-11-27)
 
 - **Archivos:** `components-next/message/{useJumpToMessage,ReplyPreview,Message}`, `widgets/conversation/{MessagesView,ReplyToMessage,ReplyBox}`, `store/modules/conversations/actions.js`, metadatos, Base y controles WootWriter.
@@ -4030,6 +4039,24 @@ RSpec lo ejecuta el PM; no se verificó en navegador por restricción explícita
 - **Validación:** Vitest del calendario y batería amplia UTC/Guayaquil; ESLint de lo tocado. Resultados y excepciones en la entrega externa `docs-crm/codex/tabla-desconectar-panel-ai.md`. Specs Ruby revisados a mano; RSpec y RuboCop pendientes del PM por ausencia de Ruby/Bundler en host y prohibición de Docker. Sin migraciones, cambios de schema, navegador, push ni PR.
 
 
+### B-NEW-319 ? Esquema aditivo de upstream 4.20 compatible con Rails 7.2 (2026-11-27)
+
+- **Rama:** `feat/upstream-grupo2-esquema`.
+- **Cambio:** migraciones originales `20261029104503`, `20261104085110` y `20261104085633`: ?ndice parcial concurrente para SLA, ?ndice parcial concurrente de elementos pendientes de importaci?n y tabla `data_exports`.
+- **Alcance:** solo estructura; no activa importaciones ni exportaciones, no incorpora rutas, modelos, jobs ni interfaz. La tabla de exportaciones queda reservada para integrar el flujo completo en otro grupo.
+- **Archivos:** las tres migraciones en `db/migrate/`, `db/schema.rb` y `spec/migrations/upstream_420_schema_spec.rb`.
+- **Verificaci?n:** comparar blobs con `git hash-object`, regenerar desde nuestro esquema en `u08_schema_grupo2_tmp`, probar up/down/up sin transacci?n envolvente y comprobar ?ndices v?lidos. Ejecutar specs de estructura en esa base y consumidores de conversaciones/importaciones mediante `rspec-local.sh`, sin mantenimiento autom?tico del esquema compartido. Evidencia y resultado final en `docs-crm/codex/tabla-grupo2.md` (informe local no versionado).
+- **Despliegue:** aplicar las tres migraciones aditivas; ninguna modificaci?n de datos ni activaci?n global. RuboCop pendiente del PM; sin push, PR ni despliegue en esta sesi?n.
+### B-NEW-318 ? Upstream 4.20 grupo 5: correo, editor, interfaz y Centro de Ayuda (2026-11-27)
+
+- **Rama:** `feat/upstream-grupo5-editor-ui`. Validaci?n en curso; no marcar CONFIRMADO hasta cerrar las comprobaciones.
+- **Correo/editor:** utils 0.0.58 conserva destinatarios Para entrantes en CC; arrastre en `NewConversation/components/ActionButtons.vue`, payload mixto y carga sin conversaci?n; `MessageFormatter` separa el salto de l?nea de enlaces; `CaretAnchoredPicker.vue` conserva selecci?n al refrescar; `SearchInput.vue` respeta `/` al escribir.
+- **Interfaz:** `CustomAttribute.vue` copia la fecha visible; `UserMessageBubble.vue` reutiliza estilos de listas; `ContactNotes.vue` permite notas largas; `_conversation.json.jbuilder` admite contacto ausente sin perder la ?ltima burbuja propia; `Video.vue` limita altura. Se conserva el l?mite y la galer?a de im?genes de `MediaTile.vue`.
+- **Informe de bots:** `V2::Reports::BotMetricsBuilder` cuenta solo salientes p?blicos de AgentBot/Captain::Assistant, sin tocar Message ni Captain. Excluye humanos, notas privadas y remitentes nulos.
+- **Centro de Ayuda:** verificaci?n Cloudflare tras commit, incluso con logo adjunto; clave YAML noruega; eliminaci?n transaccional de art?culos/categor?as por idioma con confirmaci?n, permisos OSS/EE y bloqueo del portal; navegaci?n de gesti?n seg?n permisos; im?genes/avatares ActiveStorage relativos al origen del portal conservando el renderer y sus tablas.
+- **Pruebas:** specs focales por cada control, incluidas peticiones y pol?ticas Enterprise. Matriz, archivos y resultados en `docs-crm/codex/tabla-grupo5.md` (artefacto local, excluido del commit). RuboCop a cargo del PM; revisi?n visual real y aprobaci?n del due?o obligatorias antes de un futuro PR.
+- **Operaci?n:** sin migraciones/schema/Gemfile, backfill, fetch, stash, push, PR ni despliegue. Los cinco cambios nuevos de Help Center se difieren por decisi?n del due?o.
+
 ### B-NEW-318 — Identidad HMAC ligada al contacto objetivo (2026-11-27)
 
 - Archivos: `app/controllers/concerns/hmac_concern.rb`, `app/controllers/public/api/v1/inboxes_controller.rb`,
@@ -4077,34 +4104,6 @@ RSpec lo ejecuta el PM; no se verificó en navegador por restricción explícita
 - **Transición:** Cloud manual legacy sin secreto y 360dialog legacy sin token continúan con warning; 360dialog registra token en el siguiente guardado validado. Twilio permanece log-only incluso después de recibir firma válida. Los callbacks Firecrawl con tokens antiguos dejan de ser válidos: terminar/reiniciar crawls al desplegar. Bandwidth queda excluido, requiere esquema/backfill y decisión del dueño.
 - **Validación:** specs Ruby de upstream adaptados y ampliados, revisados manualmente; RSpec en CI y RuboCop por PM pendientes. Vitest focal en UTC/Guayaquil y ESLint se registran con resultados exactos en `docs-crm/codex/tabla-seguridad-1b.md` (externo). Sin migraciones, schema, dependencias, Docker, navegador, push ni PR. Revisión visual pendiente del dueño antes de cualquier PR.
 
-
-### B-NEW-327 — Fusión de visitantes del widget con contactos coincidentes (2026-11-28)
-
-- **Problema:** la regla estricta de identidad impedía unir visitantes anónimos con contactos identificados por email/teléfono.
-  Además, `ContactMergeAction` trasladaba las conversaciones y sus tareas, pero dejaba las citas con el `contact_id` eliminado.
-- **Cambio:** adaptación de `c52814807d`: la excepción por coincidencia exige widget web, bandeja sin `hmac_mandatory`,
-  contacto visitante sin identificador y sesión sin verificar; la petición tampoco puede traer otro identificador.
-  La acción exige `contact_inbox:` y los cuatro llamadores lo proporcionan. Se conservan los controles HMAC y las respuestas
-  reducidas del grupo 1. Las citas se reasignan dentro de la transacción con sus callbacks; las tareas mantienen su conversación.
-  No se incorpora la nota privada eliminada por upstream ni el refactor de identidad.
-- **Archivos:** `app/actions/contact_identify_action.rb`, `app/actions/contact_merge_action.rb`, los tres controladores widget
-  contacts/conversations/messages y `public/api/v1/inboxes/contacts_controller.rb`; specs de acciones y de las cuatro entradas.
-- **Cómo probar:** ejecutar `spec/actions/contact_identify_action_spec.rb`, `spec/actions/contact_merge_action_spec.rb`,
-  `spec/controllers/api/v1/widget/{contacts,conversations,messages}_controller_spec.rb` y
-  `spec/controllers/public/api/v1/inbox/contacts_controller_spec.rb`. Email y teléfono deben fusionar al visitante elegible;
-  HMAC obligatorio, identificador propio (sin sesión verificada), sesión verificada (sin identificador) y canal API deben impedirlo.
-  Verificar conservación de nombre original en prechat/captura, respuestas sin datos almacenados, citas vinculadas y canceladas
-  sin conversación, tareas con historial y CRM. Ejecutar también `spec/enterprise/actions/contact_merge_action_spec.rb` para llamadas.
-- **Registro LLM (commit separado):** añadir únicamente la entrada OpenAI `gpt-6.1-sol` de `v4.20.2` en
-  `config/llm_models.json`, sin cambiar los modelos existentes ni los selectores de `config/llm.yml`.
-  JSON y equivalencia del resto del catálogo comprobados estáticamente; spec en `spec/lib/llm/models_spec.rb` pendiente del PM.
-  `AiUsageEvent.calculate_cost` depende de `AiModelPrice.current_for`, no del JSON: el PM debe comprobar el precio vigente
-  en el entorno correspondiente. No se crean precios, backfills ni cambios de facturación en este trabajo.
-- **Pospuesto:** `38258d313d` es el refactor parcial [1/5], excluido expresamente. La búsqueda `git grep translate_for_contact`
-  no devuelve resultados: no existe el mecanismo requerido para el cierre de `Captain::Followup::Closer`; no se inventa.
-  RSpec y RuboCop quedan a cargo del PM por instrucción del brief. Sin Docker, navegador, preview, push ni PR.
-- **Estado:** implementación y specs preparados; pendiente de ejecución RSpec/RuboCop, sin certificar los criterios A1/A2/A3.
-  Sin cambios JS, migraciones, schema ni Gemfile. La tabla externa `docs-crm/codex/tabla-9b-widget.md` no estaba presente al iniciar.
 
 ### B-NEW-324 — Seguridad de entrada, límites, texto y Centro de Ayuda (2026-11-27)
 
