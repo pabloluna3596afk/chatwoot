@@ -80,6 +80,31 @@ describe ContactMergeAction do
       end
     end
 
+    context 'when the mergee has appointments and internal tasks' do
+      it 'preserves appointments, tasks and CRM attributes on the surviving contact' do
+        conversation = create(:conversation, account: account, contact: mergee_contact)
+        event = create(:calendar_event, contact: mergee_contact, conversation: conversation,
+                                        calendar_connection: create(:calendar_connection, account: account))
+        unlinked_event = create(:calendar_event, contact: mergee_contact, calendar_connection: event.calendar_connection,
+                                                 appointment_status: 'cancelled', deleted_at: Time.current)
+        task = InternalTask.create!(conversation: conversation, title: 'Follow up', metadata: { created_by_type: 'system' })
+        mergee_contact.update!(document_number: '1234567890')
+
+        contact_merge
+
+        expect(event.reload.contact_id).to eq base_contact.id
+        expect(event.conversation_id).to eq conversation.id
+        expect(unlinked_event.reload.contact_id).to eq base_contact.id
+        expect(unlinked_event.deleted_at).to be_present
+        expect(task.reload.conversation_id).to eq conversation.id
+        expect(task.conversation.reload.contact_id).to eq base_contact.id
+        expect(task.events.where(event_type: 'created')).to exist
+        expect(base_contact.reload.document_number).to eq '1234567890'
+        expect(base_contact.custom_attributes['val_new']).to eq 'new'
+        expect { mergee_contact.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      end
+    end
+
     context 'when contacts belong to a different account' do
       it 'throws an exception' do
         new_account = create(:account)

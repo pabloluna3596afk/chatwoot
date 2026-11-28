@@ -18,6 +18,7 @@ class Api::V1::Widget::MessagesController < Api::V1::Widget::BaseController
       @message.update!(submitted_email: contact_email)
       @contact = ContactIdentifyAction.new(
         contact: @contact,
+        contact_inbox: @contact_inbox,
         params: { email: contact_email, name: contact_name },
         retain_original_contact_name: true
       ).perform

@@ -33,9 +33,27 @@ RSpec.describe '/api/v1/widget/contacts', type: :request do
               as: :json
 
         expect(response).to have_http_status(:success)
-        expected_params = { contact: contact, params: params, discard_invalid_attrs: true }
+        expected_params = { contact: contact, params: params, contact_inbox: contact_inbox, discard_invalid_attrs: true }
         expect(ContactIdentifyAction).to have_received(:new).with(expected_params)
         expect(identify_action).to have_received(:perform)
+      end
+    end
+
+    context 'when an anonymous update matches an identified contact' do
+      it 'merges the visitor without exposing the stored details' do
+        contact.update!(email: nil, phone_number: nil)
+        identified_contact = create(:contact, account: account, identifier: 'customer-1', email: 'customer@test.com',
+                                              phone_number: '+15555550100')
+
+        patch '/api/v1/widget/contact',
+              params: { website_token: web_widget.website_token, email: identified_contact.email },
+              headers: { 'X-Auth-Token' => token }, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(contact_inbox.reload.contact_id).to eq identified_contact.id
+        expect(contact_inbox.hmac_verified?).to be false
+        expect(response.parsed_body).not_to have_key('phone_number')
+        expect { contact.reload }.to raise_error(ActiveRecord::RecordNotFound)
       end
     end
 

@@ -4078,6 +4078,34 @@ RSpec lo ejecuta el PM; no se verificó en navegador por restricción explícita
 - **Validación:** specs Ruby de upstream adaptados y ampliados, revisados manualmente; RSpec en CI y RuboCop por PM pendientes. Vitest focal en UTC/Guayaquil y ESLint se registran con resultados exactos en `docs-crm/codex/tabla-seguridad-1b.md` (externo). Sin migraciones, schema, dependencias, Docker, navegador, push ni PR. Revisión visual pendiente del dueño antes de cualquier PR.
 
 
+### B-NEW-327 — Fusión de visitantes del widget con contactos coincidentes (2026-11-28)
+
+- **Problema:** la regla estricta de identidad impedía unir visitantes anónimos con contactos identificados por email/teléfono.
+  Además, `ContactMergeAction` trasladaba las conversaciones y sus tareas, pero dejaba las citas con el `contact_id` eliminado.
+- **Cambio:** adaptación de `c52814807d`: la excepción por coincidencia exige widget web, bandeja sin `hmac_mandatory`,
+  contacto visitante sin identificador y sesión sin verificar; la petición tampoco puede traer otro identificador.
+  La acción exige `contact_inbox:` y los cuatro llamadores lo proporcionan. Se conservan los controles HMAC y las respuestas
+  reducidas del grupo 1. Las citas se reasignan dentro de la transacción con sus callbacks; las tareas mantienen su conversación.
+  No se incorpora la nota privada eliminada por upstream ni el refactor de identidad.
+- **Archivos:** `app/actions/contact_identify_action.rb`, `app/actions/contact_merge_action.rb`, los tres controladores widget
+  contacts/conversations/messages y `public/api/v1/inboxes/contacts_controller.rb`; specs de acciones y de las cuatro entradas.
+- **Cómo probar:** ejecutar `spec/actions/contact_identify_action_spec.rb`, `spec/actions/contact_merge_action_spec.rb`,
+  `spec/controllers/api/v1/widget/{contacts,conversations,messages}_controller_spec.rb` y
+  `spec/controllers/public/api/v1/inbox/contacts_controller_spec.rb`. Email y teléfono deben fusionar al visitante elegible;
+  HMAC obligatorio, identificador propio (sin sesión verificada), sesión verificada (sin identificador) y canal API deben impedirlo.
+  Verificar conservación de nombre original en prechat/captura, respuestas sin datos almacenados, citas vinculadas y canceladas
+  sin conversación, tareas con historial y CRM. Ejecutar también `spec/enterprise/actions/contact_merge_action_spec.rb` para llamadas.
+- **Registro LLM (commit separado):** añadir únicamente la entrada OpenAI `gpt-6.1-sol` de `v4.20.2` en
+  `config/llm_models.json`, sin cambiar los modelos existentes ni los selectores de `config/llm.yml`.
+  JSON y equivalencia del resto del catálogo comprobados estáticamente; spec en `spec/lib/llm/models_spec.rb` pendiente del PM.
+  `AiUsageEvent.calculate_cost` depende de `AiModelPrice.current_for`, no del JSON: el PM debe comprobar el precio vigente
+  en el entorno correspondiente. No se crean precios, backfills ni cambios de facturación en este trabajo.
+- **Pospuesto:** `38258d313d` es el refactor parcial [1/5], excluido expresamente. La búsqueda `git grep translate_for_contact`
+  no devuelve resultados: no existe el mecanismo requerido para el cierre de `Captain::Followup::Closer`; no se inventa.
+  RSpec y RuboCop quedan a cargo del PM por instrucción del brief. Sin Docker, navegador, preview, push ni PR.
+- **Estado:** implementación y specs preparados; pendiente de ejecución RSpec/RuboCop, sin certificar los criterios A1/A2/A3.
+  Sin cambios JS, migraciones, schema ni Gemfile. La tabla externa `docs-crm/codex/tabla-9b-widget.md` no estaba presente al iniciar.
+
 ### B-NEW-324 — Seguridad de entrada, límites, texto y Centro de Ayuda (2026-11-27)
 
 - **Problema:** Super Admin no pedía el segundo factor habilitado; cambiar email no requería contraseña actual;

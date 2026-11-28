@@ -110,6 +110,60 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
       expect(json_response['messages'][0]['content']).to eq 'This is a test message'
     end
 
+    context 'when the prechat email matches an identified contact' do
+      let!(:identified_contact) do
+        create(:contact, account: account, identifier: 'customer-1', email: 'contact-email@chatwoot.com', name: 'Customer')
+      end
+
+      it 'moves the conversation and session while preserving the existing name' do
+        post '/api/v1/widget/conversations', headers: { 'X-Auth-Token' => token }, params: conversation_params, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(account.conversations.find_by!(display_id: response.parsed_body['id']).contact_id).to eq identified_contact.id
+        expect(contact_inbox.reload.contact_id).to eq identified_contact.id
+        expect(contact_inbox.hmac_verified?).to be false
+        expect(identified_contact.reload.name).to eq 'Customer'
+        expect { contact.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      end
+
+      it 'keeps verified and visitor conversation histories separate after the merge' do
+        verified_session = create(:contact_inbox, contact: identified_contact, inbox: web_widget.inbox, hmac_verified: true)
+        verified_conversation = create(:conversation, account: account, inbox: web_widget.inbox,
+                                                      contact: identified_contact, contact_inbox: verified_session)
+        create(:message, account: account, inbox: web_widget.inbox, conversation: verified_conversation, content: 'Verified history')
+
+        post '/api/v1/widget/conversations', headers: { 'X-Auth-Token' => token }, params: conversation_params, as: :json
+
+        expect(response).to have_http_status(:success)
+        visitor_conversation_id = response.parsed_body['id']
+
+        get '/api/v1/widget/conversations', headers: { 'X-Auth-Token' => token }, params: { website_token: web_widget.website_token }
+
+        expect(response).to have_http_status(:success)
+        expect(response.parsed_body['id']).to eq visitor_conversation_id
+        expect(response.parsed_body['messages'].pluck('content')).not_to include('Verified history')
+
+        verified_token = Widget::TokenService.new(payload: { source_id: verified_session.source_id, inbox_id: web_widget.inbox.id }).generate_token
+        get '/api/v1/widget/conversations', headers: { 'X-Auth-Token' => verified_token }, params: { website_token: web_widget.website_token }
+
+        expect(response).to have_http_status(:success)
+        expect(response.parsed_body['id']).to eq verified_conversation.display_id
+        expect(response.parsed_body['messages'].pluck('content')).to include('Verified history')
+      end
+
+      context 'when the inbox requires HMAC' do
+        it 'keeps the conversation on the visitor' do
+          web_widget.update!(hmac_mandatory: true)
+
+          post '/api/v1/widget/conversations', headers: { 'X-Auth-Token' => token }, params: conversation_params, as: :json
+
+          expect(response).to have_http_status(:success)
+          expect(account.conversations.find_by!(display_id: response.parsed_body['id']).contact_id).to eq contact.id
+          expect(identified_contact.reload.conversations).to be_empty
+        end
+      end
+    end
+
     it 'does not update the name if the contact already exist' do
       existing_contact = create(:contact, account: account, email: 'contact-email@chatwoot.com')
 
