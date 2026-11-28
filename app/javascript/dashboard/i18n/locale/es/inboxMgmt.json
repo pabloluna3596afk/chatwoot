@@ -332,17 +332,6 @@
           "SUCCESS_FALLBACK": "La cuenta de WhatsApp Business se configuró correctamente",
           "MANUAL_FALLBACK": "Si tu número ya está conectado a la plataforma de WhatsApp Business (API), o si eres un proveedor técnico que está incorporando tu propio número, usa el flujo {link}",
           "MANUAL_LINK_TEXT": "configuración manual",
-          "ACCESS_REQUEST": {
-            "TITLE": "Configuración rápida con Meta",
-            "DESCRIPTION": "Conecta un número nuevo o uno existente de la aplicación WhatsApp Business sin configuración manual. Para solicitar esta opción, cuéntanos a qué se dedica tu empresa, cómo usarás WhatsApp y qué cuenta de ChatHub necesita acceso.",
-            "FOOTNOTE": "Revisaremos tu solicitud y te informaremos si podemos habilitar esta opción. También puedes continuar con la configuración manual que aparece a continuación.",
-            "BUTTON": "Solicitar acceso",
-            "FORM_DESCRIPTION": "Cuéntanos sobre tu negocio y cómo planeas usar WhatsApp. Envía tu caso de uso para habilitar la configuración rápida de tu cuenta.",
-            "USE_CASE_LABEL": "Caso de uso del negocio",
-            "USE_CASE_PLACEHOLDER": "Por ejemplo, vendemos muebles para el hogar y usamos WhatsApp para responder preguntas sobre los productos y ayudar a los clientes con sus pedidos.",
-            "SUBMIT": "Enviar",
-            "ERROR": "No pudimos habilitar el acceso. Inténtalo de nuevo."
-          },
           "RESTRICTED_WARNING": "El registro integrado de WhatsApp no está disponible temporalmente debido a un problema en la API de Meta, no de ChatHub. Puedes usar la configuración manual para los números compatibles con la API de Cloud. Estamos colaborando estrechamente con Meta para resolverlo cuanto antes.",
           "STATUS_LINK": "Ver actualizaciones de estado",
           "CALLING_ENABLE_FAILED": "Tu bandeja de entrada de WhatsApp está lista, pero las llamadas de voz no se pudieron activar — este número aún no está inscrito en la API de llamadas empresariales de WhatsApp. Contacta con Meta o con tu proveedor de soluciones empresariales de WhatsApp para inscribir el número. Después, activa las llamadas desde la configuración de llamadas de la bandeja de entrada.",

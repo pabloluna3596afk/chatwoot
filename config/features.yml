@@ -382,7 +382,7 @@
   description: Reconfigure WhatsApp Cloud API inbox credentials.
 - name: whatsapp_embedded_signup_inbox_creation
   display_name: WhatsApp Embedded Signup Flow
-  enabled: false
+  enabled: true
   column: feature_flags_ext_1
   category: channels
   description: Create WhatsApp inboxes via Meta embedded signup.
