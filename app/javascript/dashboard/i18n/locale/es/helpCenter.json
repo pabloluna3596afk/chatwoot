@@ -317,6 +317,11 @@
         }
       },
       "DELETE_LOCALE": {
+        "DIALOG": {
+          "TITLE": "?Eliminar {locale}?",
+          "DESCRIPTION": "Se eliminar?n permanentemente {articles} y {categories} de este idioma. Esta acci?n no se puede deshacer.",
+          "CONFIRM": "Eliminar idioma"
+        },
         "API": {
           "SUCCESS_MESSAGE": "Idioma eliminado del portal correctamente",
           "ERROR_MESSAGE": "No se puede eliminar el idioma del portal. Vuelve a intentarlo."
@@ -815,7 +820,9 @@
         "DRAFT": "Borrador",
         "ARCHIVE": "Archive",
         "BACK_TO_ARTICLES": "Volver a artículos",
-        "CREATE_IN_PROGRESS": "El artículo aún se está creando. Vuelve a agregar los archivos en un momento."
+        "CREATE_IN_PROGRESS": "El artículo aún se está creando. Vuelve a agregar los archivos en un momento.",
+        "PREVIEW_ERROR": "No se pudo abrir la vista previa. Inténtalo de nuevo.",
+        "PREVIEW_POPUP_BLOCKED": "Permite las ventanas emergentes para ver este artículo."
       },
       "PENDING_CHANGES_POPOVER": {
         "TITLE": "Cambios no publicados",
