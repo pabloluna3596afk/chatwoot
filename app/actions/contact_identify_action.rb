@@ -7,7 +7,7 @@
 
 class ContactIdentifyAction
   include UrlHelper
-  pattr_initialize [:contact!, :params!, { retain_original_contact_name: false, discard_invalid_attrs: false }]
+  pattr_initialize [:contact!, :params!, :contact_inbox!, { retain_original_contact_name: false, discard_invalid_attrs: false }]
 
   def perform
     if params.key?(:custom_attributes) && !params[:custom_attributes].nil?
@@ -75,11 +75,9 @@ class ContactIdentifyAction
   def merge_contacts?(existing_contact, key)
     return if existing_contact.blank?
 
-    # Never merge into a contact that already owns an identifier unless the request
-    # supplies the matching one. This also covers the blank-identifier case: an
-    # unverified/anonymous request must not take over an identified contact just by
-    # matching its email or phone_number. Merges into non-identified contacts
-    # (anonymous dedup) are still allowed.
+    return true if params[:identifier].blank? && anonymous_widget_visitor_on_open_inbox?
+
+    # Contacts with different identifiers must remain separate outside the anonymous widget flow.
     if existing_contact.identifier.present? && existing_contact.identifier != params[:identifier]
       # we will remove attribute from update list
       @attributes_to_update.delete(key)
@@ -87,6 +85,14 @@ class ContactIdentifyAction
     end
 
     true
+  end
+
+  # Only unverified, anonymous web widget sessions on inboxes without mandatory HMAC can merge by details.
+  # API inboxes return contact details, and verified sessions would carry their verification to the matched contact.
+  def anonymous_widget_visitor_on_open_inbox?
+    return false if contact_inbox.hmac_verified?
+
+    @contact.identifier.blank? && contact_inbox.inbox.web_widget? && !contact_inbox.inbox.channel.hmac_mandatory
   end
 
   # case: contact 1: email: 1@test.com, phone: 123456789

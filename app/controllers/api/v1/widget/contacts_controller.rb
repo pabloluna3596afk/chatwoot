@@ -40,6 +40,7 @@ class Api::V1::Widget::ContactsController < Api::V1::Widget::BaseController
   def identify_contact(contact)
     contact_identify_action = ContactIdentifyAction.new(
       contact: contact,
+      contact_inbox: @contact_inbox,
       params: permitted_params.to_h.deep_symbolize_keys,
       discard_invalid_attrs: true
     )

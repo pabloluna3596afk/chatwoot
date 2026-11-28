@@ -323,6 +323,25 @@ RSpec.describe '/api/v1/widget/messages', type: :request do
       end
     end
 
+    context 'when the captured email matches an identified contact' do
+      it 'moves the conversation without exposing stored contact details' do
+        message = create(:message, content_type: 'input_email', account: account, inbox: web_widget.inbox, conversation: conversation)
+        identified_contact = create(:contact, account: account, identifier: 'customer-1', email: 'customer@test.com', name: 'Customer')
+
+        put api_v1_widget_message_url(message.id),
+            params: { website_token: web_widget.website_token, contact: { email: identified_contact.email } },
+            headers: { 'X-Auth-Token' => token }, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(conversation.reload.contact_id).to eq identified_contact.id
+        expect(contact_inbox.reload.contact_id).to eq identified_contact.id
+        expect(contact_inbox.hmac_verified?).to be false
+        expect(identified_contact.reload.name).to eq 'Customer'
+        expect(response.parsed_body['contact']).not_to have_key('email')
+        expect { contact.reload }.to raise_error(ActiveRecord::RecordNotFound)
+      end
+    end
+
     context 'when put request is made with non existing email' do
       it 'updates message in conversation and creates a new contact' do
         message = create(:message, content_type: 'input_email', account: account, inbox: web_widget.inbox, conversation: conversation)
