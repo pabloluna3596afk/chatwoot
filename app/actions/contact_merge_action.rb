@@ -49,7 +49,7 @@ class ContactMergeAction
   end
 
   def merge_calendar_events
-    CalendarEvent.where(account_id: @account.id, contact_id: @mergee_contact.id).each do |event|
+    CalendarEvent.where(account_id: @account.id, contact_id: @mergee_contact.id).find_each do |event|
       event.update!(contact_id: @base_contact.id)
     end
   end

@@ -141,14 +141,18 @@ RSpec.describe '/api/v1/widget/conversations/toggle_typing', type: :request do
 
         expect(response).to have_http_status(:success)
         expect(response.parsed_body['id']).to eq visitor_conversation_id
-        expect(response.parsed_body['messages'].pluck('content')).not_to include('Verified history')
+
+        get '/api/v1/widget/messages', headers: { 'X-Auth-Token' => token }, params: { website_token: web_widget.website_token }
+        expect(response.parsed_body['payload'].pluck('content')).not_to include('Verified history')
 
         verified_token = Widget::TokenService.new(payload: { source_id: verified_session.source_id, inbox_id: web_widget.inbox.id }).generate_token
         get '/api/v1/widget/conversations', headers: { 'X-Auth-Token' => verified_token }, params: { website_token: web_widget.website_token }
 
         expect(response).to have_http_status(:success)
         expect(response.parsed_body['id']).to eq verified_conversation.display_id
-        expect(response.parsed_body['messages'].pluck('content')).to include('Verified history')
+
+        get '/api/v1/widget/messages', headers: { 'X-Auth-Token' => verified_token }, params: { website_token: web_widget.website_token }
+        expect(response.parsed_body['payload'].pluck('content')).to include('Verified history')
       end
 
       context 'when the inbox requires HMAC' do

@@ -81,7 +81,7 @@ describe ContactMergeAction do
     end
 
     context 'when the mergee has appointments and internal tasks' do
-      it 'preserves appointments, tasks and CRM attributes on the surviving contact' do
+      it 'preserves appointments, tasks and CRM attributes on the surviving contact' do # rubocop:disable RSpec/MultipleExpectations
         conversation = create(:conversation, account: account, contact: mergee_contact)
         event = create(:calendar_event, contact: mergee_contact, conversation: conversation,
                                         calendar_connection: create(:calendar_connection, account: account))
