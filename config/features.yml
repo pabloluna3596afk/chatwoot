@@ -460,3 +460,8 @@
   column: feature_flags_ext_1
   category: integrations
   description: Emit account webhooks only for published help center articles.
+- name: copilot_ask_bar
+  display_name: Copilot Ask Bar
+  enabled: true
+  column: feature_flags_ext_1
+  description: Ask Copilot from the empty conversation screen and open chats in a full page.

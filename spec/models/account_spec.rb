@@ -171,10 +171,11 @@ RSpec.describe Account do
         feature_audit_log_ip_address: 1 << 12,
         feature_auto_translate: 1 << 13,
         feature_conversation_auto_translate: 1 << 15,
-        feature_help_center_article_webhooks: 1 << 16
+        feature_help_center_article_webhooks: 1 << 16,
+        feature_copilot_ask_bar: 1 << 17
       )
-      # The final deprecated flag must keep its reserved bit.
-      expect(described_class.flag_mapping['feature_flags_ext_1'].values).to eq((0..16).map { |bit| 1 << bit })
+      # Existing flags, including the deprecated flag, must keep their reserved bits.
+      expect(described_class.flag_mapping['feature_flags_ext_1'].values).to eq((0..17).map { |bit| 1 << bit })
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_whatsapp_manual_transfer]).to eq(1)
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_data_import]).to eq(2)
       expect(described_class.flag_mapping['feature_flags_ext_1'][:feature_whatsapp_embedded_signup_inbox_creation]).to eq(16)
