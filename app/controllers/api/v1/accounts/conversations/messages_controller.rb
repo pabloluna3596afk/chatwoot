@@ -42,8 +42,7 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     ).perform
 
     if translated_content.present?
-      translations = {}
-      translations[permitted_params[:target_language]] = translated_content
+      translations = { permitted_params[:target_language] => translated_content }
       translations = message.translations.merge!(translations) if message.translations.present?
       message.update!(translations: translations)
     end

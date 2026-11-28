@@ -2,6 +2,7 @@ require 'rails_helper'
 
 RSpec.describe Integrations::GoogleTranslate::CredentialsValidator do
   let(:key) { { 'type' => 'service_account', 'client_email' => 'translate@example.iam.gserviceaccount.com', 'private_key' => 'key' } }
+  let(:credentials) { key }
   let(:hook) { build(:integrations_hook, :google_translate, settings: { 'project_id' => 'test' }, access_token: credentials.to_json) }
   let(:client_class) { Google::Cloud::Translate::V3::TranslationService::Client }
   let(:google) { instance_double(client_class, detect_language: Google::Cloud::Translate::V3::DetectLanguageResponse.new) }
@@ -53,5 +54,18 @@ RSpec.describe Integrations::GoogleTranslate::CredentialsValidator do
       expect(described_class.valid?(hook)).to be(false)
       expect(client_class).not_to have_received(:new)
     end
+  end
+
+  it 'rejects other credential types before calling the Google client' do
+    hook.access_token = { type: 'external_account', client_email: 'translator@example.com', private_key: 'key' }.to_json
+
+    expect(Integrations::GoogleTranslate::ProcessorService).not_to receive(:new)
+    expect(described_class.valid?(hook)).to be(false)
+  end
+
+  it 'rejects a key when the auth library raises a runtime error' do
+    allow(Integrations::GoogleTranslate::ProcessorService).to receive(:new).and_raise(RuntimeError, 'invalid key')
+
+    expect(described_class.valid?(hook)).to be(false)
   end
 end

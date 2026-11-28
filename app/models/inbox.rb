@@ -181,6 +181,11 @@ class Inbox < ApplicationRecord
     agent_bot
   end
 
+  # Delegates to InboxBotStatus, which only counts Dialogflow hooks owned by the inbox's account.
+  def active_bot?
+    external_bot_active?
+  end
+
   def inbox_type
     channel.name
   end
