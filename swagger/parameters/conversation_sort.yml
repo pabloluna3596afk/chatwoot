@@ -1,0 +1,23 @@
+name: sort_by
+in: query
+description: Order conversations before pagination. Last message sorting is enabled by default and places conversations without public messages last. Custom conversation attributes accept custom:attribute_key (ascending) or -custom:attribute_key (descending).
+schema:
+  type: string
+  default: last_activity_at_desc
+  anyOf:
+    - pattern: "^-?custom:.+$"
+    - enum:
+        - last_activity_at_asc
+        - last_activity_at_desc
+        - last_message_at_desc
+        - last_message_at_asc
+        - created_at_asc
+        - created_at_desc
+        - priority_asc
+        - priority_desc
+        - waiting_since_asc
+        - waiting_since_desc
+        - priority_desc_created_at_asc
+        - unread
+        - last_message_from_asc
+        - last_message_from_desc

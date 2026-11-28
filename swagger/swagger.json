@@ -4432,6 +4432,9 @@
             "description": "Filter by conversation status."
           },
           {
+            "$ref": "#/components/parameters/conversation_sort"
+          },
+          {
             "name": "q",
             "in": "query",
             "schema": {
@@ -4586,25 +4589,7 @@
             }
           },
           {
-            "name": "sort_by",
-            "in": "query",
-            "description": "Sort filtered conversations using the same options as the conversation list.",
-            "schema": {
-              "type": "string",
-              "default": "last_activity_at_desc",
-              "enum": [
-                "last_activity_at_asc",
-                "last_activity_at_desc",
-                "created_at_asc",
-                "created_at_desc",
-                "priority_asc",
-                "priority_desc",
-                "waiting_since_asc",
-                "waiting_since_desc",
-                "priority_desc_created_at_asc",
-                "unread"
-              ]
-            }
+            "$ref": "#/components/parameters/conversation_sort"
           }
         ],
         "requestBody": {
@@ -10706,6 +10691,13 @@
             ],
             "description": "The last non activity message"
           },
+          "last_message_at": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Unix timestamp of the most recent public, non-activity message."
+          },
           "last_activity_at": {
             "type": "number",
             "description": "The last activity at of the conversation"
@@ -14028,18 +14020,18 @@
                     "type": "string",
                     "description": "Business account ID for WhatsApp Cloud",
                     "example": "your-business-account-id"
-              },
-              "app_secret": {
-                "type": "string",
-                "description": "App secret of your Meta app, used to verify incoming webhook signatures. Required for manually configured Cloud channels that already have one, when moving an embedded signup channel to manual setup, and when switching a channel to `whatsapp_cloud`. It cannot be removed once set.",
-                "example": "your-app-secret"
+                  },
+                  "app_secret": {
+                    "type": "string",
+                    "description": "App secret of your Meta app, used to verify incoming webhook signatures. Required for manually configured Cloud channels that already have one, when moving an embedded signup channel to manual setup, and when switching a channel to `whatsapp_cloud`. It cannot be removed once set.",
+                    "example": "your-app-secret"
                   }
                 },
                 "example": {
                   "api_key": "your-api-key",
                   "phone_number_id": "your-phone-number-id",
-              "business_account_id": "your-business-account-id",
-              "app_secret": "your-app-secret"
+                  "business_account_id": "your-business-account-id",
+                  "app_secret": "your-app-secret"
                 }
               }
             }
@@ -14415,18 +14407,18 @@
                 "type": "string",
                 "description": "Business account ID for WhatsApp Cloud",
                 "example": "your-business-account-id"
-                  },
-                  "app_secret": {
-                    "type": "string",
-                    "description": "App secret of your Meta app, from App settings > Basic. Used to verify incoming webhook signatures.",
-                    "example": "your-app-secret"
+              },
+              "app_secret": {
+                "type": "string",
+                "description": "App secret of your Meta app, from App settings > Basic. Used to verify incoming webhook signatures.",
+                "example": "your-app-secret"
               }
             },
             "example": {
               "api_key": "your-api-key",
               "phone_number_id": "your-phone-number-id",
-                  "business_account_id": "your-business-account-id",
-                  "app_secret": "your-app-secret"
+              "business_account_id": "your-business-account-id",
+              "app_secret": "your-app-secret"
             }
           }
         }
@@ -17110,6 +17102,38 @@
         },
         "required": false,
         "description": "The attribute by which list should be sorted"
+      },
+      "conversation_sort": {
+        "name": "sort_by",
+        "in": "query",
+        "description": "Order conversations before pagination. Last message sorting is enabled by default and places conversations without public messages last. Custom conversation attributes accept custom:attribute_key (ascending) or -custom:attribute_key (descending).",
+        "schema": {
+          "type": "string",
+          "default": "last_activity_at_desc",
+          "anyOf": [
+            {
+              "pattern": "^-?custom:.+$"
+            },
+            {
+              "enum": [
+                "last_activity_at_asc",
+                "last_activity_at_desc",
+                "last_message_at_desc",
+                "last_message_at_asc",
+                "created_at_asc",
+                "created_at_desc",
+                "priority_asc",
+                "priority_desc",
+                "waiting_since_asc",
+                "waiting_since_desc",
+                "priority_desc_created_at_asc",
+                "unread",
+                "last_message_from_asc",
+                "last_message_from_desc"
+              ]
+            }
+          ]
+        }
       },
       "conversation_id": {
         "in": "path",

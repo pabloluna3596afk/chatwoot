@@ -38,6 +38,13 @@ RSpec.describe Plans::AccountFeatureSync do
     expect(account.reload).to be_feature_enabled('copilot_ask_bar')
   end
 
+  it 'keeps last message sorting enabled as a base flag' do
+    expect(described_class::BASE_FLAGS).to include('last_message_sort')
+    account.disable_features!(:last_message_sort)
+    described_class.call(account)
+    expect(account.reload).to be_feature_last_message_sort
+  end
+
   it 'syncs the assigned plan after account creation and plan changes' do
     expect(account).to be_feature_automations
 

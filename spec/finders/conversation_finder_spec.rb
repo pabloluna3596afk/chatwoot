@@ -24,6 +24,14 @@ describe ConversationFinder do
   end
 
   describe '#perform' do
+    it 'orders by public message time before pagination' do
+      account.enable_features!(:last_message_sort)
+      older = create(:conversation, account: account, inbox: inbox, last_message_at: 2.days.ago)
+      latest = create(:conversation, account: account, inbox: inbox, last_message_at: 1.day.ago)
+      result = described_class.new(admin, { status: 'open', assignee_type: 'all', sort_by: 'last_message_at_desc' }).perform
+      expect(result[:conversations].first(2)).to eq([latest, older])
+    end
+
     context 'with status' do
       let(:params) { { status: 'open', assignee_type: 'me' } }
 

@@ -1,3 +1,5 @@
+import wootConstants from 'dashboard/constants/globals';
+import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { MESSAGE_TYPE } from 'shared/constants/messages';
 import {
   getInboxBotAgent,
@@ -7,6 +9,7 @@ import {
   applyPageFilters,
   applyRoleFilter,
   matchesUnassignedTab,
+  isLastMessageSort,
   sortComparator,
 } from './helpers';
 import filterQueryGenerator from 'dashboard/helper/filterQueryGenerator';
@@ -24,6 +27,15 @@ export const getSelectedChatConversation = ({
   allConversations.filter(conversation => conversation.id === selectedChatId);
 
 const getters = {
+  getConversationSortOptions: (_, __, ___, rootGetters) => {
+    const enabled = rootGetters['accounts/isFeatureEnabledonAccount'](
+      rootGetters.getCurrentAccountId,
+      FEATURE_FLAGS.LAST_MESSAGE_SORT
+    );
+    return Object.values(wootConstants.SORT_BY_TYPE).filter(
+      key => enabled || !isLastMessageSort(key)
+    );
+  },
   getAllConversations: ({ allConversations, chatSortFilter: sortKey }) => {
     return allConversations.sort((a, b) => sortComparator(a, b, sortKey));
   },
