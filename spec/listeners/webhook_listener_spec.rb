@@ -451,4 +451,35 @@ describe WebhookListener do
       end
     end
   end
+
+  describe 'article webhooks' do
+    let(:event_name) { :'article.created' }
+    let(:article) { create(:article, account: account, portal: create(:portal, account: account), author: user) }
+
+    %w[created updated deleted].each do |action|
+      it "delivers signed article_#{action} account webhooks from the published snapshot" do
+        webhook = create(:webhook, account: account, subscriptions: ["article_#{action}"])
+        snapshot = article.webhook_data
+        event = Events::Base.new("article.#{action}", Time.zone.now,
+                                 article_data: snapshot, changed_attributes: { 'title' => %w[Old New] })
+        payload = snapshot.merge(event: "article_#{action}")
+        payload[:changed_attributes] = [{ 'title' => { previous_value: 'Old', current_value: 'New' } }] if action == 'updated'
+        article.update!(status: :archived, content: 'Private later version')
+
+        expect(WebhookJob).to receive(:perform_later).with(
+          webhook.url, payload, :account_webhook, secret: webhook.secret, delivery_id: instance_of(String)
+        ).once
+
+        listener.public_send("article_#{action}", event)
+      end
+    end
+
+    it 'does not deliver article events without a matching subscription' do
+      create(:webhook, account: account, subscriptions: ['message_created'])
+      event = Events::Base.new('article.created', Time.zone.now, article_data: article.webhook_data)
+
+      expect(WebhookJob).not_to receive(:perform_later)
+      listener.article_created(event)
+    end
+  end
 end

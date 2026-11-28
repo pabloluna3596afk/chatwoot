@@ -83,6 +83,20 @@ class WebhookListener < BaseListener
     deliver_account_webhooks(payload, account)
   end
 
+  def article_created(event)
+    deliver_article_webhook(event)
+  end
+
+  def article_updated(event)
+    return if event.data[:changed_attributes].blank?
+
+    deliver_article_webhook(event, changed_attributes: extract_changed_attributes(event))
+  end
+
+  def article_deleted(event)
+    deliver_article_webhook(event)
+  end
+
   def conversation_typing_on(event)
     handle_typing_status(__method__.to_s, event)
   end
@@ -92,6 +106,15 @@ class WebhookListener < BaseListener
   end
 
   private
+
+  def deliver_article_webhook(event, **attributes)
+    article_data = event.data[:article_data]
+    account = Account.find_by(id: article_data.dig(:account, :id))
+    return if account.nil?
+
+    payload = article_data.merge(event: event.method_name.to_s, **attributes)
+    deliver_account_webhooks(payload, account)
+  end
 
   def handle_typing_status(event_name, event)
     conversation = event.data[:conversation]
