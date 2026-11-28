@@ -4,6 +4,10 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import ButtonGroup from 'dashboard/components-next/buttonGroup/ButtonGroup.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useCopilotEntryPoints } from 'dashboard/composables/useCopilotEntryPoints';
+import { useCopilotAskBar } from 'dashboard/composables/useCopilotAskBar';
+import { useRoute } from 'vue-router';
+const route = useRoute();
+const { showAskBar } = useCopilotAskBar();
 const { uiSettings, updateUISettings } = useUISettings();
 const { showCopilotLauncher } = useCopilotEntryPoints();
 const isCopilotPanelOpen = computed(
@@ -18,7 +22,7 @@ const toggleSidebar = () => {
 
 <template>
   <div
-    v-if="showCopilotLauncher"
+    v-if="showCopilotLauncher && !showAskBar && route.name !== 'copilot_index'"
     class="fixed ltr:right-4 rtl:left-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[70]"
   >
     <ButtonGroup

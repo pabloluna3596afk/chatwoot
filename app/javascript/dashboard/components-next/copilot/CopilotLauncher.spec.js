@@ -2,6 +2,11 @@ import { ref, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import CopilotLauncher from './CopilotLauncher.vue';
 
+vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'home' }) }));
+vi.mock('dashboard/composables/useCopilotAskBar', () => ({
+  useCopilotAskBar: () => ({ showAskBar: ref(false) }),
+}));
+
 const testState = vi.hoisted(() => ({
   uiSettings: null,
 }));

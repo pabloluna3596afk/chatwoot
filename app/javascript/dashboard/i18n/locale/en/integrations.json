@@ -704,6 +704,9 @@
       "EMPTY_LIST": "No assistants found, please create one to get started"
     },
     "COPILOT": {
+      "ASK_PLACEHOLDER": "Ask Copilot",
+      "EXPAND": "Expand",
+      "SHRINK": "Shrink",
       "TITLE": "Copilot",
       "OPEN": "Open Copilot",
       "ONLINE": "Online",

@@ -704,6 +704,9 @@
       "EMPTY_LIST": "No se encontraron asistentes, crea uno para empezar"
     },
     "COPILOT": {
+      "ASK_PLACEHOLDER": "Pregúntale a Copilot",
+      "EXPAND": "Expandir",
+      "SHRINK": "Reducir",
       "TITLE": "Copilot",
       "OPEN": "Abrir Copilot",
       "ONLINE": "En línea",

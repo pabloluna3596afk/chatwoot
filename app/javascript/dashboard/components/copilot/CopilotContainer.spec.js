@@ -1,15 +1,32 @@
-import { nextTick, ref } from 'vue';
-import { flushPromises, shallowMount } from '@vue/test-utils';
+import { nextTick, ref, reactive } from 'vue';
+import {
+  flushPromises,
+  shallowMount,
+  enableAutoUnmount,
+} from '@vue/test-utils';
 import { useAlert } from 'dashboard/composables';
 import CopilotActionItemsAPI from 'dashboard/api/captain/copilotActionItems';
+import { emitter } from 'shared/helpers/mitt';
 import CopilotContainer from './CopilotContainer.vue';
+
+enableAutoUnmount(afterEach);
 
 const testState = vi.hoisted(() => ({
   dispatch: vi.fn(),
   refs: {},
   uiSettings: null,
+  route: null,
+  push: vi.fn(),
+  replace: vi.fn(),
 }));
 
+vi.mock('vue-router', () => ({
+  useRoute: () => testState.route,
+  useRouter: () => ({ push: testState.push, replace: testState.replace }),
+}));
+vi.mock('dashboard/composables/useCopilotAskBar', () => ({
+  useCopilotAskBar: () => ({ hasCopilotPage: ref(true) }),
+}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/api/captain/copilotActionItems', () => ({
   default: {
@@ -79,6 +96,26 @@ const mountComponent = () =>
 
 describe('CopilotContainer', () => {
   beforeEach(() => {
+    testState.route = reactive({
+      name: 'home',
+      params: { accountId: 1 },
+      fullPath: '/app/accounts/1/dashboard',
+    });
+    testState.push.mockReset();
+    testState.replace.mockReset();
+    testState.push.mockImplementation(async location => {
+      if (typeof location === 'string') {
+        testState.route.name = 'home';
+        testState.route.params = { accountId: 1 };
+      } else {
+        testState.route.name = location.name;
+        testState.route.params = location.params;
+      }
+    });
+    testState.replace.mockImplementation(async location => {
+      testState.route.name = location.name;
+      testState.route.params = location.params;
+    });
     testState.dispatch.mockReset();
     testState.dispatch.mockResolvedValue(undefined);
     vi.mocked(useAlert).mockClear();
@@ -387,5 +424,112 @@ describe('CopilotContainer', () => {
     expect(
       wrapper.findComponent({ name: 'Copilot' }).props('messages')
     ).toEqual([{ id: 45 }]);
+  });
+});
+
+describe('Copilot page navigation', () => {
+  beforeEach(() => {
+    testState.refs.getCurrentAccountId.value = 1;
+    testState.refs['captainAssistants/getRecords'].value = [{ id: 7 }];
+    testState.dispatch.mockReset();
+    testState.route = reactive({
+      name: 'home',
+      params: { accountId: 1 },
+      fullPath: '/app/accounts/1/dashboard',
+    });
+    testState.uiSettings.value = { is_copilot_panel_open: true };
+    testState.dispatch.mockResolvedValue(undefined);
+    testState.dispatch.mockImplementation(async action =>
+      action === 'copilotThreads/create' ? { id: 42 } : undefined
+    );
+    testState.push.mockImplementation(async location => {
+      testState.route.name =
+        typeof location === 'string' ? 'home' : location.name;
+      testState.route.params =
+        typeof location === 'string' ? { accountId: 1 } : location.params;
+    });
+    testState.replace.mockImplementation(async location => {
+      testState.route.name = location.name;
+      testState.route.params = location.params;
+    });
+  });
+
+  it('sends an ask-bar question through our thread action without stale conversation context and updates the URL', async () => {
+    const wrapper = mountComponent();
+    await flushPromises();
+    emitter.emit('copilot_ask', 'Find urgent conversations');
+    await flushPromises();
+    expect(testState.dispatch).toHaveBeenCalledWith('copilotThreads/create', {
+      assistant_id: 7,
+      conversation_id: undefined,
+      message: 'Find urgent conversations',
+    });
+    expect(testState.route.params.threadId).toBe(42);
+    expect(
+      wrapper.findComponent({ name: 'Copilot' }).attributes('full-screen')
+    ).toBe('true');
+  });
+
+  it('expands and shrinks the same chat without creating another thread', async () => {
+    testState.uiSettings.value.copilot_active_thread_id = 23;
+    const wrapper = mountComponent();
+    await flushPromises();
+    const copilot = wrapper.findComponent({ name: 'Copilot' });
+    await copilot.vm.$emit('expand');
+    await flushPromises();
+    expect(testState.route.params.threadId).toBe(23);
+    await copilot.vm.$emit('shrink');
+    await flushPromises();
+    expect(testState.route.name).toBe('home');
+    expect(testState.uiSettings.value.copilot_active_thread_id).toBe(23);
+    expect(testState.uiSettings.value.is_copilot_panel_open).toBe(true);
+    expect(testState.dispatch).not.toHaveBeenCalledWith(
+      'copilotThreads/create',
+      expect.anything()
+    );
+  });
+
+  it('restores the URL thread instead of the remembered thread on reload', async () => {
+    testState.route.name = 'copilot_index';
+    testState.route.params.threadId = '42';
+    testState.uiSettings.value.copilot_active_threads = { 1: 23 };
+    testState.uiSettings.value.copilot_active_thread_id = 23;
+    mountComponent();
+    await flushPromises();
+    expect(testState.dispatch).toHaveBeenCalledWith(
+      'copilotMessages/get',
+      '42'
+    );
+    expect(testState.uiSettings.value.copilot_active_thread_id).toBe('42');
+  });
+
+  it('keeps the current URL thread when an earlier navigation finishes later', async () => {
+    testState.route.name = 'copilot_index';
+    testState.route.params.threadId = '23';
+    testState.route.fullPath = '/app/accounts/1/copilot/23';
+    const wrapper = mountComponent();
+    await flushPromises();
+    let resolveRequest;
+    testState.dispatch.mockImplementation(action =>
+      action === 'copilotMessages/get'
+        ? new Promise(resolve => {
+            resolveRequest = resolve;
+          })
+        : Promise.resolve()
+    );
+    testState.route.params.threadId = '42';
+    testState.route.fullPath = '/app/accounts/1/copilot/42';
+    await nextTick();
+    testState.route.params.threadId = '23';
+    testState.route.fullPath = '/app/accounts/1/copilot/23';
+    await nextTick();
+    resolveRequest();
+    await flushPromises();
+
+    expect(testState.route.params.threadId).toBe('23');
+    expect(testState.uiSettings.value.copilot_active_thread_id).toBe('23');
+    expect(
+      wrapper.findComponent({ name: 'Copilot' }).props('messages')
+    ).toEqual([{ id: '23' }]);
   });
 });

@@ -3,6 +3,7 @@ import { nextTick, ref, watch, computed } from 'vue';
 import { useTrack } from 'dashboard/composables';
 import { resolveAssistantAvatar } from 'dashboard/helper/assistantAvatar';
 import { COPILOT_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
+import Button from '../button/Button.vue';
 import CopilotInput from './CopilotInput.vue';
 import CopilotLoader from './CopilotLoader.vue';
 import CopilotAgentMessage from './CopilotAgentMessage.vue';
@@ -13,6 +14,8 @@ import CopilotEmptyState from './CopilotEmptyState.vue';
 import CopilotActionCard from './CopilotActionCard.vue';
 
 const props = defineProps({
+  fullScreen: { type: Boolean, default: false },
+  canExpand: { type: Boolean, default: false },
   messages: { type: Array, default: () => [] },
   assistants: { type: Array, default: () => [] },
   activeAssistant: { type: Object, default: () => ({}) },
@@ -30,6 +33,8 @@ const props = defineProps({
   actionTeams: { type: Array, default: () => [] },
 });
 const emit = defineEmits([
+  'expand',
+  'shrink',
   'setAssistant',
   'newChat',
   'selectThread',
@@ -163,6 +168,7 @@ watch(
 <template>
   <div
     class="relative flex h-full w-full flex-col text-sm leading-6 tracking-tight"
+    :class="{ 'mx-auto max-w-4xl': fullScreen }"
   >
     <header class="flex flex-col gap-2 border-b border-n-weak px-3 py-2.5">
       <div class="flex items-center gap-2">
@@ -201,6 +207,17 @@ watch(
         >
           <i class="i-lucide-history" />
         </button>
+        <Button
+          v-if="canExpand"
+          intent="tertiary"
+          :icon="fullScreen ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
+          :aria-label="
+            fullScreen
+              ? $t('CAPTAIN.COPILOT.SHRINK')
+              : $t('CAPTAIN.COPILOT.EXPAND')
+          "
+          @click="fullScreen ? emit('shrink') : emit('expand')"
+        />
         <button
           type="button"
           class="size-8 rounded-md p-2 text-n-slate-11 hover:bg-n-alpha-2"

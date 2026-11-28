@@ -7,6 +7,8 @@ import {
   nextTick,
   onBeforeUnmount,
 } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useCopilotAskBar } from 'dashboard/composables/useCopilotAskBar';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
@@ -15,10 +17,17 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useConfig } from 'dashboard/composables/useConfig';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { MESSAGE_TYPE } from 'shared/constants/messages';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
 import CopilotActionItemsAPI from 'dashboard/api/captain/copilotActionItems';
 
 const store = useStore();
+const route = useRoute();
+const router = useRouter();
+const { hasCopilotPage } = useCopilotAskBar();
+const isFullScreen = computed(() => route.name === 'copilot_index');
+const previousRoute = ref(null);
+const isAsking = ref(false);
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
 const { isEnterprise } = useConfig();
@@ -50,6 +59,46 @@ const hasMoreHistory = ref(false);
 const actionItems = ref([]);
 const unreadCount = ref(uiSettings.value.copilot_unread_count || 0);
 
+const conversationId = computed(() =>
+  isFullScreen.value ? undefined : currentChat.value?.id
+);
+const syncThreadRoute = threadId => {
+  if (
+    !isFullScreen.value ||
+    String(route.params.threadId || '') === String(threadId || '')
+  )
+    return;
+  router.replace({
+    name: 'copilot_index',
+    params: {
+      accountId: currentAccountId.value,
+      threadId: threadId || undefined,
+    },
+  });
+};
+const expand = async () => {
+  previousRoute.value = route.fullPath;
+  await router.push({
+    name: 'copilot_index',
+    params: {
+      accountId: currentAccountId.value,
+      threadId: selectedCopilotThreadId.value || undefined,
+    },
+  });
+};
+const leavePage = async () => {
+  await router.push(
+    previousRoute.value || {
+      name: 'home',
+      params: { accountId: currentAccountId.value },
+    }
+  );
+};
+const shrink = async () => {
+  updateUISettings({ is_copilot_panel_open: true });
+  await leavePage();
+};
+
 const messages = computed(() =>
   store.getters['copilotMessages/getMessagesByThreadId'](
     selectedCopilotThreadId.value
@@ -79,7 +128,11 @@ const shouldShowCopilotPanel = computed(() => {
     currentAccountId.value,
     FEATURE_FLAGS.CAPTAIN
   );
-  return enabled && isOpen.value && !uiFlags.value.fetchingList;
+  return (
+    enabled &&
+    (isFullScreen.value ? hasCopilotPage.value : isOpen.value) &&
+    !uiFlags.value.fetchingList
+  );
 });
 const contextName = computed(
   () =>
@@ -91,6 +144,7 @@ const contextName = computed(
 
 const persistThread = threadId => {
   selectedCopilotThreadId.value = threadId;
+  syncThreadRoute(threadId);
   actionItems.value = [];
   updateUISettings({
     copilot_active_thread_id: threadId,
@@ -114,6 +168,7 @@ const clearInvalidThread = (threadId, accountId) => {
     Number(selectedCopilotThreadId.value) === Number(threadId);
   if (isCurrentSelection) {
     selectedCopilotThreadId.value = null;
+    syncThreadRoute(null);
     actionItems.value = [];
   }
   const settings = {
@@ -144,14 +199,24 @@ const restoreActiveThread = async accountId => {
   if (!threadId) return;
   try {
     await store.dispatch('copilotMessages/get', threadId);
-    if (Number(currentAccountId.value) === Number(accountId)) {
+    if (
+      Number(currentAccountId.value) === Number(accountId) &&
+      Number(selectedCopilotThreadId.value) === Number(threadId)
+    ) {
       const accountThreads = uiSettings.value.copilot_active_threads || {};
-      if (!Object.hasOwn(accountThreads, accountId)) persistThread(threadId);
+      if (isFullScreen.value || !Object.hasOwn(accountThreads, accountId))
+        persistThread(threadId);
       await loadActionItems(threadId);
     }
   } catch (error) {
-    if (isMissingThreadError(error)) clearInvalidThread(threadId, accountId);
-    else useAlert(t('CAPTAIN.COPILOT.ERROR'));
+    if (isMissingThreadError(error)) {
+      clearInvalidThread(threadId, accountId);
+      if (
+        Number(currentAccountId.value) === Number(accountId) &&
+        Number(selectedCopilotThreadId.value) === Number(threadId)
+      )
+        persistThread(null);
+    } else useAlert(t('CAPTAIN.COPILOT.ERROR'));
   }
 };
 const upsertActionItem = item => {
@@ -194,6 +259,7 @@ const setAssistant = async assistant => {
 };
 const minimize = async () => {
   updateUISettings({ is_copilot_panel_open: false });
+  if (isFullScreen.value) await leavePage();
   await nextTick();
   const entryPoint =
     document.getElementById('copilot-launcher-button') ||
@@ -236,17 +302,30 @@ const loadMoreHistory = async () => {
   }
 };
 const selectThread = async thread => {
+  const accountId = currentAccountId.value;
+  const requestedPath = route.fullPath;
   try {
     await store.dispatch('copilotMessages/get', thread.id);
+    if (
+      accountId !== currentAccountId.value ||
+      requestedPath !== route.fullPath
+    )
+      return;
     persistThread(thread.id);
     await loadActionItems(thread.id);
     isHistoryOpen.value = false;
     unreadCount.value = 0;
     updateUISettings({ copilot_unread_count: 0 });
   } catch (error) {
-    if (isMissingThreadError(error))
+    if (
+      accountId !== currentAccountId.value ||
+      requestedPath !== route.fullPath
+    )
+      return;
+    if (isMissingThreadError(error)) {
       clearInvalidThread(thread.id, currentAccountId.value);
-    else useAlert(t('CAPTAIN.COPILOT.ERROR'));
+      syncThreadRoute(selectedCopilotThreadId.value);
+    } else useAlert(t('CAPTAIN.COPILOT.ERROR'));
   }
 };
 const createThread = async (message, requestType) => {
@@ -254,7 +333,7 @@ const createThread = async (message, requestType) => {
     ...(activeAssistant.value?.id && {
       assistant_id: activeAssistant.value.id,
     }),
-    conversation_id: currentChat.value?.id,
+    conversation_id: conversationId.value,
     message,
     ...(requestType && { request_type: requestType }),
   });
@@ -275,7 +354,7 @@ const sendMessage = async payload => {
     if (threadId) {
       try {
         await store.dispatch('copilotMessages/create', {
-          conversation_id: currentChat.value?.id,
+          conversation_id: conversationId.value,
           threadId,
           message,
         });
@@ -299,8 +378,45 @@ const sendMessage = async payload => {
     return false;
   }
 };
+const askCopilot = async message => {
+  if (!hasCopilotPage.value || isAsking.value) return;
+  isAsking.value = true;
+  try {
+    newChat();
+    await expand();
+    await sendMessage(message);
+  } finally {
+    isAsking.value = false;
+  }
+};
+const openPage = () => {
+  if (hasCopilotPage.value) expand();
+};
+watch(
+  () => [route.name, route.params.threadId],
+  async () => {
+    if (!isFullScreen.value) return;
+    if (!hasCopilotPage.value) {
+      await leavePage();
+      return;
+    }
+    const threadId = route.params.threadId;
+    if (
+      threadId &&
+      Number(threadId) !== Number(selectedCopilotThreadId.value)
+    ) {
+      await selectThread({ id: threadId });
+    } else {
+      syncThreadRoute(selectedCopilotThreadId.value);
+    }
+  }
+);
+watch(hasCopilotPage, available => {
+  if (!available && isFullScreen.value) leavePage();
+});
 const handleKeydown = event => {
-  if (event.key === 'Escape' && isOpen.value) minimize();
+  if (event.key === 'Escape' && (isOpen.value || isFullScreen.value))
+    minimize();
 };
 
 watch(
@@ -308,7 +424,7 @@ watch(
     messages.value.filter(message => message.message_type === 'assistant')
       .length,
   (count, previousCount) => {
-    if (!isOpen.value && count > previousCount) {
+    if (!isOpen.value && !isFullScreen.value && count > previousCount) {
       unreadCount.value += count - previousCount;
       updateUISettings({ copilot_unread_count: unreadCount.value });
     }
@@ -323,10 +439,22 @@ watch(isOpen, open => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown);
+  if (isFullScreen.value && !isEnterprise) {
+    await leavePage();
+    return;
+  }
   if (isEnterprise) {
     try {
       await store.dispatch('captainAssistants/get');
+      if (isFullScreen.value && !hasCopilotPage.value) {
+        await leavePage();
+        return;
+      }
+      if (isFullScreen.value && route.params.threadId) {
+        selectedCopilotThreadId.value = route.params.threadId;
+      }
       await restoreActiveThread(currentAccountId.value);
+      syncThreadRoute(selectedCopilotThreadId.value);
     } catch (_error) {
       useAlert(t('CAPTAIN.COPILOT.ERROR'));
     }
@@ -335,15 +463,20 @@ onMounted(async () => {
 watch(currentAccountId, async (accountId, previousAccountId) => {
   if (!previousAccountId || Number(accountId) === Number(previousAccountId))
     return;
+  previousRoute.value = null;
   const accountThreads = uiSettings.value.copilot_active_threads || {};
-  selectedCopilotThreadId.value = Object.hasOwn(accountThreads, accountId)
-    ? accountThreads[accountId]
-    : null;
+  selectedCopilotThreadId.value =
+    isFullScreen.value && route.params.threadId
+      ? route.params.threadId
+      : accountThreads[accountId] || null;
   actionItems.value = [];
   await restoreActiveThread(accountId);
+  syncThreadRoute(selectedCopilotThreadId.value);
 });
 onMounted(() => {
   emitter.on('copilot_action_item_changed', handleActionItemEvent);
+  emitter.on(BUS_EVENTS.ASK_COPILOT, askCopilot);
+  emitter.on(BUS_EVENTS.OPEN_COPILOT_PAGE, openPage);
   store.dispatch('labels/get');
   store.dispatch('agents/get');
   store.dispatch('teams/get');
@@ -351,6 +484,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown);
   emitter.off('copilot_action_item_changed', handleActionItemEvent);
+  emitter.off(BUS_EVENTS.ASK_COPILOT, askCopilot);
+  emitter.off(BUS_EVENTS.OPEN_COPILOT_PAGE, openPage);
 });
 </script>
 
@@ -369,25 +504,34 @@ onBeforeUnmount(() => {
       aria-modal="false"
       :aria-label="t('CAPTAIN.COPILOT.TITLE')"
       data-copilot-panel
-      class="fixed z-[60] flex flex-col overflow-hidden border border-n-weak bg-n-surface-2 shadow-2xl ltr:right-4 rtl:left-4 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] h-[min(600px,calc(100dvh-6rem))] w-[min(380px,calc(100vw-2rem))] rounded-2xl ltr:origin-bottom-right rtl:origin-bottom-left"
+      class="flex flex-col overflow-hidden bg-n-surface-2"
+      :class="
+        isFullScreen
+          ? 'relative h-full min-w-0 flex-1'
+          : 'fixed z-[60] border border-n-weak shadow-2xl end-4 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] h-[min(37.5rem,calc(100dvh-6rem))] w-[min(23.75rem,calc(100vw-2rem))] rounded-2xl ltr:origin-bottom-right rtl:origin-bottom-left'
+      "
     >
       <Copilot
         :messages="messages"
+        :full-screen="isFullScreen"
+        :can-expand="hasCopilotPage"
         :support-agent="currentUser"
         :assistants="assistants"
         :active-assistant="activeAssistant"
-        :can-suggest-reply="canSuggestReply"
+        :can-suggest-reply="!isFullScreen && canSuggestReply"
         :on-send-message="sendMessage"
         :threads="threads"
         :is-history-open="isHistoryOpen"
         :is-loading-history="isLoadingHistory"
         :has-more-history="hasMoreHistory"
-        :context-id="currentChat?.id"
-        :context-name="contextName"
+        :context-id="conversationId"
+        :context-name="isFullScreen ? '' : contextName"
         :action-items="actionItems"
         :action-labels="labels"
         :action-agents="agents"
         :action-teams="teams"
+        @expand="expand"
+        @shrink="shrink"
         @approve-action="decideActionItem($event, 'approve')"
         @reject-action="decideActionItem($event, 'reject')"
         @edit-action="updateActionItem"
