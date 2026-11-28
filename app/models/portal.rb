@@ -174,6 +174,9 @@ class Portal < ApplicationRecord
     config['allowed_locales'] = allowed_locale_codes
     config['default_locale'] = default_locale
     config['draft_locales'] = draft_locale_codes
+    %w[locale_translations popular_content].each do |key|
+      config[key] = config[key].slice(*config['allowed_locales']) if config[key].is_a?(Hash)
+    end
   end
 
   def validate_config
