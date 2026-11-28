@@ -67,4 +67,36 @@ RSpec.describe Captain::Conversation::AgentMessageTranslationService do
     expect(message.translation_failed).to be(true)
     expect(message.content_attributes).not_to have_key('translation_pending')
   end
+
+  context 'with an email reply' do
+    let(:inbox) { create(:inbox, account: account, channel: create(:channel_email, account: account)) }
+
+    it 'translates agent blockquotes along with the reply' do
+      reply = "Here is our policy:\n\n> Returns accepted within 30 days.\n\nI have approved your refund."
+      message.update!(content: reply)
+
+      described_class.new(message: message).perform
+
+      expect(translator).to have_received(:translate).with(reply, 'fr')
+    end
+
+    it 'retains only the appended history after translation' do
+      history = "> On Monday customer wrote:\n>\n> Where is my order?"
+      message.update!(content: "It ships today.\n\n#{history}", content_attributes: { email_quote_appended: true })
+
+      described_class.new(message: message).perform
+
+      expect(translator).to have_received(:translate).with('It ships today.', 'fr')
+      expect(message.reload.content).to eq("Bonjour\n\n#{history}")
+    end
+
+    it 'translates an agent quote when no history was appended' do
+      reply = "> On Monday customer wrote:\n>\n> Where is my order?"
+      message.update!(content: reply, content_attributes: { email_quote_appended: false })
+
+      described_class.new(message: message).perform
+
+      expect(translator).to have_received(:translate).with(reply, 'fr')
+    end
+  end
 end
