@@ -192,6 +192,9 @@ const generalMenuItems = computed(() => {
   return items;
 });
 
+// Keep the opening anchor when clicking the menu clears the editor selection.
+const isAnchoredToSelection = props.hasSelection && props.isEditorMenuPopover;
+
 const menuRef = useTemplateRef('menuRef');
 const { height: menuHeight } = useElementSize(menuRef);
 const { width: windowWidth } = useWindowSize();
@@ -238,8 +241,8 @@ const handleSubMenuItemClick = (parentItem, subItem) => {
   <DropdownBody
     ref="menuRef"
     class="min-w-56 [&>ul]:gap-3 z-50 [&>ul]:px-4 [&>ul]:py-3.5"
-    :class="{ 'selection-menu': hasSelection && isEditorMenuPopover }"
-    :style="hasSelection && isEditorMenuPopover ? selectionMenuStyle : {}"
+    :class="{ 'selection-menu': isAnchoredToSelection }"
+    :style="isAnchoredToSelection ? selectionMenuStyle : {}"
   >
     <p
       v-if="taskErrorMessage"
