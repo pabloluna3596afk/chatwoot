@@ -42,13 +42,14 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
     ).perform
 
     if translated_content.present?
-      translations = {}
-      translations[permitted_params[:target_language]] = translated_content
+      translations = { permitted_params[:target_language] => translated_content }
       translations = message.translations.merge!(translations) if message.translations.present?
       message.update!(translations: translations)
     end
 
     render json: { content: translated_content }
+  rescue Integrations::GoogleTranslate::Client::InvalidCredentials => e
+    render_could_not_create_error(e.message)
   rescue Google::Cloud::Error => e
     # `details` carries the clean human message; `message` includes gRPC debug noise
     render_could_not_create_error(e.details.presence || e.message)

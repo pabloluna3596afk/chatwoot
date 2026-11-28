@@ -2,7 +2,13 @@ require 'google/cloud/translate/v3'
 
 module Integrations::GoogleTranslate::CredentialsValidator
   KEY_FIELDS = %w[client_email private_key].freeze
-  KEY_ERRORS = [Google::Cloud::Error, Signet::AuthorizationError, OpenSSL::PKey::PKeyError, RuntimeError].freeze
+  KEY_ERRORS = [
+    Integrations::GoogleTranslate::Client::InvalidCredentials,
+    Google::Cloud::Error,
+    Signet::AuthorizationError,
+    OpenSSL::PKey::PKeyError,
+    RuntimeError
+  ].freeze
 
   def self.valid?(hook)
     credentials = hook.google_translate_credentials
