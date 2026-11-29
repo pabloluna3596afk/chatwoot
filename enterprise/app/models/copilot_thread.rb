@@ -22,8 +22,13 @@ class CopilotThread < ApplicationRecord
   belongs_to :assistant, class_name: 'Captain::Assistant'
   has_many :copilot_messages, dependent: :destroy_async
   has_many :copilot_action_items, class_name: 'LegacyCopilotActionItem', dependent: :destroy_async, inverse_of: :copilot_thread
+  has_many :copilot_runs, dependent: :destroy_async
 
   validates :title, presence: true
+
+  def saved_set(id, types: [CopilotRun::Collection, CopilotRun::Review])
+    copilot_runs.where(account: account, user: user, type: types.map(&:sti_name)).find(id)
+  end
 
   def push_event_data
     {

@@ -336,14 +336,17 @@ RSpec.describe Account, type: :model do
         expect(AiUsageReservation.exists?(reservation_id: reservation_id)).to be(false)
       end
 
-      it 'deletes receipts for a period as soon as that period closes' do
+      it 'keeps pending receipts refundable against their original period after it closes' do
         account.plan.update!(captain_internal_calls: 1)
         reservation_id = SecureRandom.uuid
         account.reserve_captain_ai_usage!(bucket: :internal, reservation_id: reservation_id)
+        original_period = account.current_usage_period
 
         account.send(:restart_usage_period)
 
-        expect(AiUsageReservation.exists?(reservation_id: reservation_id)).to be(false)
+        expect(AiUsageReservation.exists?(reservation_id: reservation_id)).to be(true)
+        expect(account.release_captain_ai_usage!(bucket: :internal, reservation_id: reservation_id)).to be(true)
+        expect(original_period.reload.internal_calls_consumed).to eq(0)
       end
 
       it 'does not release another attempt when an unknown or mismatched receipt is given' do

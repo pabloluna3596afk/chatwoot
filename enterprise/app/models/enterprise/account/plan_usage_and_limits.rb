@@ -229,7 +229,7 @@ module Enterprise::Account::PlanUsageAndLimits # rubocop:disable Metrics/ModuleL
 
   def cleanup_ai_usage_reservations
     reservations = AiUsageReservation.joins(:account_plan_usage).where(account_plan_usages: { account_id: id })
-    reservations.where(extra_allocations: {}).where.not(account_plan_usages: { closed_at: nil }).delete_all
+    reservations.where(extra_allocations: {}).where.not(released_at: nil).where.not(account_plan_usages: { closed_at: nil }).delete_all
     reservations.where(released_at: ...AI_USAGE_RESERVATION_RETENTION.ago).delete_all
   end
 

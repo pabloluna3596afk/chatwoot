@@ -52,6 +52,19 @@ RSpec.describe Llm::MeteringGuard do
       end.to raise_error(Llm::UnmeteredCall, /inactive reservation receipt/)
     end
 
+    it 'rejects a released receipt even while its billing period is open' do
+      account = create(:account)
+      receipt = AiUsageReservation.create!(account_plan_usage: create_usage(account), bucket: 'copilot',
+                                           reservation_id: SecureRandom.uuid, released_at: Time.current)
+
+      expect do
+        Llm::UsageContext.with(account: account, feature: 'copilot', reservation_id: receipt.reservation_id,
+                               context: { reservation_required: true }) do
+          described_class.check!
+        end
+      end.to raise_error(Llm::UnmeteredCall, /inactive reservation receipt/)
+    end
+
     it 'records an unmapped event without interrupting production calls' do
       account = create(:account)
       allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new('production'))
