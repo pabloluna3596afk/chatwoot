@@ -10,7 +10,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotActionItemsController', type:
 
   describe 'GET /api/v1/accounts/{account.id}/captain/copilot_action_items' do
     it 'returns action items for the thread owner' do
-      item = CopilotActionItem.create!(
+      item = LegacyCopilotActionItem.create!(
         account: thread.account,
         user: owner,
         copilot_thread: thread,
@@ -43,7 +43,7 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotActionItemsController', type:
     let(:first_label) { create(:label, account: account) }
     let(:second_label) { create(:label, account: account) }
     let(:item) do
-      CopilotActionItem.create!(
+      LegacyCopilotActionItem.create!(
         account: account,
         user: owner,
         copilot_thread: thread,

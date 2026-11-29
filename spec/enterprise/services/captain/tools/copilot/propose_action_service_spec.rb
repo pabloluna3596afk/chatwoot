@@ -10,7 +10,7 @@ RSpec.describe Captain::Tools::Copilot::ProposeActionService do
   it 'creates at most three proposals per tool turn without executing them' do
     action_service = instance_double(Captain::Copilot::ActionItemService)
     allow(Captain::Copilot::ActionItemService).to receive(:new).with(thread: thread, user: user).and_return(action_service)
-    pending_item = instance_double(CopilotActionItem, status: 'pending', id: 99)
+    pending_item = instance_double(LegacyCopilotActionItem, status: 'pending', id: 99)
     allow(action_service).to receive(:propose).and_return(pending_item)
     tool = described_class.new(assistant, copilot_thread: thread, user: user)
 

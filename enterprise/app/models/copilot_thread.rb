@@ -21,7 +21,7 @@ class CopilotThread < ApplicationRecord
   belongs_to :account
   belongs_to :assistant, class_name: 'Captain::Assistant'
   has_many :copilot_messages, dependent: :destroy_async
-  has_many :copilot_action_items, dependent: :destroy_async
+  has_many :copilot_action_items, class_name: 'LegacyCopilotActionItem', dependent: :destroy_async, inverse_of: :copilot_thread
 
   validates :title, presence: true
 

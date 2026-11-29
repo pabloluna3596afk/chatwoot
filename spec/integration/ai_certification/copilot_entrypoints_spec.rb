@@ -670,7 +670,7 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
       expect do
         get "/api/v1/accounts/#{account.id}/captain/copilot_action_items",
             params: { copilot_thread_id: thread.id }, headers: agent.create_new_auth_token, as: :json
-      end.not_to change(CopilotActionItem, :count)
+      end.not_to change(LegacyCopilotActionItem, :count)
 
       expect(response).to have_http_status(:forbidden)
       expect(AiUsageEvent.where(account: account, feature: 'copilot')).to be_empty
