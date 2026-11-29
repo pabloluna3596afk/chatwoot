@@ -2380,7 +2380,7 @@
                 "article_deleted"
               ]
             },
-            "description": "The list of subscribed events. Article events require help_center_article_webhooks (disabled by default) and contain a snapshot of published data only. Publishing an existing draft emits article_updated without previous private values. Archiving emits no article event."
+            "description": "The list of subscribed events. Article events are available for all accounts and contain a snapshot of published data only. Publishing an existing draft emits article_updated without previous private values. Unpublishing emits article_updated with identifiers and status only, without article text."
           },
           "secret": {
             "type": "string",

@@ -52,7 +52,7 @@ module ArticleEventDispatcher
 
   # Subscribers keep a public copy, so tell them when it stops being public, without any text.
   def dispatch_unpublish_event
-    return unless account&.feature_enabled?('help_center_article_webhooks')
+    return if account.blank?
 
     article_data = { id: id, account: account.webhook_data, portal: portal.webhook_data, slug: slug, status: status }
     changed_attributes = { 'status' => [status_before_last_save, status] }
@@ -70,6 +70,6 @@ module ArticleEventDispatcher
   end
 
   def article_webhook_enabled?
-    published? && account&.feature_enabled?('help_center_article_webhooks')
+    published? && account.present?
   end
 end

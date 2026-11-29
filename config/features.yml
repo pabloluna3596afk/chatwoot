@@ -16,6 +16,8 @@
 #   - New flags MUST set `column: feature_flags_ext_1` and be appended at the end.
 #   - Bit positions are persisted per column; never reorder or remove existing
 #     entries, and never change an existing feature's `column` after release.
+#   - Retired entries must reserve their positions in Featurable before removal.
+#     Extension bit 16 is reserved; copilot_ask_bar remains at bit 17.
 - name: inbound_emails
   display_name: Inbound Emails
   enabled: true
@@ -454,12 +456,6 @@
   premium: true
   column: feature_flags_ext_1
   description: Allow agents to turn auto-translate off or on for individual conversations.
-- name: help_center_article_webhooks
-  display_name: Help Center Article Webhooks
-  enabled: true
-  column: feature_flags_ext_1
-  category: integrations
-  description: Emit account webhooks only for published help center articles.
 - name: copilot_ask_bar
   display_name: Copilot Ask Bar
   enabled: true

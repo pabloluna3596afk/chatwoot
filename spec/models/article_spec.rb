@@ -286,97 +286,68 @@ RSpec.describe Article do
       allow(Rails.configuration.dispatcher).to receive(:dispatch)
     end
 
-    [false, true].each do |enabled|
-      context "with the feature #{enabled ? 'enabled' : 'disabled'}" do
-        before do
-          if enabled
-            account.enable_features!('help_center_article_webhooks')
-          else
-            account.disable_features!('help_center_article_webhooks')
-          end
-          portal_1.reload
-        end
+    it 'emits publication and excludes previous unpublished text' do
+      article.update!(title: 'Private draft', content: 'Private body')
+      article.update!(status: :published, title: 'Public title', content: 'Public body')
 
-        it 'gates publishing and excludes previous unpublished text' do
-          article.update!(title: 'Private draft', content: 'Private body')
-          article.update!(status: :published, title: 'Public title', content: 'Public body')
-
-          if enabled
-            expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
-              'article.updated', kind_of(Time), article_data: hash_including(title: 'Public title', content: 'Public body'),
-                                                changed_attributes: { 'status' => %w[draft published] }
-            )
-          else
-            expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with('article.updated', any_args)
-          end
-        end
-
-        it 'gates editing published articles' do
-          article.update!(status: :published)
-          article.update!(title: 'Public edit', draft_content: 'Private staged body')
-
-          if enabled
-            expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
-              'article.updated', kind_of(Time), article_data: hash_including(title: 'Public edit'),
-                                                changed_attributes: hash_including('title' => [article.title_before_last_save, 'Public edit'])
-            )
-          else
-            expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with('article.updated', any_args)
-          end
-        end
-
-        it 'does not emit draft or archived text' do
-          article.update!(content: 'Private draft body')
-          article.update!(status: :archived, content: 'Private archived body')
-          article.destroy!
-
-          expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with(/article[.]/, any_args)
-        end
-
-        it 'announces leaving published with only the id and status' do
-          article.update!(status: :published)
-          article.update!(status: :archived, content: 'Private archive')
-
-          if enabled
-            expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
-              'article.updated', kind_of(Time),
-              article_data: { id: article.id, account: account.webhook_data, portal: portal_1.webhook_data,
-                              slug: article.slug, status: 'archived' },
-              changed_attributes: { 'status' => %w[published archived] }
-            )
-          else
-            expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with('article.updated', any_args)
-          end
-        end
-      end
+      expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
+        'article.updated', kind_of(Time), article_data: hash_including(title: 'Public title', content: 'Public body'),
+                                          changed_attributes: { 'status' => %w[draft published] }
+      )
     end
 
-    context 'with published webhooks enabled' do
-      before { account.enable_features!('help_center_article_webhooks') }
+    it 'emits edits to published articles' do
+      article.update!(status: :published)
+      article.update!(title: 'Public edit', draft_content: 'Private staged body')
 
-      it 'snapshots published text for asynchronous delivery and omits staged drafts' do
-        published = create(:article, portal: portal_1, author: user, title: 'Public title', content: 'Public body')
-        published.update!(status: :archived, title: 'Private title', content: 'Private body')
+      expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
+        'article.updated', kind_of(Time), article_data: hash_including(title: 'Public edit'),
+                                          changed_attributes: hash_including('title' => [article.title_before_last_save, 'Public edit'])
+      )
+    end
 
-        expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
-          'article.created', kind_of(Time), article_data: hash_including(title: 'Public title', content: 'Public body', status: 'published')
-        )
-      end
+    it 'does not emit draft or archived text' do
+      article.update!(content: 'Private draft body')
+      article.update!(status: :archived, content: 'Private archived body')
+      article.destroy!
 
-      it 'does not emit staged draft edits or reordering' do
-        article.update!(status: :published)
-        expect(Rails.configuration.dispatcher).not_to receive(:dispatch).with('article.updated', any_args)
+      expect(Rails.configuration.dispatcher).not_to have_received(:dispatch).with(/article[.]/, any_args)
+    end
 
-        article.update!(draft_title: 'Private title', draft_content: 'Private body', position: 20)
-      end
+    it 'announces leaving published with only the id and status' do
+      article.update!(status: :published)
+      article.update!(status: :archived, content: 'Private archive')
 
-      it 'emits deletion of a published article' do
-        article.update!(status: :published)
-        data = article.webhook_data
-        article.destroy!
+      expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
+        'article.updated', kind_of(Time),
+        article_data: { id: article.id, account: account.webhook_data, portal: portal_1.webhook_data,
+                        slug: article.slug, status: 'archived' },
+        changed_attributes: { 'status' => %w[published archived] }
+      )
+    end
 
-        expect(Rails.configuration.dispatcher).to have_received(:dispatch).with('article.deleted', kind_of(Time), article_data: data)
-      end
+    it 'snapshots published text for asynchronous delivery and omits staged drafts' do
+      published = create(:article, portal: portal_1, author: user, title: 'Public title', content: 'Public body')
+      published.update!(status: :archived, title: 'Private title', content: 'Private body')
+
+      expect(Rails.configuration.dispatcher).to have_received(:dispatch).with(
+        'article.created', kind_of(Time), article_data: hash_including(title: 'Public title', content: 'Public body', status: 'published')
+      )
+    end
+
+    it 'does not emit staged draft edits or reordering' do
+      article.update!(status: :published)
+      expect(Rails.configuration.dispatcher).not_to receive(:dispatch).with('article.updated', any_args)
+
+      article.update!(draft_title: 'Private title', draft_content: 'Private body', position: 20)
+    end
+
+    it 'emits deletion of a published article' do
+      article.update!(status: :published)
+      data = article.webhook_data
+      article.destroy!
+
+      expect(Rails.configuration.dispatcher).to have_received(:dispatch).with('article.deleted', kind_of(Time), article_data: data)
     end
   end
 end

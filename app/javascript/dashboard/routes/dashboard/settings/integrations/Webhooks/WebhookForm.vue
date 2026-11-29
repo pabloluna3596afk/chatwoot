@@ -1,8 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useAccount } from 'dashboard/composables/useAccount';
-import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useVuelidate } from '@vuelidate/core';
 import { required, url, minLength } from '@vuelidate/validators';
 import wootConstants from 'dashboard/constants/globals';
@@ -36,7 +34,6 @@ const SUPPORTED_WEBHOOK_EVENTS = [
 ];
 
 const { t } = useI18n();
-const { isCloudFeatureEnabled } = useAccount();
 const { inboxEventsEnabled } = useConfig();
 const webhookURL = ref(props.value.url || '');
 const name = ref(props.value.name || '');
@@ -46,9 +43,7 @@ const hasSecret = computed(() => !!props.value.secret);
 const supportedWebhookEvents = computed(() => {
   const events = [...SUPPORTED_WEBHOOK_EVENTS];
   if (inboxEventsEnabled) events.push('inbox_updated');
-  if (isCloudFeatureEnabled(FEATURE_FLAGS.HELP_CENTER_ARTICLE_WEBHOOKS)) {
-    events.push('article_created', 'article_updated', 'article_deleted');
-  }
+  events.push('article_created', 'article_updated', 'article_deleted');
   return events;
 });
 const v$ = useVuelidate(

@@ -4,10 +4,6 @@ import WebhookForm from '../WebhookForm.vue';
 import en from 'dashboard/i18n/locale/en/integrations.json';
 import es from 'dashboard/i18n/locale/es/integrations.json';
 
-const { featureEnabled } = vi.hoisted(() => ({ featureEnabled: vi.fn() }));
-vi.mock('dashboard/composables/useAccount', () => ({
-  useAccount: () => ({ isCloudFeatureEnabled: featureEnabled }),
-}));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 
 const renderForm = (locale = 'en', value = {}) =>
@@ -24,19 +20,11 @@ describe('WebhookForm', () => {
   beforeEach(() => {
     config.global.plugins = [];
     window.chatwootConfig = {};
-    featureEnabled.mockReturnValue(false);
-  });
-
-  it('hides article subscriptions while the flag is off', () => {
-    const wrapper = renderForm();
-    expect(wrapper.find('#article_created').exists()).toBe(false);
-    expect(wrapper.find('#message_created').exists()).toBe(true);
   });
 
   it.each(['en', 'es'])(
-    'shows translated article subscriptions in %s when enabled',
+    'always shows translated article subscriptions in %s',
     locale => {
-      featureEnabled.mockReturnValue(true);
       const wrapper = renderForm(locale);
       ['created', 'updated', 'deleted'].forEach(action => {
         expect(wrapper.find(`#article_${action}`).exists()).toBe(true);
@@ -48,7 +36,6 @@ describe('WebhookForm', () => {
   );
 
   it('submits selected article events without changing the original subscriptions', async () => {
-    featureEnabled.mockReturnValue(true);
     const value = {
       url: 'https://example.com/hook',
       name: 'Articles',
@@ -64,7 +51,7 @@ describe('WebhookForm', () => {
     expect(value.subscriptions).toEqual(['message_created']);
   });
 
-  it('preserves configured article subscriptions when the flag is off', async () => {
+  it('preserves configured article subscriptions', async () => {
     const value = {
       url: 'https://example.com/hook',
       name: 'Articles',
