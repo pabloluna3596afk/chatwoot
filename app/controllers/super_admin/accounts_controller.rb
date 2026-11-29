@@ -55,8 +55,24 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
     permitted_params.extract!(:suspension_category, :suspension_reason)
     permitted_params[:limits] = permitted_params[:limits].to_h.compact if permitted_params.key?(:limits)
     permitted_params[:captain_models] = permitted_params[:captain_models].to_h.compact_blank.presence if permitted_params.key?(:captain_models)
-    permitted_params[:selected_feature_flags] = params[:enabled_features].keys.map(&:to_sym) if params[:enabled_features].present?
+    permitted_params[:selected_feature_flags] = selected_feature_flags_with_hidden if params[:enabled_features].present?
     permitted_params
+  end
+
+  # The form only lists visible features, and the setter clears every flag that is not submitted.
+  # Keep the hidden (internal or deprecated) flags the account already has, so saving the form never switches them off.
+  def selected_feature_flags_with_hidden
+    submitted = params[:enabled_features].keys.map(&:to_sym)
+    return submitted if params[:id].blank?
+
+    (submitted + (requested_resource.selected_feature_flags & hidden_feature_flags)).uniq
+  end
+
+  # Deprecated flags, and internal ones outside Chatwoot Cloud, are not rendered by the account form.
+  def hidden_feature_flags
+    SuperAdmin::AccountFeaturesHelper.account_features
+                                     .select { |feature| feature['deprecated'] || (feature['chatwoot_internal'] && !ChatwootApp.chatwoot_cloud?) }
+                                     .map { |feature| :"feature_#{feature['name']}" }
   end
 
   # See https://administrate-prototype.herokuapp.com/customizing_controller_actions
