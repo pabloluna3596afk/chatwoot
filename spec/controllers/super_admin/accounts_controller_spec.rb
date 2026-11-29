@@ -159,6 +159,24 @@ RSpec.describe 'Super Admin accounts API', type: :request do
         expect(account.keep_pending_on_bot_failure).to be true
       end
 
+      it 'keeps the hidden internal and deprecated flags when the form is saved' do
+        account.update!(feature_help_center_embedding_search: true, feature_whatsapp_reconfigure: true, feature_automations: true)
+        sign_in(super_admin, scope: :super_admin)
+
+        patch "/super_admin/accounts/#{account.id}",
+              params: {
+                account: { name: account.name, locale: account.locale, status: account.status },
+                enabled_features: { feature_labels: true }
+              }
+
+        expect(response).to have_http_status(:redirect)
+        account.reload
+        expect(account).to be_feature_help_center_embedding_search
+        expect(account).to be_feature_whatsapp_reconfigure
+        expect(account).to be_feature_labels
+        expect(account).not_to be_feature_automations
+      end
+
       it 'rejects invalid Captain model overrides' do
         sign_in(super_admin, scope: :super_admin)
         existing_captain_models = account.captain_models
