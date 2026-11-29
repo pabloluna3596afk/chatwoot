@@ -6,14 +6,13 @@ import { useExactTimestamp } from '../useExactTimestamp';
 
 vi.mock('vue-i18n');
 
-// Feb 10 2021, 3:35:43 PM UTC
-const TIMESTAMP = 1612971343;
+// Feb 10 2021, 3:35:43 PM in the agent's local time zone.
+const TIMESTAMP = new Date(2021, 1, 10, 15, 35, 43).getTime() / 1000;
 
 // The languages the dashboard registers, so a newly shipped one is covered.
 const LOCALES = Object.keys(messages);
 
 describe('useExactTimestamp', () => {
-  // Expectations are in UTC; vitest runs with TZ=UTC in CI.
   beforeEach(() => {
     vi.mocked(useI18n).mockReturnValue({ locale: ref('en') });
   });
