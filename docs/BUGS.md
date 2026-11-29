@@ -1,10 +1,3 @@
-### B-NEW-327 - El panel vacío parpadea al paginar conversaciones (2026-11-29)
-
-- **Problema:** la carga de páginas adicionales activaba el mensaje de carga del panel derecho y ocultaba la barra de Copilot.
-- **Archivos:** `conversations/{actions,getters,index}.js`, `EmptyState.vue`, `useCopilotAskBar.js` y sus specs.
-- **Cambio:** el store registra la página en curso; el panel derecho y Copilot usan la carga de la primera página. La bandera general sigue controlando el spinner inferior y la exclusión de peticiones de paginación.
-- **Cómo probar:** sin conversación seleccionada, paginar listas normales y filtradas: el panel derecho permanece estable. La primera carga y una nueva página 1 al cambiar filtro o bandeja siguen mostrando cargando, incluso con conversaciones en memoria. Vitest cubre ambos tipos de petición con el componente y store reales.
-
 ### B-NEW-326 - Rendimiento de upstream 4.20: caché de miembros, compresión JSON y borrado de SLA (2026-11-28)
 
 - **Archivos:** `app/models/{inbox,team,conversation}.rb`, `config/application.rb`, `enterprise/app/jobs/enterprise/delete_object_job.rb` y sus specs.
