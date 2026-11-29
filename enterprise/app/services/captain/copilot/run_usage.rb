@@ -81,7 +81,8 @@ class Captain::Copilot::RunUsage
     @account.reload
     return if @account.feature_enabled?('captain_integration')
 
-    raise Captain::Copilot::LimitExceededError, I18n.t('captain.copilot_disabled')
+    message = Llm::Entitlement.new(account: @account, feature: 'copilot').error_message(:feature_disabled)
+    raise Captain::Copilot::LimitExceededError, message
   end
 
   def close!(lease_token:, release:)

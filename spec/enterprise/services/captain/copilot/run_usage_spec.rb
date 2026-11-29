@@ -40,6 +40,7 @@ RSpec.describe Captain::Copilot::RunUsage do
     expect { turn.ensure_can_continue! }.to(raise_error { |error| expect(error.class.name).to eq('Captain::Copilot::LimitExceededError') })
     expect { turn.ensure_can_continue!(credits: false) }.to(raise_error do |error|
       expect(error.class.name).to eq('Captain::Copilot::LimitExceededError')
+      expect(error.message).to eq('Captain integration is not enabled for this account')
     end)
     expect(usage.release!(lease_token: token)).to be(true)
   end

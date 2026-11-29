@@ -107,7 +107,10 @@ class CopilotRun < ApplicationRecord
     return Captain::Copilot::RunUsage.new(self).ensure_can_continue! if credits
 
     account.reload
-    raise Captain::Copilot::LimitExceededError, I18n.t('captain.copilot_disabled') unless account.feature_enabled?('captain_integration')
+    return if account.feature_enabled?('captain_integration')
+
+    message = Llm::Entitlement.new(account: account, feature: 'copilot').error_message(:feature_disabled)
+    raise Captain::Copilot::LimitExceededError, message
   end
 
   # The turn this run belongs to. Collections, reviews and actions are started by one of its tool calls.
