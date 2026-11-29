@@ -13,6 +13,13 @@ import conversations from './conversations.fixtures';
 commonHelpers();
 
 describe('#getters', () => {
+  it('offers last message sorting to every account', () => {
+    const options = getters.getConversationSortOptions();
+    expect(options).toContain('last_message_at_desc');
+    expect(options).toContain('last_message_at_asc');
+    expect(options).toContain('last_activity_at_desc');
+  });
+
   describe('#getAllConversations', () => {
     it('returns conversations ordered by lastActivityAt in descending order if no sort order is available', () => {
       const state = { allConversations: [...conversations] };

@@ -13,16 +13,10 @@ class Conversations::EventDataPresenter < SimpleDelegator
       meta: push_meta,
       status: status,
       display_status: display_status,
-      bot_handling: bot_handling?,
-      captain_state: captain_state,
-      captain_assistant: captain_assistant_data,
-      captain_handed_off_at: captain_handed_off_at&.to_i,
+      **push_bot_state,
       custom_attributes: custom_attributes,
-      snoozed_until: snoozed_until,
       unread_count: unread_incoming_messages.count,
-      first_reply_created_at: first_reply_created_at,
       priority: priority,
-      waiting_since: waiting_since.to_i,
       **push_timestamps
     }
   end
@@ -74,11 +68,24 @@ class Conversations::EventDataPresenter < SimpleDelegator
     { id: campaign.display_id, title: campaign.title, color: campaign.color }
   end
 
+  def push_bot_state
+    {
+      bot_handling: bot_handling?,
+      captain_state: captain_state,
+      captain_assistant: captain_assistant_data,
+      captain_handed_off_at: captain_handed_off_at&.to_i
+    }
+  end
+
   def push_timestamps
     {
+      snoozed_until: snoozed_until,
+      first_reply_created_at: first_reply_created_at,
+      waiting_since: waiting_since.to_i,
       agent_last_seen_at: agent_last_seen_at.to_i,
       contact_last_seen_at: contact_last_seen_at.to_i,
       last_activity_at: last_activity_at.to_i,
+      last_message_at: last_message_at&.to_f,
       timestamp: last_activity_at.to_i,
       created_at: created_at.to_i,
       updated_at: updated_at.to_f

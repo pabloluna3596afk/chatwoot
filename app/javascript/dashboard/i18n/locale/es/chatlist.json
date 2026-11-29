@@ -155,6 +155,12 @@
       "last_activity_at_desc": {
         "TEXT": "Última actividad: Más reciente primero"
       },
+      "last_message_at_desc": {
+        "TEXT": "Último mensaje: más recientes primero"
+      },
+      "last_message_at_asc": {
+        "TEXT": "Último mensaje: más antiguos primero"
+      },
       "created_at_desc": {
         "TEXT": "Creado el: Más Nuevo primero"
       },

@@ -1,3 +1,4 @@
+import wootConstants from 'dashboard/constants/globals';
 import { MESSAGE_TYPE } from 'shared/constants/messages';
 import {
   getInboxBotAgent,
@@ -24,6 +25,7 @@ export const getSelectedChatConversation = ({
   allConversations.filter(conversation => conversation.id === selectedChatId);
 
 const getters = {
+  getConversationSortOptions: () => Object.values(wootConstants.SORT_BY_TYPE),
   getAllConversations: ({ allConversations, chatSortFilter: sortKey }) => {
     return allConversations.sort((a, b) => sortComparator(a, b, sortKey));
   },
