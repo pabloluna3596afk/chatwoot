@@ -32,6 +32,14 @@ module ConversationMessageActivity
     update_columns(activity) # rubocop:disable Rails/SkipsModelValidations
     # A failed conditional update still assigns its arguments in memory. Read the
     # winning timestamp before broadcasting an out-of-order public message.
-    reload if message.public_chat_message?
+    # Refresh only that attribute: a full reload would drop the loaded associations.
+    refresh_last_message_at if message.public_chat_message?
+  end
+
+  private
+
+  def refresh_last_message_at
+    self.last_message_at = self.class.unscoped.where(id: id).pick(:last_message_at)
+    clear_attribute_changes(['last_message_at'])
   end
 end
