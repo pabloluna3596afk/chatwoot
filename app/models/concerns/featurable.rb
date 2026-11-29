@@ -4,6 +4,8 @@ module Featurable
   DEFAULT_FEATURE_FLAG_COLUMN = 'feature_flags'.freeze
   FEATURE_FLAG_COLUMNS = [DEFAULT_FEATURE_FLAG_COLUMN, 'feature_flags_ext_1'].freeze
   MAX_FEATURES_PER_COLUMN = 63
+  # FlagShihTzu positions are one-based; position 17 reserves the retired bit 16.
+  RESERVED_FEATURE_FLAG_POSITIONS = { 'feature_flags_ext_1' => [17].freeze }.freeze
 
   QUERY_MODE = {
     flag_query_mode: :bit_operator,
@@ -19,8 +21,9 @@ module Featurable
       features = features_by_column.delete(column) || []
       validate_feature_count!(column, features)
 
+      positions = (1..MAX_FEATURES_PER_COLUMN).to_a - RESERVED_FEATURE_FLAG_POSITIONS.fetch(column, [])
       features.each_with_index.to_h do |feature, index|
-        [index + 1, "feature_#{feature['name']}".to_sym]
+        [positions.fetch(index), "feature_#{feature['name']}".to_sym]
       end
     end
 
@@ -29,9 +32,10 @@ module Featurable
   end
 
   def self.validate_feature_count!(column, features)
-    return if features.size <= MAX_FEATURES_PER_COLUMN
+    capacity = MAX_FEATURES_PER_COLUMN - RESERVED_FEATURE_FLAG_POSITIONS.fetch(column, []).size
+    return if features.size <= capacity
 
-    raise ArgumentError, "Account feature flag column #{column} supports up to #{MAX_FEATURES_PER_COLUMN} features"
+    raise ArgumentError, "Account feature flag column #{column} supports up to #{capacity} features"
   end
 
   def self.validate_feature_columns!(features_by_column)
