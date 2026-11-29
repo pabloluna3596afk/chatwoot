@@ -29,7 +29,7 @@ RSpec.describe LegacyCopilotActionItem do
     service.decide(item: item, decision: 'reject')
 
     expect(dispatcher).to have_received(:dispatch).with(
-      COPILOT_ACTION_ITEM_CHANGED, anything, copilot_action_item: item
+      Events::Types::COPILOT_ACTION_ITEM_CHANGED, anything, copilot_action_item: item
     ).twice
     expect(item.events.pluck(:event)).to eq(%w[proposed rejected])
   end
