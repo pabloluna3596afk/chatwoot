@@ -1,5 +1,6 @@
 # One quota unit per user turn, including all its tools and background runs.
-# Lock order: turn -> child (if needed) -> account -> receipt -> period/extras.
+# Shared lock order: turn -> child (if needed) -> account. The ledger locks
+# receipts and funding rows under the account lock, serializing its writers.
 # A caller holding a child lock must already hold the parent turn lock.
 # Receipt changes and context changes commit together; a crash rolls both back.
 class Captain::Copilot::RunUsage
