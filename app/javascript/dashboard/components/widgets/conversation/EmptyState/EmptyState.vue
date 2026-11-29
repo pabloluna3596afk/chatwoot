@@ -18,7 +18,7 @@ const currentChat = useMapGetter('getSelectedChat');
 const allConversations = useMapGetter('getAllConversations');
 const inboxesList = useMapGetter('inboxes/getInboxes');
 const uiFlags = useMapGetter('inboxes/getUIFlags');
-const loadingChatList = useMapGetter('getChatListLoadingStatus');
+const loadingChatList = useMapGetter('getInitialChatListLoadingStatus');
 const loadingIndicatorMessage = computed(() =>
   uiFlags.value.isFetching
     ? t('CONVERSATION.LOADING_INBOXES')

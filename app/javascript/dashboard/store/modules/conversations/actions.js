@@ -97,7 +97,7 @@ const actions = {
         params
       );
       if (signal.aborted) return;
-      commit(types.SET_LIST_LOADING_STATUS);
+      commit(types.SET_LIST_LOADING_STATUS, params.page);
       try {
         const {
           data: { data },
@@ -137,7 +137,7 @@ const actions = {
         filterRequestParams
       );
       if (signal.aborted) return;
-      commit(types.SET_LIST_LOADING_STATUS);
+      commit(types.SET_LIST_LOADING_STATUS, filterRequestParams.page);
       try {
         const { data } = await ConversationApi.filter(filterRequestParams, {
           signal,

@@ -13,6 +13,7 @@ const state = {
   allConversations: [],
   attachments: {},
   listLoadingStatus: true,
+  listLoadingPage: 1,
   chatStatusFilter: wootConstants.STATUS_TYPE.OPEN,
   chatSortFilter: wootConstants.SORT_BY_TYPE.LATEST,
   currentInbox: null,
@@ -331,8 +332,9 @@ export const mutations = {
     }
   },
 
-  [types.SET_LIST_LOADING_STATUS](_state) {
+  [types.SET_LIST_LOADING_STATUS](_state, page = 1) {
     _state.listLoadingStatus = true;
+    _state.listLoadingPage = page;
   },
 
   [types.CLEAR_LIST_LOADING_STATUS](_state) {

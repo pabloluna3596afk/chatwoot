@@ -56,7 +56,7 @@ beforeEach(() => {
     'captainAssistants/getUIFlags': ref({ fetchingList: false }),
     'inboxes/getInboxes': ref([{ id: 1 }]),
     'inboxes/getUIFlags': ref({ isFetching: false }),
-    getChatListLoadingStatus: ref(false),
+    getInitialChatListLoadingStatus: ref(false),
   };
 });
 describe('Copilot ask bar eligibility', () => {
@@ -87,9 +87,9 @@ describe('Copilot ask bar eligibility', () => {
   );
   it('keeps the launcher while loading or when the panel is already open', () => {
     const { showAskBar } = setup();
-    state.refs.getChatListLoadingStatus.value = true;
+    state.refs.getInitialChatListLoadingStatus.value = true;
     expect(showAskBar.value).toBe(false);
-    state.refs.getChatListLoadingStatus.value = false;
+    state.refs.getInitialChatListLoadingStatus.value = false;
     state.settings.value.is_copilot_panel_open = true;
     expect(showAskBar.value).toBe(false);
   });
