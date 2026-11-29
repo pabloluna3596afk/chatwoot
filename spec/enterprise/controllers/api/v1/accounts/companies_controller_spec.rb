@@ -7,7 +7,6 @@ RSpec.describe 'Companies API', type: :request do
 
   describe 'GET /api/v1/accounts/:account_id/companies/:company_id/conversations' do
     it 'applies last message ordering within the company' do
-      account.enable_features!(:last_message_sort)
       admin = create(:user, account: account, role: :administrator)
       company = create(:company, account: account)
       contact = create(:contact, account: account, company: company)

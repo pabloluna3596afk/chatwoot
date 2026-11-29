@@ -465,7 +465,3 @@
   enabled: true
   column: feature_flags_ext_1
   description: Ask Copilot from the empty conversation screen and open chats in a full page.
-- name: last_message_sort
-  display_name: Sort conversations by last message
-  enabled: true
-  column: feature_flags_ext_1

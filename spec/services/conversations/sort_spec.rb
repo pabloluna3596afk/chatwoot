@@ -10,7 +10,6 @@ RSpec.describe Conversations::Sort do
   let!(:second) { create(:conversation, account: account, last_message_at: timestamp) }
 
   it 'keeps ties stable across pages and puts missing times last in both directions' do
-    account.enable_features!(:last_message_sort)
     newest = described_class.apply(scope, 'last_message_at_desc', account: account)
     oldest = described_class.apply(scope, 'last_message_at_asc', account: account)
 
@@ -18,11 +17,6 @@ RSpec.describe Conversations::Sort do
     expect(newest.page(2).per(1)).to eq([first])
     expect(newest).to eq([second, first, older, empty])
     expect(oldest).to eq([older, first, second, empty])
-  end
-
-  it 'uses the ordinary queue order until the account has the sort enabled' do
-    account.disable_features!(:last_message_sort)
-    expect(described_class.apply(scope, 'last_message_at_desc', account: account)).to eq(scope.sort_on_last_activity_at(:desc))
   end
 
   it 'preserves last sender ordering independently of public message time' do

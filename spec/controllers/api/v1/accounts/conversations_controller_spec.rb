@@ -37,7 +37,6 @@ RSpec.describe 'Conversations API', type: :request do
       end
 
       it 'sorts by latest public message with empty conversations last' do
-        account.enable_features!(:last_message_sort)
         first = create(:message, conversation: conversation, account: account, created_at: 1.hour.ago)
         newer = create(:conversation, account: account, inbox: conversation.inbox)
         empty = create(:conversation, account: account, inbox: conversation.inbox)

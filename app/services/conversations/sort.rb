@@ -29,9 +29,6 @@ module Conversations::Sort
     return apply_custom(scope, match, account) if match
 
     sort_method, sort_order = SORT_OPTIONS[sort_by] || SORT_OPTIONS['last_activity_at_desc']
-    if sort_method == 'sort_on_last_message_at' && !account.feature_enabled?(:last_message_sort)
-      sort_method, sort_order = SORT_OPTIONS.fetch('last_activity_at_desc')
-    end
     scope.public_send(sort_method, sort_order)
   end
 

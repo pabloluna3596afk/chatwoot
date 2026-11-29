@@ -93,7 +93,6 @@ describe Conversations::FilterService do
       end
 
       it 'orders filtered conversations by their public message time before pagination' do
-        account.enable_features!(:last_message_sort)
         create(:message, account: account, conversation: en_conversation_1)
         create(:message, account: account, conversation: en_conversation_2, private: true)
         params.merge!(payload: payload, sort_by: 'last_message_at_asc')
