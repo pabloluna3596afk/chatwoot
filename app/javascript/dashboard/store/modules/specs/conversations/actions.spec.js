@@ -788,7 +788,7 @@ describe('#actions', () => {
       );
       expect(commit).toHaveBeenCalledTimes(4);
       expect(commit.mock.calls).toEqual([
-        ['SET_LIST_LOADING_STATUS'],
+        ['SET_LIST_LOADING_STATUS', 1],
         ['SET_ALL_CONVERSATION', dataReceived.payload],
         ['CLEAR_LIST_LOADING_STATUS'],
         [
@@ -824,7 +824,7 @@ describe('#actions', () => {
         )
       ).rejects.toThrow('Request failed');
       expect(commit.mock.calls).toEqual([
-        ['SET_LIST_LOADING_STATUS'],
+        ['SET_LIST_LOADING_STATUS', 1],
         ['CLEAR_LIST_LOADING_STATUS'],
       ]);
     });

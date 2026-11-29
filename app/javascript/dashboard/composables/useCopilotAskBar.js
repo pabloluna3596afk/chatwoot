@@ -21,7 +21,7 @@ export function useCopilotAskBar() {
   const assistantFlags = useMapGetter('captainAssistants/getUIFlags');
   const inboxes = useMapGetter('inboxes/getInboxes');
   const inboxFlags = useMapGetter('inboxes/getUIFlags');
-  const chatListLoading = useMapGetter('getChatListLoadingStatus');
+  const chatListLoading = useMapGetter('getInitialChatListLoadingStatus');
 
   const hasCopilotPage = computed(
     () =>
