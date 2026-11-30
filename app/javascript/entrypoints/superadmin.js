@@ -315,6 +315,25 @@ const initializeToasts = () => {
 
 initializeToasts();
 
+const SPINNER_SVG =
+  '<svg class="animate-spin shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>';
+
+const showPendingLabel = event => {
+  const button = event.submitter;
+  if (!button?.dataset.pendingLabel) return;
+
+  setTimeout(() => {
+    if (event.defaultPrevented) return;
+    const label = document.createElement('span');
+    label.textContent = button.dataset.pendingLabel;
+    button.innerHTML = SPINNER_SVG;
+    button.append(label);
+    button.classList.add('flex', 'items-center', 'gap-2');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+  });
+};
+
 const copyLinkFromForm = form => {
   const button = form.querySelector('button');
   if (button.disabled) return;
@@ -365,4 +384,14 @@ document.addEventListener('submit', event => {
     return;
   }
   if (form.target === '_blank') form.closest('dialog')?.close();
+  showPendingLabel(event);
 });
+
+const clearSuppressionParam = () => {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('suppression')) return;
+  url.searchParams.delete('suppression');
+  window.history.replaceState(window.history.state, '', url);
+};
+
+clearSuppressionParam();
