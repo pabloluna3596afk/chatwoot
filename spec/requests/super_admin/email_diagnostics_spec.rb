@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe 'Super Admin email diagnostics', type: :request do
   let(:super_admin) { create(:super_admin) }
-  let(:user) { create(:user, confirmed_at: nil) }
+  let(:user) { create(:user, skip_confirmation: false) }
   let(:service) { instance_double(Email::SesSuppressionService) }
 
   before do
@@ -47,7 +47,7 @@ RSpec.describe 'Super Admin email diagnostics', type: :request do
         post check_email_suppression_super_admin_user_path(user)
 
         expect(response).to redirect_to(super_admin_user_path(user, suppression: status))
-        expect(flash.values.join).not_to include('translation missing')
+        expect(flash.to_hash.values.join).not_to include('translation missing')
       end
     end
 
