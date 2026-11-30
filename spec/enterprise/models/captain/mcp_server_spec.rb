@@ -171,16 +171,20 @@ RSpec.describe Captain::McpServer do
     it 'allows only one callback to consume a state when callbacks overlap' do
       server = described_class.create!(attributes.merge(auth_type: 'oauth'))
       server.remember_oauth_state('overlapping-state')
-      allow(Redis::Alfred).to receive(:get).and_wrap_original do |original, key|
-        value = original.call(key)
-        Fiber.yield
-        value
+      # The row belongs to this example's DB transaction. Keep the race on real Redis while resolving the row locally.
+      allow(described_class).to receive(:find_by).with(id: server.id.to_s).and_return(server)
+      start = Queue.new
+      results = Queue.new
+      callbacks = Array.new(2) do
+        Thread.new do
+          start.pop
+          results << described_class.for_oauth_state('overlapping-state')
+        end
       end
-      callbacks = Array.new(2) { Fiber.new { described_class.for_oauth_state('overlapping-state') } }
-      results = callbacks.map(&:resume)
-      callbacks.each_with_index { |callback, index| results[index] = callback.resume if callback.alive? }
+      2.times { start << true }
+      callbacks.each(&:join)
 
-      expect(results.compact).to eq([server])
+      expect([results.pop, results.pop].compact).to eq([server])
       expect(described_class.for_oauth_state('overlapping-state')).to be_nil
     end
 
