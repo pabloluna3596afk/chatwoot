@@ -20,7 +20,7 @@ module Enterprise::Message
     end
   end
 
-  def push_event_data
+  def push_event_data(**)
     data = super
     data[:call] = call.push_event_data if content_type == 'voice_call' && call.present?
     data
@@ -77,7 +77,7 @@ module Enterprise::Message
     conversation.update!(assignee_id: nil, ai_assignee: assistant, additional_attributes: attributes)
   end
 
-  def mark_pending_conversation_as_open_for_human_response
+  def mark_pending_conversation_as_open_for_human_response # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
     return unless captain_pending_conversation? || captain_escalated_conversation?
     return unless human_response?
     return if bot_response?

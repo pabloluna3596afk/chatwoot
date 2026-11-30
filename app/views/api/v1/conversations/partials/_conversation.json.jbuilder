@@ -44,10 +44,15 @@ json.id conversation.display_id
 # but add an id tiebreaker: without it, same-second siblings (e.g. the input_csat survey
 # created alongside activity messages during an auto-resolve burst) could resolve to a
 # lower-id activity, and backward pagination would then never load the higher-id survey.
-last_message = conversation.messages.where(account_id: conversation.account_id)
+message_summary = local_assigns[:message_summary]
+last_message = unless message_summary
+  conversation.messages.where(account_id: conversation.account_id)
                            .includes([{ attachments: [{ file_attachment: [:blob] }] }])
                            .reorder(created_at: :desc, id: :desc).first
-if last_message.blank?
+end
+if message_summary
+  json.messages message_summary.fetch(:messages)
+elsif last_message.blank?
   json.messages []
 else
   json.messages [last_message.try(:push_event_data)]
@@ -58,7 +63,7 @@ json.uuid conversation.uuid
 json.additional_attributes conversation.additional_attributes
 json.agent_last_seen_at conversation.agent_last_seen_at.to_i
 json.assignee_last_seen_at conversation.assignee_last_seen_at.to_i
-json.can_reply conversation.can_reply?
+json.can_reply(message_summary ? message_summary.fetch(:can_reply) : conversation.can_reply?)
 json.bot_handling conversation.bot_handling?
 json.display_status conversation.display_status
 json.captain_state conversation.captain_state
@@ -85,8 +90,13 @@ json.created_at conversation.created_at.to_i
 json.updated_at conversation.updated_at.to_f
 json.timestamp conversation.last_activity_at.to_i
 json.first_reply_created_at conversation.first_reply_created_at.to_i
-json.unread_count conversation.unread_incoming_messages.count
-json.last_non_activity_message conversation.messages.where(account_id: conversation.account_id).non_activity_messages.first.try(:push_event_data)
+if message_summary
+  json.unread_count message_summary.fetch(:unread_count)
+  json.last_non_activity_message message_summary.fetch(:last_non_activity_message)
+else
+  json.unread_count conversation.unread_incoming_messages.count
+  json.last_non_activity_message conversation.messages.where(account_id: conversation.account_id).non_activity_messages.first.try(:push_event_data)
+end
 json.last_activity_at conversation.last_activity_at.to_i
 json.last_message_at conversation.last_message_at&.to_f
 json.priority conversation.priority
