@@ -9,6 +9,8 @@ import {
 import MfaSetupWizard from 'dashboard/routes/dashboard/settings/profile/MfaSetupWizard.vue';
 
 const props = defineProps({
+  email: { type: String, default: undefined },
+  ssoAuthToken: { type: String, default: undefined },
   mfaSetupToken: { type: String, required: true },
   provisioningUrl: { type: String, required: true },
   secret: { type: String, required: true },
@@ -30,6 +32,9 @@ const verify = async otpCode => {
     authResponse.value = await axios.post('/auth/sign_in', {
       mfa_setup_token: props.mfaSetupToken,
       otp_code: otpCode,
+      ...(props.ssoAuthToken
+        ? { email: props.email, sso_auth_token: props.ssoAuthToken }
+        : {}),
     });
     backupCodes.value = authResponse.value.data.backup_codes || [];
     if (!backupCodes.value.length) complete();

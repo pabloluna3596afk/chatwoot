@@ -911,7 +911,7 @@ Rails.application.routes.draw do
       resource :app_config, only: [:show, :create] do
         post :test, on: :collection
       end
-      resource :push_diagnostics, only: [:show, :create] do
+      resource :user_diagnostics, only: [:show, :create] do
         post :destroy_subscriptions, on: :collection
       end
 
@@ -924,6 +924,11 @@ Rails.application.routes.draw do
       end
       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         delete :avatar, on: :member, action: :destroy_avatar
+        post :check_email_suppression, on: :member
+        post :clear_email_suppression, on: :member
+        post :send_test_email, on: :member
+        post :impersonate, on: :member
+        post :impersonation_link, on: :member
         post :resend_confirmation, on: :member
       end
 

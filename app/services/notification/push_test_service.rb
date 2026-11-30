@@ -129,14 +129,22 @@ class Notification::PushTestService
       device: device_label(subscription, attrs),
       token_tail: token_tail(subscription, attrs),
       status: status,
-      message: message
+      message: redacted_message(message, attrs)
     }
+  end
+
+  def redacted_message(message, attrs)
+    %w[push_token device_id endpoint p256dh auth].filter_map { |key| attrs[key].presence }.reduce(message.to_s) do |text, secret|
+      text.gsub(secret.to_s, '[REDACTED]')
+    end
   end
 
   def device_label(subscription, attrs)
     if subscription.browser_push?
       endpoint_host(attrs['endpoint'].to_s)
     else
+      return '…' if attrs['device_id'].present? && attrs['device_id'].to_s.length <= 6
+
       attrs['device_id'].present? ? "…#{attrs['device_id'].to_s.last(6)}" : '—'
     end
   end
@@ -144,17 +152,16 @@ class Notification::PushTestService
   def endpoint_host(endpoint)
     return '—' if endpoint.blank?
 
-    URI.parse(endpoint).host.presence || endpoint
+    URI.parse(endpoint).host.presence || '—'
   rescue URI::InvalidURIError
-    endpoint
+    '—'
   end
 
   def token_tail(subscription, attrs)
-    if subscription.browser_push?
-      endpoint = attrs['endpoint'].to_s
-      endpoint.present? ? "…#{endpoint.last(6)}" : '—'
-    else
-      attrs['push_token'].present? ? "…#{attrs['push_token'].to_s.last(6)}" : '—'
-    end
+    token = attrs[subscription.browser_push? ? 'endpoint' : 'push_token'].to_s
+    return '—' if token.blank?
+    return '…' if token.length <= 6
+
+    "…#{token.last(6)}"
   end
 end

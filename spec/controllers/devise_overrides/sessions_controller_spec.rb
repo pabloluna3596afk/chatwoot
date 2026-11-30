@@ -367,7 +367,7 @@ RSpec.describe DeviseOverrides::SessionsController, type: :controller do
     before { request.env['HTTP_USER_AGENT'] = browser_ua }
 
     it 'does not create a UserSession row for impersonation login' do
-      sso_token = user.generate_sso_auth_token(impersonation: true)
+      sso_token = user.generate_sso_auth_token(impersonated_by: create(:super_admin))
 
       expect do
         post :create, params: { email: user.email, sso_auth_token: sso_token }
@@ -377,7 +377,7 @@ RSpec.describe DeviseOverrides::SessionsController, type: :controller do
     end
 
     it 'creates a short-lived token for impersonation login' do
-      sso_token = user.generate_sso_auth_token(impersonation: true)
+      sso_token = user.generate_sso_auth_token(impersonated_by: create(:super_admin))
 
       post :create, params: { email: user.email, sso_auth_token: sso_token }
 
@@ -401,7 +401,7 @@ RSpec.describe DeviseOverrides::SessionsController, type: :controller do
         user.tokens["existing#{i}"] = { 'token' => 'x', 'expiry' => (Time.current + (30 + i).days).to_i }
       end
       user.save!
-      sso_token = user.generate_sso_auth_token(impersonation: true)
+      sso_token = user.generate_sso_auth_token(impersonated_by: create(:super_admin))
 
       post :create, params: { email: user.email, sso_auth_token: sso_token }
 

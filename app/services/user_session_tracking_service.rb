@@ -25,7 +25,8 @@ class UserSessionTrackingService
     session = @user.user_sessions.find_by(client_id: @client_id)
     return unless session&.should_update_activity?
 
-    session.update_columns(last_activity_at: Time.current) # rubocop:disable Rails/SkipsModelValidations
+    metadata = session_attributes.except(:ip_address, :user_agent)
+    session.update_columns(metadata.merge(last_activity_at: Time.current)) # rubocop:disable Rails/SkipsModelValidations
   end
 
   private

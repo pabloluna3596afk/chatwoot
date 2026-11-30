@@ -314,3 +314,84 @@ const initializeToasts = () => {
 };
 
 initializeToasts();
+
+const SPINNER_SVG =
+  '<svg class="animate-spin shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>';
+
+const showPendingLabel = event => {
+  const button = event.submitter;
+  if (!button?.dataset.pendingLabel) return;
+
+  setTimeout(() => {
+    if (event.defaultPrevented) return;
+    const label = document.createElement('span');
+    label.textContent = button.dataset.pendingLabel;
+    button.innerHTML = SPINNER_SVG;
+    button.append(label);
+    button.classList.add('flex', 'items-center', 'gap-2');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+  });
+};
+
+const copyLinkFromForm = form => {
+  const button = form.querySelector('button');
+  if (button.disabled) return;
+  button.disabled = true;
+  const label = button.textContent;
+  const link = fetch(form.action, {
+    method: 'POST',
+    body: new FormData(form),
+    headers: { Accept: 'application/json' },
+  })
+    .then(response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .then(data => data.url);
+  const writeText = () => link.then(url => navigator.clipboard.writeText(url));
+  let copy;
+  try {
+    copy = window.ClipboardItem
+      ? navigator.clipboard.write([
+          new ClipboardItem({
+            'text/plain': link.then(
+              url => new Blob([url], { type: 'text/plain' })
+            ),
+          }),
+        ])
+      : writeText();
+  } catch {
+    copy = writeText();
+  }
+  const showResult = text => {
+    button.textContent = text;
+    setTimeout(() => {
+      button.textContent = label;
+      button.disabled = false;
+    }, 2000);
+  };
+  copy
+    .then(() => showResult(form.dataset.copiedLabel))
+    .catch(() => showResult(form.dataset.failedLabel));
+};
+
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (form.matches('[data-copy-link]')) {
+    event.preventDefault();
+    copyLinkFromForm(form);
+    return;
+  }
+  if (form.target === '_blank') form.closest('dialog')?.close();
+  showPendingLabel(event);
+});
+
+const clearSuppressionParam = () => {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('suppression')) return;
+  url.searchParams.delete('suppression');
+  window.history.replaceState(window.history.state, '', url);
+};
+
+clearSuppressionParam();

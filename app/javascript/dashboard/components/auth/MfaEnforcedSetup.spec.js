@@ -82,4 +82,23 @@ describe('MfaEnforcedSetup', () => {
     expect(setAuthCredentials).toHaveBeenCalledWith(response);
     expect(wrapper.emitted('verified')).toBeTruthy();
   });
+
+  it('keeps the SSO link when completing required enrollment', async () => {
+    post.mockResolvedValue({ data: {} });
+    const wrapper = mountComponent('en');
+    await wrapper.setProps({
+      email: 'agent@example.com',
+      ssoAuthToken: 'support-link',
+    });
+
+    await wrapper.get('[data-testid="verify"]').trigger('click');
+    await flushPromises();
+
+    expect(post).toHaveBeenCalledWith('/auth/sign_in', {
+      email: 'agent@example.com',
+      sso_auth_token: 'support-link',
+      mfa_setup_token: 'setup-token',
+      otp_code: '123456',
+    });
+  });
 });

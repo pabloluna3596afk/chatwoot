@@ -275,6 +275,8 @@ if (props.ssoAuthToken) {
 
     <section v-if="mfaSetup">
       <MfaEnforcedSetup
+        :email="getLoginCredentials().email"
+        :sso-auth-token="ssoAuthToken"
         :mfa-setup-token="mfaSetup.mfa_setup_token"
         :provisioning-url="mfaSetup.provisioning_url"
         :secret="mfaSetup.secret"
@@ -293,6 +295,8 @@ if (props.ssoAuthToken) {
 
     <section v-else-if="mfaRequired">
       <MfaVerification
+        :email="getLoginCredentials().email"
+        :sso-auth-token="ssoAuthToken"
         :mfa-token="mfaToken"
         :verification-channel="verificationChannel"
         @verified="handleMfaVerified"
