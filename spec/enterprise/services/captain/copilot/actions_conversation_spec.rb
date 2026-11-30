@@ -23,6 +23,17 @@ RSpec.describe Captain::Copilot::Actions do
     expect(conversation).to be_open
   end
 
+  it 'does not count an already unassigned bot conversation as a mutation' do
+    bot = create(:agent_bot, account: account)
+    create(:agent_bot_inbox, inbox: inbox, agent_bot: bot)
+    conversation.update!(status: :pending, ai_assignee: bot)
+    action = described_class.build('assign_agent', account: account, user: user, arguments: { agent_ids: nil })
+    expect(Conversations::AssignmentService).not_to receive(:new)
+    expect(action.perform(conversation)).to eq(:skipped)
+    expect(conversation.reload.ai_assignee).to eq(bot)
+    expect(conversation).to have_attributes(assignee_id: nil, status: 'pending')
+  end
+
   it 'fails for an inbox outsider or a local assignment service failure' do
     action = described_class.build('assign_agent', account: account, user: user, arguments: { agent_ids: [agent.id] },
                                                    proposal_values: { conversation.id.to_s => agent.id })

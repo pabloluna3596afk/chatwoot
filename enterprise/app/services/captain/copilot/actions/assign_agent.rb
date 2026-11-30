@@ -19,7 +19,7 @@ class Captain::Copilot::Actions::AssignAgent < Captain::Copilot::Actions::BaseAc
   # Uses the dashboard's assignment path, so a pending conversation a bot holds opens and the activity message names the agent.
   def perform(conversation)
     agent = agent_ids ? agents.fetch(@proposal_values.fetch(conversation.id.to_s)) : nil
-    return :skipped if conversation.assignee_id == agent&.id && conversation.ai_assignee_type.nil?
+    return :skipped if conversation.assignee_id == agent&.id
 
     # The dashboard offers only inbox members and administrators as assignees.
     if agent && conversation.inbox.assignable_agents.exclude?(agent)
