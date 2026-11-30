@@ -68,6 +68,8 @@ module Enterprise::Account
 
   def translation_service = translation_provider.presence
 
+  def report_time_zone = reporting_timezone.presence || 'UTC'
+
   def google_translate_hook = hooks.find_by(app_id: 'google_translate', status: 'enabled')
 
   def translation_service_available?

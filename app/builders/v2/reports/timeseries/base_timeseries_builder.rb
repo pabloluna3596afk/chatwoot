@@ -31,6 +31,7 @@ class V2::Reports::Timeseries::BaseTimeseriesBuilder
       range: range,
       group_by: group_by,
       timezone_offset: params[:timezone_offset],
+      timezone: params[:timezone],
       business_hours: params[:business_hours]
     )
   end
@@ -56,7 +57,7 @@ class V2::Reports::Timeseries::BaseTimeseriesBuilder
   end
 
   def timezone
-    @timezone ||= timezone_name_from_offset(params[:timezone_offset])
+    @timezone ||= params[:timezone].presence || timezone_name_from_offset(params[:timezone_offset])
   end
 
   private

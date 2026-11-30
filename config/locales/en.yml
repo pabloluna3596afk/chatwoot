@@ -785,6 +785,7 @@ en:
       no_outstanding_questions: 'no outstanding questions'
       pending_clarification: 'pending clarification from customer'
     copilot:
+      review_progress: "Processed %{done} of %{total} conversations"
       stopped: 'The agent stopped this before it finished.'
       working: 'Copilot is still working on your last message. Stop it or wait for the answer.'
       step_failed: "Couldn't finish this step"
@@ -803,6 +804,10 @@ en:
         list_teams: 'Looking up teams'
         list_custom_attributes: 'Looking up custom attributes'
         describe_schema: 'Looking up available fields'
+        get_report: 'Reading reports'
+        get_account_directory: 'Looking up account records'
+        review_conversations: 'Reviewing conversations'
+        continue_review: 'Continuing the review'
         get_data: 'Selecting records'
         display: 'Reading saved records'
         propose_action: 'Preparing a proposal'

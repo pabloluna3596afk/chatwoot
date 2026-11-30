@@ -204,9 +204,11 @@ module Llm::UsageContext
         :account_id, :reservation_id, :reservation_required, :required_gate, :required_plan, :units,
         :audio_duration_seconds
       )
+      tokens = token_attributes(model, response, context[:audio_duration_seconds])
+      tokens[:cost_usd] = details[:cost_usd] if details[:cost_usd].is_a?(Numeric)
       AiUsageEvent.create!(event_context.merge(
                              event_identity(model, context, details, response),
-                             token_attributes(model, response, context[:audio_duration_seconds]),
+                             tokens,
                              units: context.fetch(:units, 1),
                              extra_units: reservation_extra_units(context),
                              status: details[:status], error_class: details[:error]&.class&.name,

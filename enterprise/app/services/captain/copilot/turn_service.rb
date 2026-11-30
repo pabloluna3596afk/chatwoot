@@ -9,8 +9,10 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
 
   MAX_MODEL_CALLS = 20
   # Documentation search still uses a separate knowledge reservation; saved queries make no provider calls.
-  TOOLS = (Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES - [Captain::Tools::SearchDocumentationService]).freeze
-  WORKFLOW_TOOLS = [Captain::Tools::Copilot::GetDataService, Captain::Tools::Copilot::DisplayService].freeze
+  TOOLS = (Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES - [Captain::Tools::SearchDocumentationService] +
+           [Captain::Tools::Copilot::GetReportService, Captain::Tools::Copilot::GetAccountDirectoryService]).freeze
+  WORKFLOW_TOOLS = [Captain::Tools::Copilot::GetDataService, Captain::Tools::Copilot::DisplayService,
+                    Captain::Tools::Copilot::ReviewConversationsService, Captain::Tools::Copilot::ContinueReviewService].freeze
 
   def initialize(run, token)
     super(feature: 'copilot_workflows', account: run.account)
@@ -37,7 +39,8 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
     params = instrumentation_params
     with_copilot_trace(params[:span_name], params, turn: @run, input: @run.copilot_message.message['content']) do |span|
       save_trace_carrier
-      complete_with_number_check(llm)
+      outcome = complete_with_number_check(llm)
+      next wait_for_background_run if outcome == :awaiting_background_run
 
       # Langfuse takes a trace's output from its first span. A turn that waited on a background run finishes in a later span.
       finish(llm).tap { |response| span&.set_attribute(ATTR_LANGFUSE_TRACE_OUTPUT, response.to_json) }
@@ -91,6 +94,8 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
       Captain::Copilot::RunUsage.new(@run).with_context { llm.step }
     end
     :complete
+  rescue Captain::Copilot::BackgroundRunPending
+    :awaiting_background_run
   end
 
   def start_tool_call(call)
@@ -141,6 +146,16 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
     end
   end
 
+  def wait_for_background_run
+    finished = @run.with_lease(@token) do
+      done = @tool_call.reload.completed?
+      @run.release!(done ? :queued : :awaiting_background_run)
+      done
+    end
+    Captain::Copilot::TurnJob.perform_later(@run.id) if finished
+    @tool_call.summary
+  end
+
   def finish(llm)
     @run.with_lease(@token) do
       response = checked_response(llm.messages.last.content)
@@ -167,6 +182,15 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
     @run.copilot_thread.copilot_messages.create!(message: message.merge('run_id' => @run.id), message_type: message_type)
   end
 
+  # Park only after the tool transaction commits its child. Replaying a finished child returns its saved coverage.
+  def started_run_result(result)
+    background_run = @tool_call.reload.background_run
+    return result if background_run.nil? || background_run.is_a?(CopilotRun::Collection)
+    raise Captain::Copilot::BackgroundRunPending unless background_run.finished?
+
+    background_run.summary
+  end
+
   # Chart data is for the panel, not the model, so the model sees only the chart marker. finish_tool_call saves the data
   # on the tool call, where the marker in the answer finds it.
   def hide_chart_data(result)
@@ -183,12 +207,15 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
 
     tool.tool_call = @tool_call if tool.respond_to?(:tool_call=)
     # Traced here because each tool defines its own execute, which shadows the Instrumentation BaseTool prepends.
-    @run.copilot_thread.with_lock do
+    result = @run.copilot_thread.with_lock do
       @run.with_lease(@token) do
+        raise ArgumentError, 'Tool access is no longer allowed' unless tool.active?
+
         hide_chart_data(instrument_tool_call(@tool_call.name, arguments) { original.call(tool_call: tool_call, **arguments) })
       end
     end
-  rescue Captain::Copilot::LeaseLostError
+    started_run_result(result)
+  rescue Captain::Copilot::LeaseLostError, Captain::Copilot::BackgroundRunPending
     raise
   rescue ArgumentError, ActiveRecord::RecordNotFound => e
     { error: e.message }

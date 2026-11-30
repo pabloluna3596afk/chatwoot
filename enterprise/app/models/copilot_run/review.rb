@@ -71,6 +71,87 @@ class CopilotRun::Review < CopilotRun
     decided.order(:conversation_id).pluck(:conversation_id)
   end
 
+  # Moves an unfinished review to the tool call that continues it, with room for what is left of that turn's limit. The
+  # new turn gets its own progress card, so the earlier turn's card keeps its counts.
+  def continue_review(tool_call)
+    with_lock do
+      return if copilot_tool_call_id == tool_call.id
+      raise ArgumentError, 'The review is still running' unless finished?
+      raise ArgumentError, 'The review has no conversations left to review' if remaining_ids.empty?
+      raise ArgumentError, 'This turn already reviewed a batch. Ask the agent before continuing.' if turn.id == tool_call.copilot_run_id
+
+      # The same counts turn_progress subtracts from, so a continued turn's card starts at 0.
+      base = summary
+      update!(copilot_tool_call: tool_call, status: :queued, error: nil, progress_message_id: nil, turn_start: base[:processed],
+              turn_start_matched: base[:matched], turn_start_failed: base[:failed],
+              turn_limit: base[:processed] + tool_call.copilot_run.review_budget!)
+    end
+  end
+
+  def publish_progress
+    progress = turn_progress.as_json
+    card = copilot_thread.copilot_messages.find_by(id: progress_message_id)
+    return if card&.message&.dig('progress') == progress
+
+    message = { run_id: id, progress: progress, status: finished? ? 'completed' : 'running',
+                content: I18n.t('captain.copilot.review_progress', done: progress['done'], total: progress['total']) }
+    return card.update!(message: message) if card
+
+    card = copilot_thread.copilot_messages.create!(message_type: :assistant_thinking, message: message)
+    update!(progress_message_id: card.id)
+  end
+
+  def stop
+    with_lock do
+      release!(:incomplete, pending_ids: [], error: I18n.t('captain.copilot.stopped'))
+      publish_progress
+    end
+  end
+
+  def pending?(conversation_id)
+    reviewing? && pending_ids.to_a.include?(conversation_id)
+  end
+
+  # Runs the block that saves a conversation's result, under the run's lock and only while the conversation is pending,
+  # then takes it off the list. Returns true for the last one, which hands the run back to Captain::Copilot::ReviewJob. A
+  # repeated job, or one that ends after recovery took the batch back, saves nothing.
+  def finish_pending(conversation_id)
+    turn.with_lock do
+      with_lock do
+        next false if turn.finished? || !pending?(conversation_id)
+
+        yield
+        remaining = pending_ids - [conversation_id]
+        update!(pending_ids: remaining, status: remaining.empty? ? :queued : :reviewing)
+        publish_progress
+        remaining.empty?
+      end
+    end
+  end
+
+  # For a review whose conversation jobs stopped coming back, such as after a worker crashed. The conversations not
+  # reviewed yet go into the next batch.
+  def take_back_reviews!
+    with_lock { update!(pending_ids: [], status: :queued) if reviewing? }
+  end
+
+  # Saves a conversation's review. A conversation already reviewed keeps its first result.
+  def save_finding(conversation_id, attributes)
+    finding = findings.find_or_initialize_by(conversation_id: conversation_id)
+    return if finding.reviewed?
+
+    finding.update!(error: nil, **attributes, attempts: finding.attempts + 1)
+  end
+
+  # A failed review is retried in a later batch, until it has failed MAX_ATTEMPTS times.
+  def record_failure(conversation_id, error)
+    finding = findings.find_or_initialize_by(conversation_id: conversation_id)
+    return if finding.reviewed?
+
+    attempts = finding.attempts + 1
+    finding.update!(status: attempts >= MAX_ATTEMPTS ? :failed : :awaiting_retry, error: error, attempts: attempts)
+  end
+
   def left_this_turn
     turn_limit - processed_count
   end
@@ -93,6 +174,13 @@ class CopilotRun::Review < CopilotRun
   end
 
   private
+
+  # Reviews started before the progress card saved no matched or failed baseline, and their first turn started at 0.
+  def turn_progress
+    progress = summary
+    { finished: finished?, done: progress[:processed] - turn_start, total: [turn_limit, progress[:selected]].min - turn_start,
+      matched: progress[:matched] - turn_start_matched.to_i, failed: progress[:failed] - turn_start_failed.to_i }
+  end
 
   # The text the turn writes for the reviewer. question and reference may be left out, but text that is given must be a
   # nonempty string within its limit.

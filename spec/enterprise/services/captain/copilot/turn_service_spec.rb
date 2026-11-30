@@ -63,6 +63,7 @@ RSpec.describe Captain::Copilot::TurnService do
                      'name' => 'list_labels', 'arguments' => '{}' }]
     )
     request = stub_request(:post, %r{api\.openai\.com/v1/responses})
+              .with { |req| req.body.exclude?('evidence_message_ids') }
               .to_return(status: 200, body: tool_body.to_json, headers: { 'Content-Type' => 'application/json' })
               .then.to_return(status: 200, body: provider_body, headers: { 'Content-Type' => 'application/json' })
 
@@ -80,7 +81,8 @@ RSpec.describe Captain::Copilot::TurnService do
     prompt = service.instance_variable_get(:@messages).first.fetch(:content)
 
     expect(tools).to include('get_conversation', 'propose_action', 'get_data', 'display')
-    expect(tools & %w[review_conversations continue_review act]).to be_empty
+    expect(tools).to include('review_conversations', 'continue_review', 'get_report', 'get_account_directory')
+    expect(tools).not_to include('act')
     tools.each { |name| expect(prompt).to include("- #{name}:") }
   end
 
@@ -99,4 +101,55 @@ RSpec.describe Captain::Copilot::TurnService do
     expect(WebMock).not_to have_requested(:post, /api\.openai\.com/)
     expect { service.generate_response }.to(raise_error { |error| expect(error.class.name).to eq('Captain::Copilot::LeaseLostError') })
   end
+
+  # The SDK lifecycle verifies the receipt, provider calls and durable hand-off together.
+  # rubocop:disable RSpec/MultipleExpectations
+  it 'parks and resumes a real SDK tool call, sharing the last credit with its reviewer' do
+    conversation = create(:conversation, account: account)
+    evidence = create(:message, conversation: conversation, message_type: :incoming, content: 'Where is my invoice?')
+    collection = CopilotRun::Collection.create!(account: account, user: user, copilot_thread: thread, status: :completed,
+                                                context: { resource: 'conversations', selected_ids: [conversation.id], filters: {},
+                                                           as_of: 1.minute.from_now.iso8601 })
+    tool_body = JSON.parse(provider_body).merge(
+      'output' => [{ 'type' => 'function_call', 'id' => 'fc_review', 'call_id' => 'call_review', 'name' => 'review_conversations',
+                     'arguments' => { collection_id: collection.id, criteria: 'Asks about billing', question: 'Billing?' }.to_json }]
+    )
+    request = stub_request(:post, %r{api\.openai\.com/v1/responses})
+              .with { |req| req.body.exclude?('evidence_message_ids') }
+              .to_return(status: 200, body: tool_body.to_json, headers: { 'Content-Type' => 'application/json' })
+              .then.to_return(status: 200, body: provider_body, headers: { 'Content-Type' => 'application/json' })
+    verdict = { matched: true, needs_more_history: false, category: 'Billing', reason: 'Asks for an invoice',
+                evidence_message_ids: [evidence.id] }
+    review_body = JSON.parse(provider_body)
+    review_body['output'][0]['content'][0]['text'] = verdict.to_json
+    reviewer = stub_request(:post, %r{api\.openai\.com/v1/responses})
+    reviewer.with { |req| req.body.include?('evidence_message_ids') }
+    reviewer.to_return(status: 200, body: review_body.to_json, headers: { 'Content-Type' => 'application/json' })
+    allow(Captain::Copilot::ScreeningService).to receive(:available?).and_return(false)
+
+    service.generate_response
+    expect(run.reload).to be_awaiting_background_run
+    receipt = run.context.fetch('reservation_id')
+    expect(AiUsageReservation.exists?(reservation_id: receipt)).to be(true)
+    review = run.tool_calls.find_by!(call_id: 'call_review').background_run
+    Captain::Copilot::ReviewJob.perform_now(review.id)
+    2.times { Captain::Copilot::ReviewConversationJob.perform_now(review.id, conversation.id, review.reload.context['batch_token']) }
+    expect do
+      2.times { Captain::Copilot::ReviewJob.perform_now(review.id) }
+    end.to have_enqueued_job(Captain::Copilot::TurnJob).with(run.id).exactly(:once)
+    expect(run.reload).to be_queued
+    described_class.new(run, run.claim).generate_response
+
+    expect(run.reload).to be_completed
+    expect(run.context['usage_state']).to eq('finalized')
+    expect(request).to have_been_requested.twice
+    expect(reviewer).to have_been_requested.once
+    expect(review.findings.reviewed.count).to eq(1)
+    expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
+    events = AiUsageEvent.where(account: account)
+    expect(events.pluck(:feature)).to contain_exactly('copilot_workflows', 'copilot_review', 'copilot_workflows')
+    expect(events.distinct.pluck(:usage_group_id)).to eq([run.context.fetch('usage_group_id')])
+    expect(events.distinct.pluck(:bucket)).to eq(['copilot'])
+  end
+  # rubocop:enable RSpec/MultipleExpectations
 end
