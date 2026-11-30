@@ -10,6 +10,14 @@ RSpec.describe Llm::FeatureRouter do
       allow(ChatwootApp).to receive(:self_hosted_paid?).and_return(false)
     end
 
+    it 'uses the legacy Copilot preference until a workflow preference is configured' do
+      account.update!(captain_models: { 'copilot' => 'gpt-5.2' })
+      expect(described_class.resolve(feature: 'copilot_workflows', account: account)).to include(model: 'gpt-5.2', source: :account_override)
+      account.update!(captain_models: { 'copilot' => 'gpt-5.2', 'copilot_workflows' => 'gpt-5.1' })
+      expect(described_class.resolve(feature: 'copilot_workflows', account: account)).to include(model: 'gpt-5.1', source: :account_override)
+      expect(account.reload.captain_models['copilot']).to eq('gpt-5.2')
+    end
+
     it 'returns the feature default without an account' do
       resolved = described_class.resolve(feature: 'editor')
 

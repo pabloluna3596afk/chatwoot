@@ -7,4 +7,9 @@ RSpec.describe TriggerScheduledItemsJob do
     expect(Sla::TriggerSlasForAccountsJob).to receive(:perform_later).once
     described_class.perform_now
   end
+
+  it 'enqueues recovery exactly once per scheduler invocation' do
+    expect(Captain::Copilot::RecoverRunsJob).to receive(:perform_later).once
+    described_class.perform_now
+  end
 end

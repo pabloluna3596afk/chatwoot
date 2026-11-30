@@ -31,6 +31,7 @@ module Llm::UsageFeatureContract
     ],
     'assistant' => %w[assistant captain_reply],
     'copilot' => %w[copilot],
+    'copilot_workflows' => %w[copilot_workflows],
     'label_suggestion' => %w[label_suggestion],
     'document_faq_generation' => %w[document_faq_generation],
     'conversation_faq_generation' => %w[conversation_faq],

@@ -258,20 +258,14 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotThreads', type: :request do
           expect(response).to have_http_status(:success)
 
           thread = CopilotThread.last
-          expect(thread.title).to eq(valid_params[:message])
-          expect(thread.user_id).to eq(agent.id)
-          expect(thread.assistant_id).to eq(assistant.id)
+          expect(thread).to have_attributes(title: valid_params[:message], user_id: agent.id, assistant_id: assistant.id)
 
           message = thread.copilot_messages.last
           expect(message.message).to eq({ 'content' => valid_params[:message] })
 
-          expect(Captain::Copilot::ResponseJob).to have_been_enqueued.with(
-            assistant: assistant,
-            conversation_id: valid_params[:conversation_id],
-            user_id: agent.id,
-            copilot_thread_id: thread.id,
-            message: valid_params[:message]
-          )
+          expect(message.copilot_run).to have_attributes(user: agent, account: account, copilot_thread: thread)
+          expect(Captain::Copilot::TurnJob).to have_been_enqueued.with(message.copilot_run.id)
+          expect(Captain::Copilot::ResponseJob).not_to have_been_enqueued
         end
 
         it 'truncates the thread title but stores the full message when the message exceeds 255 characters' do
@@ -328,6 +322,35 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotThreads', type: :request do
           expect(Captain::Copilot::ReplySuggestionJob).not_to have_been_enqueued
         end
       end
+    end
+  end
+
+  describe 'POST stop' do
+    let(:thread) { create(:captain_copilot_thread, account: account, user: agent) }
+    let(:message) { create(:captain_copilot_message, copilot_thread: thread) }
+    let!(:run) { CopilotRun::Turn.create!(account: account, user: agent, copilot_thread: thread, copilot_message: message) }
+
+    it 'stops only the current account user thread, even with no remaining credit, and is repeatable' do
+      put_account_on_plan(account, captain_copilot_responses: 0)
+      2.times do
+        post "/api/v1/accounts/#{account.id}/captain/copilot_threads/#{thread.id}/stop",
+             headers: agent.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:ok)
+      end
+      expect(run.reload).to be_incomplete
+      expect(message.reload.message['status']).to eq('stopped')
+    end
+
+    it 'rejects another user and another account' do
+      post "/api/v1/accounts/#{account.id}/captain/copilot_threads/#{thread.id}/stop",
+           headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+      other = create(:account)
+      create(:account_user, account: other, user: agent)
+      post "/api/v1/accounts/#{other.id}/captain/copilot_threads/#{thread.id}/stop",
+           headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:not_found)
+      expect(run.reload).to be_queued
     end
   end
 end

@@ -40,10 +40,13 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
     account.enable_features!('captain_integration')
     put_account_on_plan(account, captain_copilot_responses: 10)
     stub_request(:get, %r{www\.gravatar\.com/avatar/}).to_return(status: 404)
+    InstallationConfig.find_or_create_by!(name: 'CAPTAIN_OPEN_AI_API_KEY') { |config| config.value = 'test-key' }
+    InstallationConfig.where(name: 'CAPTAIN_OPEN_AI_ENDPOINT').destroy_all
+    Llm::Config.refresh!
   end
 
   def post_new_turn(message: valid_message, extra: {})
-    perform_enqueued_jobs(only: Captain::Copilot::ResponseJob) do
+    perform_enqueued_jobs(only: Captain::Copilot::TurnJob, at: 1.minute.from_now) do
       post endpoint,
            params: { message: message, assistant_id: assistant.id }.merge(extra),
            headers: agent.create_new_auth_token,
@@ -52,7 +55,7 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   end
 
   def post_follow_up(message: valid_message)
-    perform_enqueued_jobs(only: Captain::Copilot::ResponseJob) do
+    perform_enqueued_jobs(only: Captain::Copilot::TurnJob, at: 1.minute.from_now) do
       post message_endpoint,
            params: { message: message },
            headers: agent.create_new_auth_token,
@@ -61,27 +64,19 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   end
 
   def stub_chat_result(result = { 'content' => 'A helpful answer' }, error: false)
-    allow(Captain::Copilot::ChatService).to receive(:new).and_wrap_original do |original, *args|
-      service = original.call(*args)
-      allow(service).to receive(:request_chat_completion_with_usage_context) do
-        Llm::UsageContext.record_operation(
-          model: 'gpt-6-luna', provider: 'openai', status: error ? 'error' : 'ok'
-        )
-        result
-      end
-      service
-    end
+    body = { id: 'resp_cert', object: 'response', created_at: Time.current.to_i, status: 'completed', model: 'gpt-6-luna',
+             output: [{ id: 'msg_cert', type: 'message', role: 'assistant', status: 'completed',
+                        content: [{ type: 'output_text', text: result.to_json, annotations: [] }] }],
+             usage: { input_tokens: 4, output_tokens: 2, total_tokens: 6,
+                      input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } } }
+    stub_request(:post, %r{api\.openai\.com/v1/responses}).to_return(
+      status: error ? 400 : 200, body: error ? { error: { message: 'Provider unavailable', type: 'invalid_request_error' } }.to_json : body.to_json,
+      headers: { 'Content-Type' => 'application/json' }
+    )
   end
 
   def stub_chat_exception
-    allow(Captain::Copilot::ChatService).to receive(:new).and_wrap_original do |original, *args|
-      service = original.call(*args)
-      allow(service).to receive(:request_chat_completion_with_usage_context) do
-        Llm::UsageContext.record_operation(model: 'gpt-6-luna', provider: 'openai', status: 'error')
-        raise Timeout::Error, 'provider timeout'
-      end
-      service
-    end
+    stub_request(:post, %r{api\.openai\.com/v1/responses}).to_raise(Timeout::Error)
   end
 
   def assistant_failure_message
@@ -128,14 +123,14 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   end
 
   describe 'chat/E1 success', copilot_matrix_cell: 'chat/E1' do
-    it 'posts an authenticated request, runs ResponseJob, persists the answer, and charges once' do
+    it 'posts an authenticated request, runs TurnJob, persists the answer, and charges once' do
       usage = account.current_usage_period
       stub_chat_result
 
       post_new_turn
 
       expect(response).to have_http_status(:success)
-      expect(AiUsageEvent.where(account: account, feature: 'copilot', status: 'ok')).to exist
+      expect(AiUsageEvent.where(account: account, feature: 'copilot_workflows', status: 'ok')).to exist
       expect(usage.reload.copilot_responses_consumed).to eq(1)
     end
   end
@@ -236,20 +231,13 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
       created_thread = CopilotThread.where(account: account, user: agent).order(:id).last
       expect(usage.reload.copilot_responses_consumed).to eq(0)
 
-      allow(Captain::Copilot::ChatService).to receive(:new).and_wrap_original do |original, *args|
-        service = original.call(*args)
-        allow(service).to receive(:request_chat_completion_with_usage_context) do
-          Llm::UsageContext.record_operation(model: 'gpt-6-luna', provider: 'openai', status: 'ok')
-          { 'content' => 'Recovered answer' }
-        end
-        service
-      end
-      perform_enqueued_jobs(only: Captain::Copilot::ResponseJob) do
+      stub_chat_result({ 'content' => 'Recovered answer' })
+      perform_enqueued_jobs(only: Captain::Copilot::TurnJob, at: 1.minute.from_now) do
         post "/api/v1/accounts/#{account.id}/captain/copilot_threads/#{created_thread.id}/copilot_messages",
              params: { message: 'Try again' }, headers: agent.create_new_auth_token, as: :json
       end
 
-      expect(AiUsageEvent.where(account: account, feature: 'copilot', status: 'ok').count).to eq(1)
+      expect(AiUsageEvent.where(account: account, feature: 'copilot_workflows', status: 'ok').count).to eq(1)
       expect(usage.reload.copilot_responses_consumed).to eq(1)
     end
   end
@@ -266,7 +254,7 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
 
       expect(usage.reload.copilot_responses_consumed).to eq(1)
       expect(response).to have_http_status(:too_many_requests)
-      expect(AiUsageEvent.where(account: account, feature: 'copilot', status: 'ok').count).to eq(1)
+      expect(AiUsageEvent.where(account: account, feature: 'copilot_workflows', status: 'ok').count).to eq(1)
     end
   end
 
