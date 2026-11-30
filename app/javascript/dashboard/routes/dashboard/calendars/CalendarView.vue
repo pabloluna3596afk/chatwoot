@@ -21,6 +21,7 @@ import CalendarAPI from 'dashboard/api/integrations/calendar';
 import WeekGrid from './WeekGrid.vue';
 import AgendaSidebar from './AgendaSidebar.vue';
 import CalendarLegend from './CalendarLegend.vue';
+import { appointmentOriginLabel } from 'dashboard/helper/calendarLabels';
 import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
 import EventModal from './EventModal.vue';
 import googleLogo from 'dashboard/assets/images/integrations/google.svg';
@@ -609,6 +610,17 @@ onMounted(loadConnections);
                     type="button"
                     class="flex min-h-11 w-full items-start gap-2 rounded-md px-2 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
                     :title="calendarEventTooltip(event, t)"
+                    :aria-label="
+                      [
+                        calendarEventTooltip(event, t),
+                        appointmentOriginLabel(event.origin, t),
+                        event.origin?.by_captain
+                          ? t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN')
+                          : '',
+                      ]
+                        .filter(Boolean)
+                        .join('\n')
+                    "
                     @click="openEvent(event)"
                   >
                     <span
@@ -627,13 +639,13 @@ onMounted(loadConnections);
                     <span class="min-w-0 flex-1">
                       <span
                         v-if="isCancelledEvent(event)"
-                        class="block text-[10px] font-medium text-n-ruby-11"
+                        class="block text-xs font-medium text-n-ruby-11"
                       >
                         {{ $t('SIDEBAR.CALENDAR_PAGE.DELETED') }}
                       </span>
                       <span class="flex items-center gap-1.5">
                         <span
-                          class="flex-1 text-sm truncate"
+                          class="min-w-0 flex-1 text-sm truncate"
                           :class="
                             isCancelledEvent(event)
                               ? 'text-n-ruby-11 line-through'
@@ -643,6 +655,8 @@ onMounted(loadConnections);
                           {{ event.summary }}
                         </span>
                         <AppointmentOriginLogo
+                          single-icon
+                          class="ms-auto shrink-0"
                           :origin="event.origin"
                           :size="14"
                         />

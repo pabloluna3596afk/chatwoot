@@ -7,6 +7,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useNow } from '@vueuse/core';
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
+import { appointmentOriginLabel } from 'dashboard/helper/calendarLabels';
 import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
 
 const props = defineProps({
@@ -89,7 +90,7 @@ watch([() => props.groups, scrollAnchorId], scrollToAnchor, {
 <template>
   <aside
     ref="scrollRoot"
-    class="hidden md:flex flex-col w-64 shrink-0 overflow-auto px-3 py-4"
+    class="hidden xl:flex flex-col w-64 shrink-0 overflow-auto px-3 py-4"
   >
     <h2 class="px-1 mb-3 text-sm font-medium text-n-slate-12 shrink-0">
       {{ $t('SIDEBAR.CALENDAR_PAGE.AGENDA') }}
@@ -115,6 +116,17 @@ watch([() => props.groups, scrollAnchorId], scrollToAnchor, {
             type="button"
             class="flex w-full items-start gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
             :title="calendarEventTooltip(event, t)"
+            :aria-label="
+              [
+                calendarEventTooltip(event, t),
+                appointmentOriginLabel(event.origin, t),
+                event.origin?.by_captain
+                  ? t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN')
+                  : '',
+              ]
+                .filter(Boolean)
+                .join('\n')
+            "
             @click="emit('event-click', event)"
           >
             <span
@@ -131,8 +143,13 @@ watch([() => props.groups, scrollAnchorId], scrollToAnchor, {
               <span
                 class="flex items-center gap-1 text-sm text-n-slate-12 min-w-0"
               >
-                <span class="truncate">{{ event.summary }}</span>
-                <AppointmentOriginLogo :origin="event.origin" :size="14" />
+                <span class="min-w-0 flex-1 truncate">{{ event.summary }}</span>
+                <AppointmentOriginLogo
+                  single-icon
+                  class="ms-auto shrink-0"
+                  :origin="event.origin"
+                  :size="14"
+                />
               </span>
               <span class="block text-xs text-n-slate-11 truncate">
                 <template v-if="event.created_by?.name">
@@ -155,6 +172,17 @@ watch([() => props.groups, scrollAnchorId], scrollToAnchor, {
           type="button"
           class="flex w-full items-start gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           :title="calendarEventTooltip(event, t)"
+          :aria-label="
+            [
+              calendarEventTooltip(event, t),
+              appointmentOriginLabel(event.origin, t),
+              event.origin?.by_captain
+                ? t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN')
+                : '',
+            ]
+              .filter(Boolean)
+              .join('\n')
+          "
           @click="emit('event-click', event)"
         >
           <span
@@ -171,10 +199,16 @@ watch([() => props.groups, scrollAnchorId], scrollToAnchor, {
               {{ $t('SIDEBAR.CALENDAR_PAGE.DELETED') }}
             </span>
             <span class="flex items-center gap-1">
-              <span class="truncate text-sm text-n-ruby-11 line-through">{{
-                event.summary
-              }}</span>
-              <AppointmentOriginLogo :origin="event.origin" :size="14" />
+              <span
+                class="min-w-0 flex-1 truncate text-sm text-n-ruby-11 line-through"
+                >{{ event.summary }}</span
+              >
+              <AppointmentOriginLogo
+                single-icon
+                class="ms-auto shrink-0"
+                :origin="event.origin"
+                :size="14"
+              />
             </span>
             <span
               v-if="event.deleted_by?.name"

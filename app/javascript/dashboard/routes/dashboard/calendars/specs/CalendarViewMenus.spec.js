@@ -8,6 +8,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import CalendarLegend from '../CalendarLegend.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import WeekGrid from '../WeekGrid.vue';
+import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
 
@@ -203,5 +204,45 @@ it('keeps the active calendar usable when another account cannot load', async ()
   expect(wrapper.getComponent(WeekGrid).exists()).toBe(true);
   expect(CalendarAPI.getEvents.mock.lastCall[0].calendarId).toBe('cal-1');
   expect(wrapper.vm.$.setupState.calendarGroups[1].emptyState).toBeTruthy();
+  wrapper.unmount();
+});
+
+it('uses a single origin icon with accessible Captain details in the mobile list', async () => {
+  CalendarAPI.getConnections.mockResolvedValue({
+    data: { payload: [{ id: 7, provider: 'google' }] },
+  });
+  CalendarAPI.getCalendars.mockResolvedValue({
+    data: { payload: [{ id: 'cal-1' }] },
+  });
+  const start = new Date().toISOString();
+  const end = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  CalendarAPI.getEvents.mockResolvedValue({
+    data: {
+      payload: [
+        {
+          id: 'mobile-event',
+          summary: 'Mobile consultation',
+          start,
+          end,
+          origin: { type: 'google', by_captain: true },
+        },
+      ],
+    },
+  });
+  const wrapper = shallowMount(CalendarView, {
+    global: { mocks: { $t: key => key } },
+  });
+  await flushPromises();
+  expect(wrapper.getComponent(AppointmentOriginLogo).props('singleIcon')).toBe(
+    true
+  );
+  const row = wrapper
+    .findAll('button')
+    .find(button =>
+      button.attributes('title')?.includes('Mobile consultation')
+    );
+  expect(row.attributes('aria-label')).toContain(
+    'CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN'
+  );
   wrapper.unmount();
 });

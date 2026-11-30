@@ -31,3 +31,17 @@ export function calendarSelectOptions(calendars, t) {
     label: calendarDisplayName(item, t),
   }));
 }
+
+export function appointmentOriginLabel(origin, t) {
+  if (!origin?.type) return '';
+  if (origin.type === 'conversation') {
+    return origin.inbox_name
+      ? t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CONVERSATION_INBOX', {
+          inbox: origin.inbox_name,
+        })
+      : t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CONVERSATION');
+  }
+  if (origin.type === 'crm')
+    return t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CRM');
+  return t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.GOOGLE');
+}
