@@ -3,7 +3,7 @@ class Payphone::ExpirePendingPaymentsJob < ApplicationJob
 
   def perform
     PayphonePayment.where(status: 'pending').where('created_at <= ?', 15.minutes.ago).find_each do |payment|
-      payment.transition_to!('expired') if payment.pending?
+      payment.with_lock { payment.transition_to!('expired') if payment.pending? }
     end
   end
 end

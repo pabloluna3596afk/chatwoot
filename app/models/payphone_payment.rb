@@ -82,9 +82,9 @@ class PayphonePayment < ApplicationRecord
 
   def transition_to!(new_status, attributes: {})
     new_status = new_status.to_s
-    raise ArgumentError, "Invalid Payphone payment transition: #{status} -> #{new_status}" unless TRANSITIONS.fetch(status).include?(new_status)
-
     with_lock do
+      raise ArgumentError, "Invalid Payphone payment transition: #{status} -> #{new_status}" unless TRANSITIONS.fetch(status).include?(new_status)
+
       previous_status = status
       self.status = new_status
       assign_attributes(attributes)
