@@ -5,7 +5,7 @@ import Index from './Index.vue';
 
 export const routes = [
   {
-    path: frontendURL('accounts/:accountId/copilot/:threadId?'),
+    path: frontendURL('accounts/:accountId/copilot/:threadId(\\d+)?'),
     name: 'copilot_index',
     component: Index,
     meta: {

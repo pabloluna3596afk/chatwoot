@@ -163,4 +163,20 @@ RSpec.describe Captain::Copilot::TurnService do
     expect(events.distinct.pluck(:bucket)).to eq(['copilot'])
   end
   # rubocop:enable RSpec/MultipleExpectations
+
+  describe 'product guide registration' do
+    it 'excludes the tool when its source is empty' do
+      with_modified_env COPILOT_PRODUCT_GUIDE_URL: '' do
+        expect(service.instance_variable_get(:@tools).map(&:name)).not_to include('search_product_guide')
+      end
+    end
+
+    it 'includes only the configured guide without changing account data tools' do
+      with_modified_env COPILOT_PRODUCT_GUIDE_URL: 'https://guide.example.com/hc/help-center/es_EC' do
+        names = service.instance_variable_get(:@tools).map(&:name)
+        expect(names).to include('search_product_guide', 'get_data', 'act')
+        expect(service.send(:system_message)[:content]).to include('call search_product_guide first', 'not a catalog')
+      end
+    end
+  end
 end

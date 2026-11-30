@@ -29,16 +29,26 @@ const { hasCopilotPage } = useCopilotAskBar();
 const isFullScreen = computed(() => route.name === 'copilot_index');
 const previousRoute = ref(null);
 const isAsking = ref(false);
+const draft = ref('');
+const isLoadingSelectedThread = ref(false);
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
 const { isEnterprise } = useConfig();
-const currentUser = useMapGetter('getCurrentUser');
 const assistants = useMapGetter('captainAssistants/getRecords');
 const uiFlags = useMapGetter('captainAssistants/getUIFlags');
 const inboxAssistant = useMapGetter('getCopilotAssistant');
 const currentChat = useMapGetter('getSelectedChat');
 const lastPublicMessage = useMapGetter('getLastEmailInSelectedChat');
 const currentAccountId = useMapGetter('getCurrentAccountId');
+const getAccount = useMapGetter('accounts/getAccount');
+const copilotRemaining = computed(() => {
+  const captain = getAccount.value(currentAccountId.value).limits?.captain;
+  const limits =
+    captain?.copilot?.total_count == null
+      ? captain?.responses
+      : captain.copilot;
+  return limits?.current_available ?? null;
+});
 const labels = useMapGetter('labels/getLabels');
 const agents = useMapGetter('agents/getVerifiedAgents');
 const teams = useMapGetter('teams/getTeams');
@@ -53,7 +63,6 @@ const initialThreadId = hasAccountThreadSettings
   : uiSettings.value.copilot_active_thread_id;
 const selectedCopilotThreadId = ref(initialThreadId || null);
 const threads = ref([]);
-const isHistoryOpen = ref(false);
 const isLoadingHistory = ref(false);
 const historyPage = ref(1);
 const hasMoreHistory = ref(false);
@@ -135,14 +144,6 @@ const shouldShowCopilotPanel = computed(() => {
     !uiFlags.value.fetchingList
   );
 });
-const contextName = computed(
-  () =>
-    currentChat.value?.meta?.sender?.name ||
-    currentChat.value?.contact?.name ||
-    currentChat.value?.sender?.name ||
-    ''
-);
-
 const persistThread = threadId => {
   selectedCopilotThreadId.value = threadId;
   syncThreadRoute(threadId);
@@ -270,7 +271,6 @@ const minimize = async () => {
 };
 const newChat = () => {
   persistThread(null);
-  isHistoryOpen.value = false;
 };
 const stop = async () => {
   const threadId = selectedCopilotThreadId.value;
@@ -278,6 +278,7 @@ const stop = async () => {
   try {
     await CopilotThreadsAPI.stop(threadId);
     await store.dispatch('copilotMessages/get', threadId);
+    store.dispatch('accounts/limits');
   } catch (_error) {
     useAlert(t('CAPTAIN.COPILOT.ERROR'));
   }
@@ -290,7 +291,6 @@ const loadHistory = async () => {
       page: historyPage.value,
     });
     hasMoreHistory.value = threads.value.length === 5;
-    isHistoryOpen.value = true;
   } catch (_error) {
     useAlert(t('CAPTAIN.COPILOT.ERROR'));
   } finally {
@@ -317,6 +317,7 @@ const selectThread = async thread => {
   const accountId = currentAccountId.value;
   const requestedPath = route.fullPath;
   try {
+    isLoadingSelectedThread.value = true;
     await store.dispatch('copilotMessages/get', thread.id);
     if (
       accountId !== currentAccountId.value ||
@@ -325,7 +326,6 @@ const selectThread = async thread => {
       return;
     persistThread(thread.id);
     await loadActionItems(thread.id);
-    isHistoryOpen.value = false;
     unreadCount.value = 0;
     updateUISettings({ copilot_unread_count: 0 });
   } catch (error) {
@@ -338,6 +338,8 @@ const selectThread = async thread => {
       clearInvalidThread(thread.id, currentAccountId.value);
       syncThreadRoute(selectedCopilotThreadId.value);
     } else useAlert(t('CAPTAIN.COPILOT.ERROR'));
+  } finally {
+    isLoadingSelectedThread.value = false;
   }
 };
 const createThread = async (message, requestType) => {
@@ -436,6 +438,7 @@ watch(
     messages.value.filter(message => message.message_type === 'assistant')
       .length,
   (count, previousCount) => {
+    if (count > previousCount) store.dispatch('accounts/limits');
     if (!isOpen.value && !isFullScreen.value && count > previousCount) {
       unreadCount.value += count - previousCount;
       updateUISettings({ copilot_unread_count: unreadCount.value });
@@ -444,6 +447,7 @@ watch(
 );
 watch(isOpen, open => {
   if (open) {
+    store.dispatch('accounts/limits');
     unreadCount.value = 0;
     updateUISettings({ copilot_unread_count: 0 });
   }
@@ -458,6 +462,7 @@ onMounted(async () => {
   if (isEnterprise) {
     try {
       await store.dispatch('captainAssistants/get');
+      store.dispatch('accounts/limits');
       if (isFullScreen.value && !hasCopilotPage.value) {
         await leavePage();
         return;
@@ -476,6 +481,7 @@ watch(currentAccountId, async (accountId, previousAccountId) => {
   if (!previousAccountId || Number(accountId) === Number(previousAccountId))
     return;
   previousRoute.value = null;
+  draft.value = '';
   const accountThreads = uiSettings.value.copilot_active_threads || {};
   selectedCopilotThreadId.value =
     isFullScreen.value && route.params.threadId
@@ -504,61 +510,51 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Transition
-    enter-active-class="transition duration-200 ease-out"
-    enter-from-class="scale-95 opacity-0"
-    enter-to-class="scale-100 opacity-100"
-    leave-active-class="transition duration-150 ease-in"
-    leave-from-class="scale-100 opacity-100"
-    leave-to-class="scale-95 opacity-0"
+  <section
+    v-if="shouldShowCopilotPanel"
+    role="dialog"
+    aria-modal="false"
+    :aria-label="t('CAPTAIN.COPILOT.TITLE')"
+    data-copilot-panel
+    class="flex flex-col overflow-hidden bg-n-surface-2 transition-transform duration-300 ease-in-out"
+    :class="
+      isFullScreen
+        ? 'relative h-full min-w-0 flex-1'
+        : 'h-full fixed top-0 end-0 z-40 w-full max-w-sm md:static md:w-80 md:min-w-80 2xl:w-[22.5rem] 2xl:min-w-[22.5rem] border-s border-n-weak shadow-lg md:shadow-none'
+    "
   >
-    <section
-      v-if="shouldShowCopilotPanel"
-      role="dialog"
-      aria-modal="false"
-      :aria-label="t('CAPTAIN.COPILOT.TITLE')"
-      data-copilot-panel
-      class="flex flex-col overflow-hidden bg-n-surface-2"
-      :class="
-        isFullScreen
-          ? 'relative h-full min-w-0 flex-1'
-          : 'fixed z-[60] border border-n-weak shadow-2xl end-4 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] h-[min(37.5rem,calc(100dvh-6rem))] w-[min(23.75rem,calc(100vw-2rem))] rounded-2xl ltr:origin-bottom-right rtl:origin-bottom-left'
-      "
-    >
-      <Copilot
-        :messages="messages"
-        :full-screen="isFullScreen"
-        :can-expand="hasCopilotPage"
-        :support-agent="currentUser"
-        :assistants="assistants"
-        :active-assistant="activeAssistant"
-        :can-suggest-reply="!isFullScreen && canSuggestReply"
-        :on-send-message="sendMessage"
-        :on-stop="stop"
-        :threads="threads"
-        :is-history-open="isHistoryOpen"
-        :is-loading-history="isLoadingHistory"
-        :has-more-history="hasMoreHistory"
-        :context-id="conversationId"
-        :context-name="isFullScreen ? '' : contextName"
-        :action-items="actionItems"
-        :action-labels="labels"
-        :action-agents="agents"
-        :action-teams="teams"
-        @expand="expand"
-        @shrink="shrink"
-        @approve-action="decideActionItem($event, 'approve')"
-        @reject-action="decideActionItem($event, 'reject')"
-        @edit-action="updateActionItem"
-        @set-assistant="setAssistant"
-        @reset="newChat"
-        @new-chat="newChat"
-        @open-history="loadHistory"
-        @load-more-history="loadMoreHistory"
-        @close-history="isHistoryOpen = false"
-        @select-thread="selectThread"
-        @minimize="minimize"
-      />
-    </section>
-  </Transition>
+    <Copilot
+      v-model:draft="draft"
+      :messages="messages"
+      :remaining="copilotRemaining"
+      :selected-thread-id="Number(selectedCopilotThreadId) || null"
+      :is-loading-selected-thread="isLoadingSelectedThread"
+      :is-expanded="isFullScreen"
+      :can-use-reply="!isFullScreen && !!conversationId"
+      :can-expand="hasCopilotPage"
+      :assistants="assistants"
+      :active-assistant="activeAssistant"
+      :can-suggest-reply="!isFullScreen && canSuggestReply"
+      :on-send-message="sendMessage"
+      :on-stop="stop"
+      :threads="threads"
+      :is-loading-threads="isLoadingHistory"
+      :has-more-threads="hasMoreHistory"
+      :action-items="actionItems"
+      :action-labels="labels"
+      :action-agents="agents"
+      :action-teams="teams"
+      @toggle-expand="isFullScreen ? shrink() : expand()"
+      @approve-action="decideActionItem($event, 'approve')"
+      @reject-action="decideActionItem($event, 'reject')"
+      @edit-action="updateActionItem"
+      @set-assistant="setAssistant"
+      @reset="newChat"
+      @open-history="loadHistory"
+      @load-more-threads="loadMoreHistory"
+      @select-thread="selectThread"
+      @close="minimize"
+    />
+  </section>
+  <template v-else />
 </template>

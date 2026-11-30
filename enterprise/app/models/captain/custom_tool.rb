@@ -31,6 +31,7 @@ class Captain::CustomTool < ApplicationRecord
 
   MAX_PER_ASSISTANT = 50
 
+  include Concerns::VerifiedCustomerRequirement
   include Concerns::Toolable
   include Concerns::SafeEndpointValidatable
 
@@ -99,9 +100,9 @@ class Captain::CustomTool < ApplicationRecord
     }
   end
 
-  def requires_email_verification?
-    settings['requires_email_verification'] == true || verified_email_param.present?
-  end
+  def takes_verified_email? = verified_email_param.present?
+
+  alias requires_email_verification? requires_verified_customer?
 
   def verified_email_param
     param_schema.find { |param_def| param_def['source'] == 'verified.email' }&.dig('name')

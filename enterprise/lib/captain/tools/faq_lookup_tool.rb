@@ -21,6 +21,8 @@ class Captain::Tools::FaqLookupTool < Captain::Tools::BasePublicTool
     end
   end
 
+  def read_only? = true
+
   private
 
   def log_relevance(tool_context, relevance, found)
@@ -29,10 +31,6 @@ class Captain::Tools::FaqLookupTool < Captain::Tools::BasePublicTool
       "conversation_id=#{tool_context.state&.dig(:conversation, :id)} found=#{found} kept=#{relevance.kept.size} " \
       "best_distance=#{relevance.best_distance&.round(4)} threshold=#{relevance.threshold} filtered=#{relevance.filtered}"
     )
-  end
-
-  def safe_to_run_after_new_customer_message?
-    true
   end
 
   def record_retrieved_sources(tool_context, responses)

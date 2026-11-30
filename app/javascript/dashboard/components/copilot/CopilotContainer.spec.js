@@ -68,6 +68,11 @@ vi.mock('dashboard/composables/store', async () => {
     getSelectedChat: createRef({ id: 1 }),
     getLastEmailInSelectedChat: createRef({ message_type: 0 }),
     getCurrentAccountId: createRef(1),
+    'accounts/getAccount': createRef(() => ({
+      limits: {
+        captain: { copilot: { total_count: 10, current_available: 7 } },
+      },
+    })),
     'accounts/isFeatureEnabledonAccount': createRef(() => true),
   };
   testState.refs = refs;
@@ -168,7 +173,7 @@ describe('CopilotContainer', () => {
     const wrapper = mountComponent();
     const copilot = wrapper.findComponent({ name: 'Copilot' });
 
-    await copilot.vm.$emit('minimize');
+    await copilot.vm.$emit('close');
     await nextTick();
 
     expect(testState.uiSettings.value).toMatchObject({
@@ -500,7 +505,7 @@ describe('Copilot page navigation', () => {
     });
     expect(testState.route.params.threadId).toBe(42);
     expect(
-      wrapper.findComponent({ name: 'Copilot' }).attributes('full-screen')
+      wrapper.findComponent({ name: 'Copilot' }).attributes('is-expanded')
     ).toBe('true');
   });
 
@@ -509,10 +514,10 @@ describe('Copilot page navigation', () => {
     const wrapper = mountComponent();
     await flushPromises();
     const copilot = wrapper.findComponent({ name: 'Copilot' });
-    await copilot.vm.$emit('expand');
+    await copilot.vm.$emit('toggleExpand');
     await flushPromises();
     expect(testState.route.params.threadId).toBe(23);
-    await copilot.vm.$emit('shrink');
+    await copilot.vm.$emit('toggleExpand');
     await flushPromises();
     expect(testState.route.name).toBe('home');
     expect(testState.uiSettings.value.copilot_active_thread_id).toBe(23);
@@ -566,4 +571,24 @@ describe('Copilot page navigation', () => {
       wrapper.findComponent({ name: 'Copilot' }).props('messages')
     ).toEqual([{ id: '23' }]);
   });
+});
+
+describe('Copilot allowance', () => {
+  it.each([
+    [{ copilot: { total_count: 10, current_available: 0 } }, '0'],
+    [{ copilot: { total_count: -1, current_available: -1 } }, '-1'],
+    [{ responses: { total_count: 12, current_available: 4 } }, '4'],
+  ])(
+    'uses the real allowance including the entitlement legacy fallback (%o)',
+    async (captain, expected) => {
+      testState.refs['accounts/getAccount'].value = () => ({
+        limits: { captain },
+      });
+      const wrapper = mountComponent();
+      await flushPromises();
+      expect(
+        wrapper.findComponent({ name: 'Copilot' }).attributes('remaining')
+      ).toBe(expected);
+    }
+  );
 });

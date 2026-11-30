@@ -44,7 +44,9 @@ module Captain::Assistant::RunnerStateHelper
   end
 
   def can_verify_email?
-    @conversation.present? && @source.blank? && @assistant.custom_tools.enabled.any?(&:requires_email_verification?)
+    return false unless @conversation.present? && @source.blank?
+
+    @assistant.custom_tools.enabled.any?(&:requires_verified_customer?) || @assistant.mcp_agent_tools.requires_verified_customer?
   end
 
   def email_verification

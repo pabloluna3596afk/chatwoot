@@ -58,6 +58,14 @@ export const buildCaptainMenu = ({ isAdmin, t, accountScopedRoute }) => {
       }),
     },
     {
+      name: 'MCP',
+      label: t('CAPTAIN.TOOLS_NAV.MCP_SERVERS'),
+      activeOn: ['captain_mcp_servers_index'],
+      to: accountScopedRoute('captain_assistants_index', {
+        navigationPath: 'captain_mcp_servers_index',
+      }),
+    },
+    {
       name: 'Tools',
       label: t('SIDEBAR.CAPTAIN_TOOLS'),
       activeOn: ['captain_tools_index'],

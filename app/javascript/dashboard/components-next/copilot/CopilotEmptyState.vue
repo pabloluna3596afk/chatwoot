@@ -1,42 +1,35 @@
 <script setup>
-import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { useCopilotPrompts } from 'dashboard/composables/useCopilotPrompts';
 import Icon from '../icon/Icon.vue';
+import CopilotPromptPills from './CopilotPromptPills.vue';
+
+const props = defineProps({
+  canSuggestReply: {
+    type: Boolean,
+    default: true,
+  },
+});
 
 const emit = defineEmits(['useSuggestion']);
-const { t } = useI18n();
+const { prompts, selectPrompt } = useCopilotPrompts({
+  canSuggestReply: () => props.canSuggestReply,
+});
 
-const promptOptions = computed(() => [
-  {
-    label: 'CAPTAIN.COPILOT.PROMPTS.OPEN_BY_AGENT.LABEL',
-    prompt: 'CAPTAIN.COPILOT.PROMPTS.OPEN_BY_AGENT.CONTENT',
-  },
-  {
-    label: 'CAPTAIN.COPILOT.PROMPTS.SUMMARIZE.LABEL',
-    prompt: 'CAPTAIN.COPILOT.PROMPTS.SUMMARIZE.CONTENT',
-  },
-  {
-    label: 'CAPTAIN.COPILOT.PROMPTS.VIP_CONTACTS.LABEL',
-    prompt: 'CAPTAIN.COPILOT.PROMPTS.VIP_CONTACTS.CONTENT',
-  },
-  {
-    label: 'CAPTAIN.COPILOT.PROMPTS.PROPOSE_URGENT.LABEL',
-    prompt: 'CAPTAIN.COPILOT.PROMPTS.PROPOSE_URGENT.CONTENT',
-  },
-]);
-
-const handleSuggestion = opt => {
-  const message = t(opt.prompt);
-  emit(
-    'useSuggestion',
-    opt.requestType ? { message, requestType: opt.requestType } : message
-  );
+const handleSuggestion = key => {
+  emit('useSuggestion', selectPrompt(key));
 };
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col gap-6 px-2">
-    <div class="flex flex-col space-y-4 py-4">
+  <div class="flex-1 self-stretch flex flex-col gap-6 px-2">
+    <!-- The avatar fills the logo slot, so the title and description center under it. -->
+    <div
+      class="flex flex-col space-y-4 py-4"
+      :class="{ 'items-center text-center': $slots.logo }"
+    >
+      <slot name="logo">
+        <Icon icon="i-woot-captain" class="text-n-slate-9 text-4xl" />
+      </slot>
       <div class="space-y-1">
         <h3 class="text-base font-medium text-n-slate-12 leading-8">
           {{ $t('CAPTAIN.COPILOT.PANEL_TITLE') }}
@@ -46,18 +39,25 @@ const handleSuggestion = opt => {
         </p>
       </div>
     </div>
-    <div class="w-full space-y-2">
+    <!-- Next to the avatar the prompts sit above the input as pills. Without it, Copilot keeps the list. -->
+    <CopilotPromptPills
+      v-if="$slots.logo"
+      :prompts="prompts"
+      class="mt-auto"
+      @select="handleSuggestion"
+    />
+    <div v-else class="w-full space-y-2">
       <span class="text-xs text-n-slate-10 block">
         {{ $t('CAPTAIN.COPILOT.TRY_THESE_PROMPTS') }}
       </span>
       <div class="space-y-1">
         <button
-          v-for="prompt in promptOptions"
-          :key="prompt.label"
-          class="flex min-h-11 w-full items-center justify-between rounded-lg border border-n-weak bg-n-surface-2 px-3 py-2 text-start text-n-slate-12 transition-colors hover:bg-n-alpha-2"
-          @click="handleSuggestion(prompt)"
+          v-for="prompt in prompts"
+          :key="prompt.key"
+          class="w-full px-3 py-2 rounded-md border border-n-weak bg-n-slate-2 text-n-slate-11 flex items-center justify-between hover:bg-n-slate-3 transition-colors"
+          @click="handleSuggestion(prompt.key)"
         >
-          <span>{{ t(prompt.label) }}</span>
+          <span>{{ prompt.label }}</span>
           <Icon icon="i-lucide-chevron-right" />
         </button>
       </div>

@@ -1,7 +1,15 @@
+import { ref } from 'vue';
 import { mount, enableAutoUnmount } from '@vue/test-utils';
 import { emitter } from 'shared/helpers/mitt';
 import CopilotAskBar from '../CopilotAskBar.vue';
 
+vi.mock('dashboard/composables', () => ({ useTrack: vi.fn() }));
+vi.mock('dashboard/composables/useUISettings', () => ({
+  useUISettings: () => ({ uiSettings: ref({}), updateUISettings: vi.fn() }),
+}));
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: name => ref(name === 'getSelectedChat' ? {} : 'agent'),
+}));
 enableAutoUnmount(afterEach);
 describe('CopilotAskBar', () => {
   it('ignores blank questions and sends a typed question once on submit', async () => {

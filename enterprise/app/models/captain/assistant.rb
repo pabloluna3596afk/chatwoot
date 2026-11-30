@@ -41,6 +41,7 @@ class Captain::Assistant < ApplicationRecord
   include Avatarable
   include Concerns::CaptainToolsHelpers
   include Concerns::Agentable
+  include Concerns::AssistantToolCatalog
 
   self.table_name = 'captain_assistants'
 
@@ -56,6 +57,8 @@ class Captain::Assistant < ApplicationRecord
            through: :captain_inboxes
   has_many :messages, as: :sender, dependent: :nullify
   has_many :copilot_threads, dependent: :destroy_async
+  has_many :mcp_servers, class_name: 'Captain::McpServer', dependent: :destroy_async
+  has_many :mcp_tools, through: :mcp_servers, source: :tools
   has_many :custom_tools, class_name: 'Captain::CustomTool', dependent: :destroy_async
   has_many :scenarios, class_name: 'Captain::Scenario', dependent: :destroy_async
   has_many :decisions, class_name: 'Captain::Decision', dependent: :nullify
@@ -254,20 +257,6 @@ class Captain::Assistant < ApplicationRecord
     config.fetch('completion_grace_minutes', 5)
   end
 
-  def available_agent_tools
-    tools = self.class.built_in_agent_tools.dup
-
-    tools.concat(custom_tools.enabled.map(&:to_tool_metadata)) if custom_tools_enabled?
-
-    tools
-  end
-
-  def available_tool_ids = available_agent_tools.pluck(:id)
-
-  def known_tool_ids
-    self.class.built_in_tool_ids + custom_tools.pluck(:slug)
-  end
-
   def custom_tools_enabled?
     account.feature_enabled?('custom_tools')
   end
@@ -442,6 +431,7 @@ class Captain::Assistant < ApplicationRecord
     [
       self.class.resolve_tool_class('faq_lookup').new(self),
       Captain::Tools::HandoffTool.for_assistant(self),
+      *mcp_agent_tools.tools,
       *(custom_tools.enabled.map { |custom_tool| custom_tool.tool(self) } if custom_tools_enabled?)
     ]
   end

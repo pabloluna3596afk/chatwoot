@@ -12,6 +12,7 @@ module Captain::Copilot::TurnPrompt
     current_time = @run.created_at.in_time_zone(@account.reporting_timezone.presence || Time.zone)
     instructions = Captain::PromptRenderer.render('copilot_workflows', product_name: @assistant.config['product_name'],
                                                                        user_name: @user.name, user_id: @user.id,
+                                                                       product_guide: @tools.any? { |tool| tool.name == 'search_product_guide' },
                                                                        current_time: current_time.iso8601)
     tools = @tools.map { |tool| "- #{tool.name}: #{tool.description}" }.join("\n")
     { role: 'system', content: "#{instructions}\n\nTools:\n#{tools}" }

@@ -129,6 +129,14 @@ Rails.application.routes.draw do
               post :approve, on: :member
               post :reject, on: :member
             end
+            resources :mcp_servers do
+              post :discover, on: :collection
+              member do
+                get :live_tools
+                get :authorization_url
+                post :approve_tool
+              end
+            end
             resources :custom_tools do
               post :test, on: :collection
             end
@@ -851,6 +859,7 @@ Rails.application.routes.draw do
     resource :callback, only: [:show]
   end
 
+  get '/captain/mcp/callback', to: 'captain/mcp_callbacks#show'
   get 'google_calendar/callback', to: 'google_calendar/callbacks#show'
 
   namespace :shopify do
