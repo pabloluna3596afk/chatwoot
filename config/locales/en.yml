@@ -855,6 +855,18 @@ en:
       processing_pages: 'Processing pages %{start}-%{end} (iteration %{iteration})'
       chunk_generated: 'Chunk generated %{chunk_faqs} FAQs. Total so far: %{total_faqs}'
       page_processing_error: 'Error processing pages %{start}-%{end}: %{error}'
+    mcp_server:
+      encryption_required: 'Configure Active Record encryption keys before saving MCP credentials or connecting OAuth.'
+      token_rejected: 'The server rejected the token. Check the token and the header name.'
+      not_oauth: 'This server does not use OAuth sign-in'
+      reserved_header: '%{name} is set by the MCP connection and cannot carry the token'
+      tools:
+        duplicate: 'Each tool can be selected only once.'
+        invalid_selection: 'Each tool selection must be an object with the tool name, and its settings must be an object'
+        missing: 'The server no longer offers %{tool}.'
+        not_approved: '%{tool} is not approved yet. Select it in the tools list to approve it.'
+        changed_again: '%{tool} changed again on the server. Review the new version before you approve it.'
+        name_clash: 'Captain cannot tell these tools apart: %{names}. Select only one of them.'
     param_sources:
       invalid: '%{tool} parameter sources must be an object'
       unknown_param: '%{tool} has no parameters named %{names}'

@@ -1,4 +1,5 @@
 module Redis::RedisKeys
+  CAPTAIN_MCP_OAUTH_STATE = 'captain:mcp:oauth:state:%<state>s'.freeze
   ## Inbox Keys
   # Array storing the ordered ids for agent round robin assignment
   ROUND_ROBIN_AGENTS = 'ROUND_ROBIN_AGENTS:%<inbox_id>d'.freeze
