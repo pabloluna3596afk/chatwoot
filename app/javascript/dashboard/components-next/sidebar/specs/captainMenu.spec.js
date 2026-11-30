@@ -15,6 +15,7 @@ describe('Captain sidebar menu', () => {
     expect(names).not.toContain('Scenarios');
     expect(names).toContain('Inboxes');
     expect(names).toContain('Tools');
+    expect(names).toContain('MCP');
   });
 
   it('shows Settings and Scenarios for administrators', () => {

@@ -23,11 +23,18 @@ vi.mock('./documents/Index.vue', () => ({ default: {} }));
 vi.mock('./responses/Index.vue', () => ({ default: {} }));
 vi.mock('./responses/FaqSuggestions.vue', () => ({ default: {} }));
 vi.mock('./tools/Index.vue', () => ({ default: {} }));
+vi.mock('./tools/McpServers.vue', () => ({ default: {} }));
 
 const assistantRoutes = routes[0].children;
 const routeByName = name => assistantRoutes.find(route => route.name === name);
 
 describe('Captain route permissions', () => {
+  it('allows MCP administration for account users without a commercial feature flag', () => {
+    const route = routeByName('captain_mcp_servers_index');
+    expect(route.meta.permissions).toEqual(['administrator', 'agent']);
+    expect(route.meta.featureFlag).toBeUndefined();
+  });
+
   it.each([
     'captain_assistants_settings_index',
     'captain_assistants_settings_system_index',
