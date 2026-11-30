@@ -3,7 +3,7 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
   before_action :validate_invoice_flag, only: %i[create quote]
 
   def index
-    latest_approved = @current_account.payphone_payments.where(status: 'approved').order(period_end: :desc).first
+    latest_approved = Payphone::BillingCycle.current_for(@current_account)
     render json: {
       enabled: ActiveModel::Type::Boolean.new.cast(InstallationConfig.find_by(name: 'ENABLE_PAYPHONE')&.value) &&
                Payphone::AccountAccess.allowed?(@current_account),

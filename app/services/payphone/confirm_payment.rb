@@ -98,7 +98,10 @@ class Payphone::ConfirmPayment
       @period_start = previous ? [Time.current, previous.period_end].max : Time.current
       @period_end = @period_start + 30.days
       plan_changed = account.plan_id != @payment.plan_id
-      account.update!(plan_id: @payment.plan_id, plan_started_at: @period_start)
+      account.update!(plan_id: @payment.plan_id, plan_started_at: @period_start,
+                      internal_attributes: account.internal_attributes.merge(
+                        'payphone_billing_cycle' => { 'payment_id' => @payment.id, 'state' => 'active' }
+                      ))
       account.restart_usage_period_for_billing!(anchor: @period_start) if previous.nil? && !plan_changed
     end
   end

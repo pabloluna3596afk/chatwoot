@@ -25,12 +25,16 @@ class Payphone::BillingLifecycle
     payment.with_lock do
       return unless payment.approved? && payment.period_end.present?
 
-      REMINDER_DAYS.each do |days|
-        renewal_date = payment.period_end.in_time_zone(ZONE).to_date - days.days
-        record_event(payment, "renewal_reminder_#{days}") if local_today == renewal_date
+      payment.account.with_lock do
+        return unless Payphone::BillingCycle.current_for(payment.account)&.id == payment.id
+
+        REMINDER_DAYS.each do |days|
+          renewal_date = payment.period_end.in_time_zone(ZONE).to_date - days.days
+          record_event(payment, "renewal_reminder_#{days}") if local_today == renewal_date
+        end
+        record_event(payment, 'grace_started') if @now >= payment.period_end
+        downgrade_account(payment) if @now >= payment.period_end + GRACE_DAYS.days
       end
-      record_event(payment, 'grace_started') if @now >= payment.period_end
-      downgrade_account(payment) if @now >= payment.period_end + GRACE_DAYS.days
     end
   end
 
@@ -47,17 +51,12 @@ class Payphone::BillingLifecycle
     return if payment.status_history.any? { |entry| entry['event'] == event }
 
     account = payment.account
-    account.with_lock do
-      current_period = account.payphone_payments.where(status: 'approved', plan_id: account.plan_id)
-                              .where('period_end > ?', @now).order(period_end: :desc).first
-      return if current_period
-
-      free_plan = Plan.active.find_by!(slug: 'gratis')
-      account.update!(plan: free_plan, plan_started_at: @now)
-      payment.status_history = payment.status_history + [{ 'event' => event, 'at' => @now.iso8601 }]
-      payment.save!
-      deliver_notice(payment, event)
-    end
+    free_plan = Plan.active.find_by!(slug: 'gratis')
+    account.update!(plan: free_plan, plan_started_at: @now,
+                    internal_attributes: account.internal_attributes.merge(
+                      'payphone_billing_cycle' => { 'payment_id' => payment.id, 'state' => 'expired' }
+                    ))
+    record_event(payment, event)
   end
 
   def local_today

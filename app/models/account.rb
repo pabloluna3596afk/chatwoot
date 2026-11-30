@@ -36,6 +36,7 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
   include AccountEmailRateLimitable
   include AccountSettingsSchema
   include AccountPlanFeatures
+  include PayphoneBillingOwnership
 
   DEFAULT_QUERY_SETTING = {
     flag_query_mode: :bit_operator,

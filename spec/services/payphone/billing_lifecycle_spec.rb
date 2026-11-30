@@ -21,7 +21,8 @@ RSpec.describe Payphone::BillingLifecycle do
 
   before do
     free_plan
-    account.update!(plan: plan, plan_started_at: payment.period_start)
+    account.update!(plan: plan, plan_started_at: period_end - 30.days)
+    payment
     allow(PayphoneBillingMailer).to receive(:with).and_return(mailer)
   end
 
@@ -59,4 +60,68 @@ RSpec.describe Payphone::BillingLifecycle do
       expect(PayphoneBillingMailer).to have_received(:with).with(payment: payment, event: 'downgraded_to_free').once
     end
   end
+
+  context 'with successive paid periods' do
+    let(:renewal) do
+      PayphonePayment.create!(payment.attributes.slice('account_id', 'user_id', 'plan_id', 'amount', 'amount_without_tax',
+                                                       'amount_with_tax', 'tax', 'base_cents', 'tax_cents', 'commission_cents')
+                                    .merge(client_transaction_id: SecureRandom.uuid)).tap do |record|
+        record.transition_to!('approved', attributes: {
+                                paid_at: period_end, period_start: period_end, period_end: period_end + 30.days
+                              })
+      end
+    end
+
+    before { account.update!(plan_started_at: renewal.period_start) }
+
+    it 'lets only the latest paid period decide notices and grace access' do
+      travel_to(renewal.period_end + 1.day) { described_class.call }
+
+      expect(account.reload.plan_id).to eq(plan.id)
+      expect(payment.reload.status_history.pluck('event')).not_to include('grace_started', 'downgraded_to_free')
+      expect(renewal.reload.status_history.pluck('event')).to include('grace_started')
+
+      travel_to(renewal.period_end + 3.days) { described_class.call }
+      expect(account.reload.plan_id).to eq(free_plan.id)
+      expect(renewal.reload.status_history.pluck('event')).to include('downgraded_to_free')
+    end
+
+    it 'does not send old grace notices while a renewal is active' do
+      travel_to(period_end + 1.day) { described_class.call }
+
+      expect(PayphoneBillingMailer).not_to have_received(:with)
+      expect(payment.reload.status_history.pluck('event')).not_to include('grace_started')
+    end
+  end
+
+  it 'preserves a plan granted by an operator, including a return to the same plan' do
+    other_plan = Plan.create!(name: 'Operator plan', slug: 'operator')
+    account.update!(plan: other_plan)
+    account.update!(plan: plan)
+
+    travel_to(period_end + 4.days) { described_class.call }
+
+    expect(account.reload.plan_id).to eq(plan.id)
+    expect(account.internal_attributes.fetch('payphone_plan_overrides').size).to eq(2)
+    expect(PayphoneBillingMailer).not_to have_received(:with)
+  end
+
+  it 'preserves access managed by another provider' do
+    account.update!(custom_attributes: { 'stripe_customer_id' => 'cus_123', 'subscription_status' => 'active' })
+
+    travel_to(period_end + 4.days) { described_class.call }
+
+    expect(account.reload.plan_id).to eq(plan.id)
+    expect(PayphoneBillingMailer).not_to have_received(:with)
+  end
+
+  it 'recognizes an existing paid period without ownership metadata' do
+    account.update!(internal_attributes: account.internal_attributes.except('payphone_billing_cycle'))
+
+    travel_to(period_end + 1.day) { described_class.call }
+
+    expect(account.reload.plan_id).to eq(plan.id)
+    expect(payment.reload.status_history.pluck('event')).to include('grace_started')
+  end
+
 end

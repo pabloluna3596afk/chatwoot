@@ -84,6 +84,8 @@ RSpec.describe 'Payphone payments API' do
       }
     )
     period_end = payment.reload.period_end
+    account.update!(plan: plan, plan_started_at: payment.period_start,
+                    internal_attributes: { 'payphone_billing_cycle' => { 'payment_id' => payment.id, 'state' => 'active' } })
     period_end_json_time = period_end.change(usec: (period_end.usec / 1000) * 1000)
 
     get path, headers: admin.create_new_auth_token
