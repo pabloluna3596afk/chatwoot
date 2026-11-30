@@ -138,6 +138,19 @@ RSpec.describe Captain::Mcp::AgentTools do
     expect(described_class.new(assistant).tools).to be_empty
   end
 
+  it 'keeps the playground write contract separate from read-only suggestions' do
+    fake.tools << { name: 'refund', description: 'Refund', inputSchema: { type: 'object', properties: {} },
+                    annotations: { readOnlyHint: false } }
+    definitions = Captain::Mcp::Connection.new(server).tool_definitions.index_by { |definition| definition['name'] }
+    server.sync_tools(definitions.transform_values { {} }, definitions)
+    options = Captain::Assistant::AgentRunnerService::RunOptions.new(source: 'playground')
+    runner = Captain::Assistant::AgentRunnerService.new(assistant: assistant, run_options: options)
+    tools = runner.send(:build_and_wire_agents).first.tools.grep(Captain::Tools::McpTool)
+    expect(tools).to all(be_a(Captain::Tools::CopilotMcpTool))
+    expect(tools.map(&:read_only?)).to contain_exactly(true, false)
+    expect(tools.find { |tool| !tool.read_only? }.perform(customer_context)).to eq('Called refund')
+  end
+
   describe 'in a scenario' do
     let(:scenario) do
       create(:captain_scenario, assistant: assistant, account: account,
