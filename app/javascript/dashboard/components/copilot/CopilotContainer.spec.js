@@ -209,6 +209,56 @@ describe('CopilotContainer', () => {
     expect(testState.uiSettings.value.is_copilot_panel_open).toBe(false);
   });
 
+  it.each(['copilot-launcher-button', 'copilot-sidepanel-button', 'askBar'])(
+    'returns focus to %s after closing from the header',
+    async entry => {
+      const control = document.createElement(
+        entry === 'askBar' ? 'input' : 'button'
+      );
+      const host = document.createElement('div');
+      if (entry === 'askBar') host.setAttribute('data-copilot-ask-bar', '');
+      else control.id = entry;
+      host.append(control);
+      document.body.append(host);
+      try {
+        const wrapper = mountComponent();
+        await flushPromises();
+        wrapper.findComponent({ name: 'Copilot' }).vm.$emit('close');
+        await flushPromises();
+        expect(testState.uiSettings.value.is_copilot_panel_open).toBe(false);
+        expect(document.activeElement).toBe(control);
+      } finally {
+        host.remove();
+      }
+    }
+  );
+
+  it('leaves Copilot open when Escape has already been handled', async () => {
+    mountComponent();
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    event.preventDefault();
+    window.dispatchEvent(event);
+    await nextTick();
+    expect(testState.uiSettings.value.is_copilot_panel_open).toBe(true);
+  });
+
+  it('leaves Copilot open while a dialog handles Escape', async () => {
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    try {
+      mountComponent();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await nextTick();
+      expect(testState.uiSettings.value.is_copilot_panel_open).toBe(true);
+    } finally {
+      dialog.remove();
+    }
+  });
+
   it('keeps the selected thread when the conversation changes', async () => {
     testState.uiSettings.value.copilot_active_thread_id = null;
     testState.dispatch.mockImplementation(action =>

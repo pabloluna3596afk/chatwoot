@@ -266,7 +266,8 @@ const minimize = async () => {
   await nextTick();
   const entryPoint =
     document.getElementById('copilot-launcher-button') ||
-    document.getElementById('copilot-sidepanel-button');
+    document.getElementById('copilot-sidepanel-button') ||
+    document.querySelector('[data-copilot-ask-bar] input');
   entryPoint?.focus();
 };
 const newChat = () => {
@@ -429,8 +430,14 @@ watch(hasCopilotPage, available => {
   if (!available && isFullScreen.value) leavePage();
 });
 const handleKeydown = event => {
-  if (event.key === 'Escape' && (isOpen.value || isFullScreen.value))
+  if (
+    event.key === 'Escape' &&
+    !event.defaultPrevented &&
+    !document.querySelector('dialog[open]') &&
+    (isOpen.value || isFullScreen.value)
+  ) {
     minimize();
+  }
 };
 
 watch(
@@ -512,6 +519,7 @@ onBeforeUnmount(() => {
 <template>
   <section
     v-if="shouldShowCopilotPanel"
+    id="copilot-panel"
     role="dialog"
     aria-modal="false"
     :aria-label="t('CAPTAIN.COPILOT.TITLE')"

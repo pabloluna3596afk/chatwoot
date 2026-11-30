@@ -45,7 +45,7 @@ const askQuestion = () => {
 </script>
 
 <template>
-  <div class="w-full">
+  <div data-copilot-ask-bar class="w-full">
     <form
       class="flex items-center gap-2 p-1.5 ps-3.5 rounded-2xl bg-n-solid-2 outline outline-1 outline-n-strong shadow-md transition-[box-shadow,outline-color] duration-200 ease-out hover:shadow-lg focus-within:outline-n-brand focus-within:ring-4 focus-within:ring-n-brand/10 animate-fade-in-up motion-reduce:animate-none motion-reduce:transition-none"
       @submit.prevent="askQuestion"

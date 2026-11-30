@@ -13,7 +13,7 @@ import { useCopilotAskBar } from 'dashboard/composables/useCopilotAskBar';
 import { useRoute } from 'vue-router';
 const route = useRoute();
 const { showAskBar } = useCopilotAskBar();
-const { uiSettings, updateUISettings } = useUISettings();
+const { uiSettings } = useUISettings();
 const { showCopilotLauncher } = useCopilotEntryPoints();
 const isCopilotPanelOpen = computed(
   () => uiSettings.value.is_copilot_panel_open
@@ -23,6 +23,7 @@ watch(
   () =>
     showCopilotLauncher.value &&
     !showAskBar.value &&
+    !isCopilotPanelOpen.value &&
     route.name !== 'copilot_index' &&
     showDot.value,
   visible => {
@@ -30,20 +31,16 @@ watch(
   },
   { immediate: true }
 );
-const toggleSidebar = () => {
-  if (!isCopilotPanelOpen.value) {
-    openCopilot(COPILOT_OPEN_SOURCES.LAUNCHER);
-    return;
-  }
-  updateUISettings({
-    is_copilot_panel_open: !uiSettings.value.is_copilot_panel_open,
-  });
-};
 </script>
 
 <template>
   <div
-    v-if="showCopilotLauncher && !showAskBar && route.name !== 'copilot_index'"
+    v-if="
+      showCopilotLauncher &&
+      !showAskBar &&
+      !isCopilotPanelOpen &&
+      route.name !== 'copilot_index'
+    "
     class="fixed ltr:right-4 rtl:left-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[70]"
   >
     <ButtonGroup
@@ -52,37 +49,17 @@ const toggleSidebar = () => {
       <CopilotNudge :show="showDot">
         <Button
           id="copilot-launcher-button"
-          :aria-label="
-            isCopilotPanelOpen
-              ? $t('CAPTAIN.COPILOT.MINIMIZE')
-              : $t('CAPTAIN.COPILOT.OPEN')
-          "
+          :aria-label="$t('CAPTAIN.COPILOT.OPEN')"
+          :aria-expanded="isCopilotPanelOpen"
+          aria-controls="copilot-panel"
           intent="secondary"
           no-animation
           class="!rounded-full !bg-n-solid-3 dark:!bg-n-alpha-2 !text-n-slate-12 text-xl transition-all duration-200 ease-out hover:brightness-110"
           lg
-          @click="toggleSidebar"
+          @click="openCopilot(COPILOT_OPEN_SOURCES.LAUNCHER)"
         >
           <template #icon>
-            <Transition
-              mode="out-in"
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="scale-75 opacity-0"
-              enter-to-class="scale-100 opacity-100"
-              leave-active-class="transition duration-100 ease-in"
-              leave-from-class="scale-100 opacity-100"
-              leave-to-class="scale-75 opacity-0"
-            >
-              <i
-                :key="isCopilotPanelOpen ? 'minimize' : 'captain'"
-                class="inline-block"
-                :class="
-                  isCopilotPanelOpen
-                    ? 'i-lucide-chevron-down'
-                    : 'i-woot-copilot'
-                "
-              />
-            </Transition>
+            <i class="inline-block i-woot-copilot" />
           </template>
         </Button>
       </CopilotNudge>
