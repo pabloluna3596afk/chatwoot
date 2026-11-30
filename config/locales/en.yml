@@ -734,6 +734,7 @@ en:
         content_evaluation: Evaluate content
         conversation_faq: Generate conversation FAQs
         copilot: Copilot
+        copilot_workflows: Copilot workflows
         copilot_reply: Copilot replies
         csat_analysis: Analyze CSAT responses
         document_faq_generation: Generate document FAQs
@@ -784,6 +785,25 @@ en:
       no_outstanding_questions: 'no outstanding questions'
       pending_clarification: 'pending clarification from customer'
     copilot:
+      stopped: 'The agent stopped this before it finished.'
+      working: 'Copilot is still working on your last message. Stop it or wait for the answer.'
+      step_failed: "Couldn't finish this step"
+      steps:
+        search_documentation: 'Searching the knowledge base'
+        search_articles: 'Searching help center articles'
+        get_article: 'Reading an article'
+        search_contacts: 'Searching contacts'
+        get_contact: 'Looking up a contact'
+        get_conversation: 'Reading a conversation'
+        search_linear_issues: 'Searching Linear issues'
+        search_conversation: 'Searching conversations'
+        summarize_conversation: 'Summarizing a conversation'
+        list_labels: 'Looking up labels'
+        list_agents: 'Looking up agents'
+        list_teams: 'Looking up teams'
+        list_custom_attributes: 'Looking up custom attributes'
+        describe_schema: 'Looking up available fields'
+        propose_action: 'Preparing a proposal'
       using_tool: 'Using tool %{function_name}'
       completed_tool_call: 'Completed %{function_name} tool call'
       invalid_tool_call: 'Invalid tool call'

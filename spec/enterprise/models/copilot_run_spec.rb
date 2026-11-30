@@ -38,14 +38,16 @@ RSpec.describe CopilotRun do
     )
   end
 
-  it 'keeps messages historical and still enqueues the local response job' do
+  it 'keeps historical messages without runs and enqueues a durable turn for a new message' do
+    historical = create(:captain_copilot_message, copilot_thread: thread)
     message = create(:captain_copilot_message, copilot_thread: thread)
 
-    expect(message.copilot_run).to be_nil
     expect do
-      message.enqueue_response_job(nil, thread.user_id)
-    end.to have_enqueued_job(Captain::Copilot::ResponseJob)
-    expect(thread.copilot_runs).to be_empty
+      message.enqueue_turn(nil, thread.user_id)
+    end.to have_enqueued_job(Captain::Copilot::TurnJob)
+    expect(message.reload.copilot_run).to have_attributes(copilot_thread: thread, copilot_message: message)
+    expect(historical.reload.copilot_run).to be_nil
+    expect(Captain::Copilot::ResponseJob).not_to have_been_enqueued
   end
 
   it 'scopes saved sets to their account, user and thread' do

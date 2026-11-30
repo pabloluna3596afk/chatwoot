@@ -43,7 +43,8 @@ module Llm::FeatureRouter
     end
 
     def account_model_override(account, feature_key)
-      model = account&.captain_models&.[](feature_key).presence
+      keys = feature_key == 'copilot_workflows' ? %w[copilot_workflows copilot] : [feature_key]
+      model = account&.captain_models.to_h.values_at(*keys)&.find(&:present?)
       return unless model
       return model if Llm::Models.valid_model_for?(feature_key, model)
     end

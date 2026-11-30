@@ -73,6 +73,16 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotMessagesController', type: :r
   end
 
   describe 'POST /api/v1/accounts/{account.id}/captain/copilot_threads/{thread.id}/copilot_messages' do
+    it 'refuses a second message until the durable turn is finished' do
+      message = create(:captain_copilot_message, copilot_thread: copilot_thread)
+      CopilotRun::Turn.create!(account: account, user: user, copilot_thread: copilot_thread, copilot_message: message)
+      expect do
+        post "/api/v1/accounts/#{account.id}/captain/copilot_threads/#{copilot_thread.id}/copilot_messages",
+             params: { message: 'Another question' }, headers: user.create_new_auth_token, as: :json
+      end.not_to change(CopilotMessage, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
     context 'when it is an authenticated user' do
       it 'creates a new message' do
         message_content = 'This is a test message'

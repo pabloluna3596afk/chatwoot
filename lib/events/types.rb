@@ -68,6 +68,7 @@ module Events::Types
   AGENT_REMOVED = 'agent.removed'
 
   # copilot events
+  COPILOT_MESSAGE_UPDATED = 'copilot.message.updated'
   COPILOT_MESSAGE_CREATED = 'copilot.message.created'
   COPILOT_ACTION_ITEM_CHANGED = 'copilot.action_item.changed'
 

@@ -73,7 +73,7 @@ describe('CopilotInput', () => {
     await flushPromises();
   });
 
-  it('prevents edits while a send is in flight', async () => {
+  it('preserves the next draft when an in-flight send fails', async () => {
     let resolveSend;
     const onSend = vi.fn(
       () =>
@@ -89,18 +89,41 @@ describe('CopilotInput', () => {
     textarea.element.focus();
     await wrapper.find('form').trigger('submit');
 
-    expect(textarea.attributes('readonly')).toBeDefined();
+    expect(textarea.attributes('readonly')).toBeUndefined();
     expect(button.attributes('disabled')).toBeDefined();
-    expect(textarea.element.value).toBe('Keep this message');
+    expect(textarea.element.value).toBe('');
     expect(document.activeElement).toBe(textarea.element);
+    await textarea.setValue('Next draft');
 
     resolveSend(false);
     await flushPromises();
 
     expect(textarea.attributes('readonly')).toBeUndefined();
     expect(button.attributes('disabled')).toBeUndefined();
-    expect(textarea.element.value).toBe('Keep this message');
+    expect(textarea.element.value).toBe('Keep this message\nNext draft');
     expect(document.activeElement).toBe(textarea.element);
+  });
+
+  it('stops once while working, blocks Enter sends and preserves the next draft', async () => {
+    const onSend = vi.fn();
+    let resolveStop;
+    const onStop = vi.fn(
+      () =>
+        new Promise(resolve => {
+          resolveStop = resolve;
+        })
+    );
+    const wrapper = mountCopilotInput(onSend);
+    await wrapper.setProps({ isWorking: true, onStop });
+    await wrapper.find('textarea').setValue('My next question');
+    await wrapper.find('textarea').trigger('keydown.enter');
+    await wrapper.find('[aria-label="CAPTAIN.COPILOT.STOP"]').trigger('click');
+    expect(onSend).not.toHaveBeenCalled();
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('button').attributes('disabled')).toBeDefined();
+    resolveStop();
+    await flushPromises();
+    expect(wrapper.find('textarea').element.value).toBe('My next question');
   });
 
   it('allows vertical scrolling when the input reaches its max height', () => {

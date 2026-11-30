@@ -23,7 +23,10 @@ const steps = computed(() => {
       data.tool_status
     );
     let status = savedStatus ? data.tool_status : 'in_progress';
-    if (!savedStatus) {
+    if (data.status === 'completed') status = 'completed';
+    if (data.status === 'failed') status = 'error';
+    if (data.status === 'stopped') status = 'stopped';
+    if (!savedStatus && !data.status) {
       if (/^(Completed|Completed with errors)\b/i.test(content)) {
         status = /errors/i.test(content) ? 'error' : 'completed';
       } else if (/\b(error|failed|failure)\b/i.test(content)) {

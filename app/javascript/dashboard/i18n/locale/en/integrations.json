@@ -740,6 +740,8 @@
       "RESET": "Reset",
       "SHOW_STEPS": "Show steps",
       "COPILOT_LABEL": "Copilot",
+      "STOP": "Stop",
+      "STOPPED": "Stopped",
       "STEPS_LABEL": "Copilot tool steps",
       "STEPS_SUMMARY_ONE": "1 step",
       "STEPS_SUMMARY": "{count} steps",

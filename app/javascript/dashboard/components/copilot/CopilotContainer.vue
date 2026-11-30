@@ -20,6 +20,7 @@ import { MESSAGE_TYPE } from 'shared/constants/messages';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
 import CopilotActionItemsAPI from 'dashboard/api/captain/copilotActionItems';
+import CopilotThreadsAPI from 'dashboard/api/captain/copilotThreads';
 
 const store = useStore();
 const route = useRoute();
@@ -229,6 +230,7 @@ const upsertActionItem = item => {
   else actionItems.value[index] = item;
 };
 const handleActionItemEvent = item => upsertActionItem(item);
+const refreshThread = () => restoreActiveThread(currentAccountId.value);
 const updateActionItem = async ({ id, payload }) => {
   try {
     const { data } = await CopilotActionItemsAPI.update(
@@ -269,6 +271,16 @@ const minimize = async () => {
 const newChat = () => {
   persistThread(null);
   isHistoryOpen.value = false;
+};
+const stop = async () => {
+  const threadId = selectedCopilotThreadId.value;
+  if (!threadId) return;
+  try {
+    await CopilotThreadsAPI.stop(threadId);
+    await store.dispatch('copilotMessages/get', threadId);
+  } catch (_error) {
+    useAlert(t('CAPTAIN.COPILOT.ERROR'));
+  }
 };
 const loadHistory = async () => {
   isLoadingHistory.value = true;
@@ -475,6 +487,7 @@ watch(currentAccountId, async (accountId, previousAccountId) => {
 });
 onMounted(() => {
   emitter.on('copilot_action_item_changed', handleActionItemEvent);
+  emitter.on(BUS_EVENTS.WEBSOCKET_RECONNECT_COMPLETED, refreshThread);
   emitter.on(BUS_EVENTS.ASK_COPILOT, askCopilot);
   emitter.on(BUS_EVENTS.OPEN_COPILOT_PAGE, openPage);
   store.dispatch('labels/get');
@@ -484,6 +497,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown);
   emitter.off('copilot_action_item_changed', handleActionItemEvent);
+  emitter.off(BUS_EVENTS.WEBSOCKET_RECONNECT_COMPLETED, refreshThread);
   emitter.off(BUS_EVENTS.ASK_COPILOT, askCopilot);
   emitter.off(BUS_EVENTS.OPEN_COPILOT_PAGE, openPage);
 });
@@ -520,6 +534,7 @@ onBeforeUnmount(() => {
         :active-assistant="activeAssistant"
         :can-suggest-reply="!isFullScreen && canSuggestReply"
         :on-send-message="sendMessage"
+        :on-stop="stop"
         :threads="threads"
         :is-history-open="isHistoryOpen"
         :is-loading-history="isLoadingHistory"

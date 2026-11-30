@@ -14,11 +14,12 @@ class Api::V1::Accounts::Captain::CopilotMessagesController < Api::V1::Accounts:
   end
 
   def create
-    @copilot_message = @copilot_thread.copilot_messages.create!(
-      message: { content: params[:message] },
-      message_type: :user
-    )
-    @copilot_message.enqueue_response_job(params[:conversation_id], Current.user.id)
+    @copilot_thread.with_lock do
+      return render json: { error: I18n.t('captain.copilot.working') }, status: :unprocessable_entity if @copilot_thread.working?
+
+      @copilot_message = @copilot_thread.copilot_messages.create!(message: { content: params[:message] }, message_type: :user)
+      @copilot_message.enqueue_turn(params[:conversation_id], Current.user.id)
+    end
   end
 
   private

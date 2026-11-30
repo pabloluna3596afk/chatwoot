@@ -27,11 +27,17 @@ class Api::V1::Accounts::Captain::CopilotThreadsController < Api::V1::Accounts::
 
       copilot_message = @copilot_thread.copilot_messages.create!(
         message_type: :user,
-        message: { content: copilot_thread_params[:message] }
+        message: { content: copilot_thread_params[:message] }.tap { |data| data[:request_type] = 'reply_suggestion' if reply_suggestion? }
       )
 
       enqueue_copilot_response(copilot_message)
     end
+  end
+
+  def stop
+    @copilot_thread = Current.account.copilot_threads.find_by!(id: params[:id], user: Current.user)
+    @copilot_thread.stop
+    head :ok
   end
 
   private
@@ -39,7 +45,7 @@ class Api::V1::Accounts::Captain::CopilotThreadsController < Api::V1::Accounts::
   def enqueue_copilot_response(copilot_message)
     return enqueue_reply_suggestion if reply_suggestion?
 
-    copilot_message.enqueue_response_job(copilot_thread_params[:conversation_id], Current.user.id)
+    copilot_message.enqueue_turn(copilot_thread_params[:conversation_id], Current.user.id)
   end
 
   def enqueue_reply_suggestion

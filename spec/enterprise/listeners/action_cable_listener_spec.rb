@@ -21,4 +21,16 @@ describe ActionCableListener do
       listener.copilot_message_created(event)
     end
   end
+
+  describe '#copilot_message_updated' do
+    it 'broadcasts a stopped message only to its thread owner and account' do
+      thread = create(:captain_copilot_thread)
+      message = create(:captain_copilot_message, copilot_thread: thread, message: { content: 'Help', status: 'stopped' })
+      event = Events::Base.new(:copilot_message_updated, Time.current, copilot_message: message)
+      expect(ActionCableBroadcastJob).to receive(:perform_later).with(
+        [thread.user.pubsub_token], 'copilot.message.updated', message.push_event_data.merge(account_id: thread.account_id)
+      )
+      described_class.instance.copilot_message_updated(event)
+    end
+  end
 end

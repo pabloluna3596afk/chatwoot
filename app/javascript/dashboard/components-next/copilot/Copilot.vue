@@ -21,6 +21,7 @@ const props = defineProps({
   activeAssistant: { type: Object, default: () => ({}) },
   canSuggestReply: { type: Boolean, default: true },
   onSendMessage: { type: Function, required: true },
+  onStop: { type: Function, default: () => {} },
   threads: { type: Array, default: () => [] },
   isHistoryOpen: { type: Boolean, default: false },
   isLoadingHistory: { type: Boolean, default: false },
@@ -128,9 +129,15 @@ const relativeTime = createdAt => {
     Math.abs(minutes) < 60 ? 'minute' : 'hour'
   );
 };
-const isTyping = computed(
-  () => hasMessages.value && !isLastMessageFromAssistant.value
-);
+const isTyping = computed(() => {
+  const lastUser = props.messages.findLast(
+    item => item.message_type === 'user'
+  );
+  if (!lastUser || lastUser.message?.status === 'stopped') return false;
+  return !props.messages.some(
+    item => item.message_type === 'assistant' && item.id > lastUser.id
+  );
+});
 const toggleHistory = () => {
   if (props.isHistoryOpen) emit('closeHistory');
   else emit('openHistory');
@@ -358,7 +365,11 @@ watch(
         />
         <div v-else />
       </div>
-      <CopilotInput :on-send="sendMessage" />
+      <CopilotInput
+        :on-send="sendMessage"
+        :is-working="isTyping"
+        :on-stop="onStop"
+      />
     </div>
   </div>
 </template>

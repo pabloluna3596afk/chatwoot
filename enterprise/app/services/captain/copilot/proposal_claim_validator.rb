@@ -40,7 +40,7 @@ class Captain::Copilot::ProposalClaimValidator
   def corrected_result
     content_key = @result.key?('content') ? 'content' : :content
     @result[content_key] = CORRECTED_CONTENT
-    @thread.copilot_messages.assistant.order(id: :desc).first&.update!(message: @result)
+    @thread.copilot_messages.assistant.order(id: :desc).first&.update!(message: @result) unless @result.key?('run_id')
     @result
   end
 end

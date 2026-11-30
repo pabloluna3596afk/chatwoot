@@ -59,6 +59,25 @@ RSpec.describe Captain::Copilot::ReplySuggestionService do
     allow(assistant).to receive(:trusted_citation_urls).with(run_result).and_return(1 => 'https://example.com/mascot')
   end
 
+  it 'discards a suggestion stopped during generation and releases its receipt without publishing' do
+    request = create(:captain_copilot_message, copilot_thread: copilot_thread,
+                                               message: { content: 'Suggest a reply', request_type: 'reply_suggestion' })
+    allow(runner).to receive(:generate_response) do
+      copilot_thread.stop
+      next_message = create(:captain_copilot_message, copilot_thread: copilot_thread, message: { content: 'A new question' })
+      CopilotRun::Turn.create!(account: account, user: user, copilot_thread: copilot_thread, copilot_message: next_message)
+      response
+    end
+
+    result = service.generate_response
+
+    expect(result).to include('stopped' => true, 'discarded' => true)
+    expect(request.reload.message['status']).to eq('stopped')
+    expect(copilot_thread.copilot_messages.assistant).to be_empty
+    expect(account.current_usage_period.copilot_responses_consumed).to eq(0)
+    expect(AiUsageReservation.where(released_at: nil)).to be_empty
+  end
+
   it 'generates the suggestion with the Assistant Agent Runner in reply suggestion mode' do
     service.generate_response
 

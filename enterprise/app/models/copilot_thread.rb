@@ -26,6 +26,24 @@ class CopilotThread < ApplicationRecord
 
   validates :title, presence: true
 
+  def working?
+    last_message = copilot_messages.order(:id).last
+    CopilotRun::Turn.unfinished.exists?(copilot_thread: self) ||
+      (last_message&.user? && last_message.message['request_type'] == 'reply_suggestion' && last_message.message['status'] != 'stopped')
+  end
+
+  # Entry points serialize on the thread, then turn, then account. Tool execution
+  # uses that same order because legacy proposal creation also locks the thread.
+  def stop
+    with_lock do
+      CopilotRun::Turn.unfinished.where(copilot_thread: self).order(:id).each(&:stop)
+      request = copilot_messages.user.order(:id).last
+      if request && !request.copilot_run && copilot_messages.order(:id).last == request
+        request.update!(message: request.message.merge('status' => 'stopped'))
+      end
+    end
+  end
+
   def saved_set(id, types: [CopilotRun::Collection, CopilotRun::Review])
     copilot_runs.where(account: account, user: user, type: types.map(&:sti_name)).find(id)
   end

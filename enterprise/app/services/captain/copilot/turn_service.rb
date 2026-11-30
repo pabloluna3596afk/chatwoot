@@ -1,0 +1,197 @@
+# Answers an agent's Copilot message with the workflow tools. Each step is saved on the turn's run, so a retried or resumed
+# turn continues where it stopped.
+class Captain::Copilot::TurnService < Llm::BaseAiService
+  include Captain::ChatHelper
+  include Captain::Copilot::ConversationAccess
+  include Captain::Copilot::Tracing
+  include Captain::Copilot::NumberChecking
+  include Captain::Copilot::TurnPrompt
+
+  MAX_MODEL_CALLS = 20
+  # Documentation search translates queries using a separate knowledge reservation.
+  # Until it shares the turn receipt, keep only tools compatible with one-unit billing.
+  TOOLS = (Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES - [Captain::Tools::Copilot::GetDataService,
+                                                                  Captain::Tools::SearchDocumentationService]).freeze
+
+  def initialize(run, token)
+    super(feature: 'copilot_workflows', account: run.account)
+    @run = run
+    @token = token
+    @account = run.account
+    @assistant = run.copilot_thread.assistant
+    @user = @account.users.find_by(id: run.user_id)
+    raise ArgumentError, 'The user is no longer a member of this account' unless @user
+
+    @conversation = accessible_conversation(account: @account, user: @user, display_id: run.conversation_id) if run.conversation_id.present?
+    @conversation_id = @conversation&.display_id
+    @tools = build_tools
+    @messages = [system_message, account_message, viewed_conversation_message].compact
+  end
+
+  def generate_response
+    Captain::Copilot::RunUsage.new(@run).reserve!(lease_token: @token)
+    llm = build_chat.with_tool_options(calls: :one, concurrency: false)
+    protocol = Captain::ResponsesConfig.options(model: @model, temperature: temperature, feature: @llm_feature)[:protocol]
+    @transcript = Captain::Copilot::TurnTranscript.new(@run, llm, protocol: protocol)
+    @transcript.load
+    @transcript.save(@token)
+    params = instrumentation_params
+    with_copilot_trace(params[:span_name], params, turn: @run, input: @run.copilot_message.message['content']) do |span|
+      save_trace_carrier
+      complete_with_number_check(llm)
+
+      # Langfuse takes a trace's output from its first span. A turn that waited on a background run finishes in a later span.
+      finish(llm).tap { |response| span&.set_attribute(ATTR_LANGFUSE_TRACE_OUTPUT, response.to_json) }
+    end
+  end
+
+  private
+
+  def build_tools
+    @propose_action_tool = Captain::Tools::Copilot::ProposeActionService.new(@assistant, user: @user, copilot_thread: @run.copilot_thread)
+    tools = TOOLS.map { |tool| tool.new(@assistant, user: @user) } + [@propose_action_tool]
+    limiter = Captain::Copilot::ToolCallLimiter.new
+    tools.each { |tool| tool.copilot_tool_call_limiter = limiter }
+    tools.select(&:active?).each { |tool| wrap_tool(tool) }
+  end
+
+  def feature_name
+    'copilot_workflows'
+  end
+
+  def setup_event_handlers(llm)
+    llm.after_message do |message|
+      record_llm_generation(llm, message)
+      record_generation_cost(@run, message)
+      @transcript.save(@token)
+    end
+    llm.before_tool_call { |call| start_tool_call(call) }
+    llm.after_tool_result { |result| finish_tool_call(result) }
+    llm
+  end
+
+  def save_trace_carrier
+    return if !ChatwootApp.otel_enabled? || @run.trace_carrier
+
+    @run.with_lease(@token) { @run.update!(trace_carrier: current_trace_carrier) }
+  end
+
+  # At the limit the model makes one last call without tools, so the agent gets an answer from what the turn gathered
+  # instead of an error. A call past the limit means that answer still asked for a tool.
+  def complete_loop(llm)
+    until llm.complete?
+      @run.renew_lease(@token)
+      raise Captain::Copilot::LimitExceededError, 'The turn reached its model-call limit' if model_calls > MAX_MODEL_CALLS
+
+      llm.with_tool_options(choice: :none) if model_calls == MAX_MODEL_CALLS
+      @run.ensure_can_continue!
+
+      Captain::Copilot::RunUsage.new(@run).with_context { llm.step }
+    end
+    :complete
+  end
+
+  def start_tool_call(call)
+    @step_message = nil
+    @run.with_lease(@token) do
+      @tool_call = @run.tool_calls.find_or_create_by!(call_id: call.id) do |record|
+        record.assign_attributes(name: call.name, arguments: call.arguments)
+      end
+      next if @tool_call.completed?
+
+      @tool_call.update!(status: :running, attempts: @tool_call.attempts + 1)
+      # RubyLLM also calls this for a tool the turn does not have, then answers it with an error.
+      next if @tools.none? { |tool| tool.name == call.name }
+
+      @step_message = persist_message({ content: I18n.t("captain.copilot.steps.#{call.name}"), function_name: call.name }, 'assistant_thinking')
+    end
+  end
+
+  def finish_tool_call(result)
+    @run.with_lease(@token) do
+      failure = tool_error(result)
+      # The result keeps the whole error for the model; the column holds a summary within the string limit.
+      @tool_call.update!(status: failure ? :failed : :completed, result: @chart_data ? result.merge(chart_data: @chart_data) : result,
+                         error: failure.to_s.truncate(ApplicationRecord::MAX_STRING_COLUMN_LENGTH).presence)
+      # The panel marks a step done once anything follows it, so only a failure changes the step. A tool without a step
+      # line gets a line of its own.
+      if @step_message
+        @step_message.update!(message: @step_message.message.merge('status' => failure ? 'failed' : 'completed'))
+      elsif failure
+        persist_message({ content: I18n.t('captain.copilot.step_failed'), function_name: @tool_call.name, status: 'failed' }, 'assistant_thinking')
+      end
+    end
+  end
+
+  # A run summary reports the run's own error, such as a review the flag stopped, so the tool call itself worked.
+  def tool_error(result)
+    return unless result.is_a?(Hash)
+
+    result = result.with_indifferent_access
+    result[:error] unless result.key?(:run_id)
+  end
+
+  def wrap_tool(tool)
+    original = tool.method(:call)
+    execution = self
+    tool.define_singleton_method(:call) do |tool_call: nil, **arguments|
+      execution.perform_tool(self, original, tool_call, arguments)
+    end
+  end
+
+  def finish(llm)
+    @run.with_lease(@token) do
+      response = checked_response(llm.messages.last.content)
+      Captain::Copilot::RunUsage.new(@run).finalize!(lease_token: @token) do
+        persist_message(Captain::Copilot::Chart.attach(response, @run.copilot_thread_id))
+        @run.release!(:completed, error: nil)
+      end
+      response
+    end
+  end
+
+  def checked_response(content)
+    response = parse_json_response(content).slice('content', 'reply_suggestion')
+    # An assistant's own instructions may give links to share.
+    response['content'] = Captain::Copilot::LinkCheck.new(known_texts + @messages.pluck(:content), run_id: @run.id).strip(response['content'].to_s)
+    raise ArgumentError, 'Copilot returned an empty answer' if response['content'].blank?
+
+    Captain::Copilot::ProposalClaimValidator.call(
+      thread: @run.copilot_thread, proposal_tool: @propose_action_tool, result: response.merge('run_id' => @run.id)
+    )
+  end
+
+  def persist_message(message, message_type = 'assistant')
+    @run.copilot_thread.copilot_messages.create!(message: message.merge('run_id' => @run.id), message_type: message_type)
+  end
+
+  # Chart data is for the panel, not the model, so the model sees only the chart marker. finish_tool_call saves the data
+  # on the tool call, where the marker in the answer finds it.
+  def hide_chart_data(result)
+    @chart_data = result.is_a?(Hash) ? result.with_indifferent_access[:chart_data] : nil
+    @chart_data ? result.with_indifferent_access.except(:chart_data) : result
+  end
+
+  public
+
+  def perform_tool(tool, original, tool_call, arguments)
+    # A failed call keeps no chart, so the data from an earlier call is cleared first.
+    @chart_data = nil
+    return hide_chart_data(@tool_call.result) if @tool_call.completed?
+
+    tool.tool_call = @tool_call if tool.respond_to?(:tool_call=)
+    # Traced here because each tool defines its own execute, which shadows the Instrumentation BaseTool prepends.
+    @run.copilot_thread.with_lock do
+      @run.with_lease(@token) do
+        hide_chart_data(instrument_tool_call(@tool_call.name, arguments) { original.call(tool_call: tool_call, **arguments) })
+      end
+    end
+  rescue Captain::Copilot::LeaseLostError
+    raise
+  rescue ArgumentError, ActiveRecord::RecordNotFound => e
+    { error: e.message }
+  rescue StandardError => e
+    ChatwootExceptionTracker.new(e, account: @account).capture_exception
+    { error: "Tool failed (#{e.class.name})" }
+  end
+end

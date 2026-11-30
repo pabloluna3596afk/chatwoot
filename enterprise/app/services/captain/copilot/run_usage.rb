@@ -76,6 +76,19 @@ class Captain::Copilot::RunUsage
     close!(lease_token: lease_token, release: true)
   end
 
+  # Recovery and stop also settle terminal turns after the worker lost its lease.
+  # No new provider call or publication is allowed once the turn is terminal.
+  def reconcile!
+    @turn.with_lock do
+      next false unless @turn.finished? && @turn.context['usage_state'] == 'reserved'
+
+      release = !@turn.completed? && @turn.context['mutation_applied'] != true
+      close_receipt!(release) if @turn.context.fetch('usage_metered')
+      @turn.update!(context: @turn.context.merge('usage_state' => release ? 'released' : 'finalized'))
+      true
+    end
+  end
+
   private
 
   def ensure_enabled!
