@@ -45,7 +45,11 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') closeDropdowns();
+  if (event.key !== 'Escape') return;
+
+  const menu = event.target.closest('details[data-dropdown][open]');
+  closeDropdowns();
+  if (menu) menu.querySelector('summary').focus();
 });
 
 const initializeAccountSuspensionForm = () => {
