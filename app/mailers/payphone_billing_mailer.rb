@@ -1,4 +1,6 @@
 class PayphoneBillingMailer < ApplicationMailer
+  rescue_from(*ExceptionList::SMTP_EXCEPTIONS) { |error| raise error }
+
   def notice
     @payment = params[:payment]
     @account = @payment.account

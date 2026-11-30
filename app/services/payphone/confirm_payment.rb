@@ -10,8 +10,7 @@ class Payphone::ConfirmPayment
     return @payment if @payment.approved?
     raise Payphone::ConfirmationError unless @payment.pending? && @payment.client_transaction_id == @client_transaction_id
     raise Payphone::ConfirmationError if @payment.created_at <= 15.minutes.ago
-    return reject_disallowed_account unless Payphone::AccountAccess.allowed?(@payment.account)
-    return reject_disallowed_account unless Payphone::ProviderEligibility.allowed?(@payment.account.reload)
+    return reject_disallowed_account unless account_eligible?
 
     response = @client.confirm(transaction_id: @transaction_id, client_transaction_id: @client_transaction_id)
     begin
@@ -26,21 +25,28 @@ class Payphone::ConfirmPayment
   private
 
   def complete_payment(response)
-    newly_approved = false
     @payment.with_lock do
       return @payment if @payment.approved?
       raise Payphone::ConfirmationError unless @payment.pending?
-      return reject_disallowed_account unless Payphone::AccountAccess.allowed?(@payment.account)
 
       @payment.account.with_lock do
-        return reject_disallowed_account unless Payphone::ProviderEligibility.allowed?(@payment.account)
+        return reject_disallowed_account unless account_eligible?
 
         @payment.transition_to!(payment_status(response), attributes: payment_attributes(response))
-        newly_approved = @payment.approved?
+        record_receipt_intent if @payment.approved?
       end
     end
-    send_receipt if newly_approved
+    send_receipt if @payment.approved?
     @payment
+  end
+
+  def account_eligible?
+    Payphone::AccountAccess.allowed?(@payment.account) && Payphone::ProviderEligibility.allowed?(@payment.account.reload)
+  end
+
+  def record_receipt_intent
+    @payment.status_history += [{ 'event' => 'receipt_requested', 'at' => Time.current.iso8601, 'delivery_pending' => true }]
+    @payment.save!
   end
 
   def reject_disallowed_account
@@ -68,7 +74,7 @@ class Payphone::ConfirmPayment
   end
 
   def send_receipt
-    PayphoneReceiptMailer.with(account: @payment.account, payment: @payment).receipt.deliver_later
+    Payphone::DeliverNotificationsJob.perform_later(@payment)
   end
 
   def safe_response(response)

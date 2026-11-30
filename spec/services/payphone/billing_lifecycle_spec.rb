@@ -16,8 +16,12 @@ RSpec.describe Payphone::BillingLifecycle do
                             })
     end
   end
-  let(:delivery) { instance_double(ActionMailer::MessageDelivery, deliver_later: true) }
+  let(:delivery) { instance_double(ActionMailer::MessageDelivery, deliver_now: true) }
   let(:mailer) { instance_double(PayphoneBillingMailer, notice: delivery) }
+
+  around do |example|
+    perform_enqueued_jobs(only: Payphone::DeliverNotificationsJob) { example.run }
+  end
 
   before do
     free_plan
@@ -57,7 +61,7 @@ RSpec.describe Payphone::BillingLifecycle do
       expect(account.reload.plan_id).to eq(free_plan.id)
       expect(account.current_usage_period.plan_id).to eq(free_plan.id)
       expect(payment.reload.status_history.map { |entry| entry['event'] }).to include('downgraded_to_free')
-      expect(PayphoneBillingMailer).to have_received(:with).with(payment: payment, event: 'downgraded_to_free').once
+      expect(PayphoneBillingMailer).to have_received(:with).with(account: account, payment: payment, event: 'downgraded_to_free').once
     end
   end
 
@@ -143,5 +147,20 @@ RSpec.describe Payphone::BillingLifecycle do
     travel_to(period_end) { described_class.call }
 
     expect(account.reload.plan_id).to eq(free_plan.id)
+  end
+
+  it 'recovers a committed billing notice when enqueueing fails' do
+    allow(Payphone::DeliverNotificationsJob).to receive(:perform_later).and_raise(Redis::CannotConnectError)
+
+    travel_to(period_end) do
+      expect { described_class.call }.to raise_error(Redis::CannotConnectError)
+      expect(payment.reload.status_history.last).to include('event' => 'grace_started', 'delivery_pending' => true)
+
+      allow(Payphone::DeliverNotificationsJob).to receive(:perform_later).and_call_original
+      Payphone::RetryNotificationsJob.perform_now
+    end
+
+    expect(payment.reload.status_history.last['delivered_at']).to be_present
+    expect(PayphoneBillingMailer).to have_received(:with).once
   end
 end

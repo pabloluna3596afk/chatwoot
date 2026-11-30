@@ -16,14 +16,13 @@ class Payphone::BillingLifecycle
         process_payment(payment)
       end
     end
+    Payphone::RetryNotificationsJob.perform_now
   end
 
   private
 
   def process_payment(payment)
     payment.with_lock do
-      return unless payment.approved? && payment.period_end.present?
-
       payment.account.with_lock do
         return unless Payphone::BillingCycle.current_for(payment.account)&.id == payment.id
 
@@ -40,9 +39,8 @@ class Payphone::BillingLifecycle
   def record_event(payment, event)
     return if payment.status_history.any? { |entry| entry['event'] == event }
 
-    payment.status_history = payment.status_history + [{ 'event' => event, 'at' => @now.iso8601 }]
+    payment.status_history = payment.status_history + [{ 'event' => event, 'at' => @now.iso8601, 'delivery_pending' => true }]
     payment.save!
-    deliver_notice(payment, event)
   end
 
   def downgrade_account(payment)
@@ -60,11 +58,5 @@ class Payphone::BillingLifecycle
 
   def local_today
     @now.in_time_zone(ZONE).to_date
-  end
-
-  def deliver_notice(payment, event)
-    return if payment.account.administrators.none?
-
-    PayphoneBillingMailer.with(payment: payment, event: event).notice.deliver_later
   end
 end
