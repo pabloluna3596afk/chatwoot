@@ -367,10 +367,15 @@ onMounted(loadKit);
       />
     </template>
     <Spinner v-if="loading" />
-    <div v-else-if="error" role="alert" class="text-body-main text-n-ruby-11">
+    <div
+      v-else-if="error"
+      role="alert"
+      class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
+    >
       {{ $t('CALENDAR_TEMPLATES.LOAD_ERROR') }}
       <Button
-        intent="secondary"
+        intent="link"
+        size="sm"
         :label="$t('CALENDAR_ACTIVATION_KIT.RELOAD')"
         @click="load"
       />

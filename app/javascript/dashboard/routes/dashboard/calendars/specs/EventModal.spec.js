@@ -61,7 +61,7 @@ const mountModal = (props = {}) =>
   });
 
 const followupOptions = wrapper =>
-  wrapper.findAll('input[type="radio"]').map(input => input.element.value);
+  wrapper.findAll('button[data-followup]').map(input => input.element.value);
 
 const openWithConversation = async wrapper => {
   await wrapper.vm.open({
@@ -75,7 +75,9 @@ describe('EventModal customer notification', () => {
     const wrapper = mountModal();
     await openWithConversation(wrapper);
     expect(followupOptions(wrapper)).toEqual(['none', 'notice_only']);
-    expect(wrapper.find('input[value="none"]').element.checked).toBe(true);
+    expect(
+      wrapper.find('button[value="none"]').attributes('aria-pressed')
+    ).toBe('true');
     wrapper.unmount();
   });
 
@@ -90,9 +92,9 @@ describe('EventModal customer notification', () => {
       },
     });
     await flushPromises();
-    expect(wrapper.find('input[value="notice_only"]').element.checked).toBe(
-      true
-    );
+    expect(
+      wrapper.find('button[value="notice_only"]').attributes('aria-pressed')
+    ).toBe('true');
   });
 
   it('does not apply the notice default to an existing appointment', async () => {
@@ -110,7 +112,9 @@ describe('EventModal customer notification', () => {
       defaults: { sendToContact: true },
     });
     await flushPromises();
-    expect(wrapper.find('input[value="none"]').element.checked).toBe(true);
+    expect(
+      wrapper.find('button[value="none"]').attributes('aria-pressed')
+    ).toBe('true');
   });
 
   it('ignores the retired follow-up policy of an existing appointment', async () => {
@@ -131,7 +135,9 @@ describe('EventModal customer notification', () => {
     await flushPromises();
 
     expect(followupOptions(wrapper)).toEqual(['none', 'notice_only']);
-    expect(wrapper.find('input[value="none"]').element.checked).toBe(true);
+    expect(
+      wrapper.find('button[value="none"]').attributes('aria-pressed')
+    ).toBe('true');
   });
 
   it('explains every option and that Captain handles its own appointments', async () => {
@@ -144,6 +150,7 @@ describe('EventModal customer notification', () => {
     expect(wrapper.text()).toContain(
       'SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NONE_HELP'
     );
+    await wrapper.find('button[value="notice_only"]').trigger('click');
     expect(wrapper.text()).toContain(
       'SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NOTICE_HELP'
     );

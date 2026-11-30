@@ -993,36 +993,37 @@ defineExpose({ open, close });
           <p class="m-0 text-xs text-n-slate-11">
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_CAPTAIN_NOTE') }}
           </p>
-          <label class="flex items-start gap-2 text-sm text-n-slate-12">
-            <input
-              v-model="botFollowupMode"
-              type="radio"
-              value="none"
-              class="mt-1 accent-n-brand"
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="mode in ['none', 'notice_only']"
+              :key="mode"
+              type="button"
+              :value="mode"
+              :data-followup="mode"
+              :aria-pressed="botFollowupMode === mode"
               :disabled="readOnly"
-            />
-            <span class="flex flex-col">
-              {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NONE') }}
-              <span class="text-xs text-n-slate-11">
-                {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NONE_HELP') }}
-              </span>
-            </span>
-          </label>
-          <label class="flex items-start gap-2 text-sm text-n-slate-12">
-            <input
-              v-model="botFollowupMode"
-              type="radio"
-              value="notice_only"
-              class="mt-1 accent-n-brand"
-              :disabled="readOnly"
-            />
-            <span class="flex flex-col">
-              {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NOTICE') }}
-              <span class="text-xs text-n-slate-11">
-                {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NOTICE_HELP') }}
-              </span>
-            </span>
-          </label>
+              class="min-h-11 rounded-md px-3 py-2 text-sm ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-50"
+              :class="
+                botFollowupMode === mode
+                  ? 'bg-n-alpha-2 ring-n-brand text-n-slate-12'
+                  : 'ring-n-weak text-n-slate-11'
+              "
+              @click="botFollowupMode = mode"
+            >
+              {{
+                $t(
+                  `SIDEBAR.CALENDAR_PAGE.MODAL.${mode === 'none' ? 'FOLLOWUP_NONE' : 'FOLLOWUP_NOTICE'}`
+                )
+              }}
+            </button>
+          </div>
+          <p class="m-0 text-xs text-n-slate-11">
+            {{
+              $t(
+                `SIDEBAR.CALENDAR_PAGE.MODAL.${botFollowupMode === 'none' ? 'FOLLOWUP_NONE_HELP' : 'FOLLOWUP_NOTICE_HELP'}`
+              )
+            }}
+          </p>
         </fieldset>
       </template>
       <div v-else class="min-h-64 pt-1">
@@ -1128,25 +1129,22 @@ defineExpose({ open, close });
     <template v-else-if="!isCreate && !readOnly && showEventTab" #footer>
       <div class="flex items-center justify-between w-full gap-3">
         <Button
-          faded
-          ruby
-          class="w-full"
+          intent="link"
+          color="ruby"
+          class="me-auto"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE')"
           :is-loading="deleting"
           type="button"
           @click="remove"
         />
         <Button
-          faded
-          slate
-          class="w-full"
-          :label="$t('DIALOG.BUTTONS.CANCEL')"
+          intent="secondary"
+          :label="$t('CITAS_SCREEN.CLOSE')"
           type="button"
           @click="close"
         />
         <Button
-          blue
-          class="w-full"
+          intent="primary"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.SAVE')"
           :is-loading="saving"
           :disabled="confirmDisabled"

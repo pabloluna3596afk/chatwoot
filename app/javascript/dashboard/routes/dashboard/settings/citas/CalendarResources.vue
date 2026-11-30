@@ -39,17 +39,21 @@ const assistantRoute = assistant =>
       )"
       :key="connection.id"
       :role="calendarErrors[connection.id] ? 'alert' : 'status'"
-      class="py-2 text-body-main text-n-ruby-11"
+      class="flex flex-wrap items-center gap-2 py-2 text-body-main text-n-ruby-11"
     >
-      <h3>{{ connectionDisplayName(connection, t) }}</h3>
-      <p>{{ $t('CITAS_SCREEN.STEP_CALENDAR') }}</p>
+      <span
+        class="i-lucide-triangle-alert size-4 shrink-0"
+        aria-hidden="true"
+      />
+      <span>{{ connectionDisplayName(connection, t) }}</span>
       <Spinner v-if="calendarLoading[connection.id]" />
       <p v-if="calendarErrors[connection.id]">
         {{ $t('CITAS_PANEL.SECTION_ERROR') }}
       </p>
       <Button
         v-if="calendarErrors[connection.id]"
-        intent="secondary"
+        intent="link"
+        size="sm"
         :label="$t('CITAS_PANEL.RETRY')"
         :is-loading="calendarLoading[connection.id]"
         @click="emit('retryCalendar', connection)"
@@ -58,12 +62,17 @@ const assistantRoute = assistant =>
     <div
       v-if="assistantsFailed"
       role="alert"
-      class="text-body-main text-n-ruby-11"
+      class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
     >
-      <h3>{{ $t('CITAS_PANEL.ASSISTANTS') }}</h3>
+      <span
+        class="i-lucide-triangle-alert size-4 shrink-0"
+        aria-hidden="true"
+      />
+      <span>{{ $t('CITAS_PANEL.ASSISTANTS') }}</span>
       <p>{{ $t('CITAS_PANEL.SECTION_ERROR') }}</p>
       <Button
-        intent="secondary"
+        intent="link"
+        size="sm"
         :label="$t('CITAS_PANEL.RETRY')"
         @click="emit('retryAssistants')"
       />

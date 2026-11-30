@@ -72,11 +72,12 @@ const value = computed(() => {
     <p
       v-else-if="errors.connections"
       role="alert"
-      class="text-body-main text-n-ruby-11"
+      class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
     >
       {{ $t('INTEGRATION_SETTINGS.CALENDARS.LOAD_ERROR') }}
       <Button
-        intent="secondary"
+        intent="link"
+        size="sm"
         :label="$t('CALENDAR_ACTIVATION_KIT.RELOAD')"
         @click="emit('retryConnections')"
       />
