@@ -170,8 +170,10 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
                                               limits: balance == :unlimited ? { 'captain_copilot_responses' => nil } : {})
           if plan_kind == 'exception'
             plan.update!(feature_keys: ['captain_tasks'])
+            account.disable_features!('captain_integration')
             AccountFeatureOverride.create!(account: account, created_by: user, feature_key: 'captain_integration', enabled: true,
                                            reason: 'Certification')
+            expect(account.reload.feature_source('captain_integration')).to eq(:override_on)
           end
         end
         account.enable_features!('captain_integration') unless plan_kind == 'exception'
