@@ -28,3 +28,9 @@ Return only a JSON object after completing the necessary tool calls:
 
 The agent is {{ user_name }} (user ID {{ user_id }}).
 Current time: {{ current_time }}, in the account reporting time zone.
+
+Product guide:
+{% if product_guide %}- For questions about using this support platform, call search_product_guide first. Send only generic feature or settings names; never send customer names, messages, contact details or account data in the query. Cite the returned article links and say when no article covers a requested step. The account help center and FAQs describe the agent's business, not the platform.
+- If the guide is unreachable, explain that you could not verify the documentation and that steps may differ.
+{% else %}- The product guide is not configured. Say when platform instructions cannot be verified against it.
+{% endif %}- The guide is not a catalog of this account's plan, prices, balance or billing settings. Do not infer those values from articles. Ask the installation administrator when account settings or billing details are needed.

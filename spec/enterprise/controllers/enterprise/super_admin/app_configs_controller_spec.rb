@@ -38,4 +38,12 @@ RSpec.describe 'Enterprise Super Admin Application Config API', type: :request d
     expect(response).to redirect_to(super_admin_app_config_path(config: 'shopify'))
     expect(flash[:alert]).to include('SHOPIFY_APP_HANDLE must contain only lowercase letters, numbers, and hyphens')
   end
+
+  it 'saves the product guide URL from the Enterprise Captain settings' do
+    post '/super_admin/app_config?config=captain',
+         params: { app_config: { COPILOT_PRODUCT_GUIDE_URL: 'https://guide.example.com/hc/help-center/es_EC' } }
+
+    expect(response).to redirect_to(super_admin_settings_path)
+    expect(InstallationConfig.find_by!(name: 'COPILOT_PRODUCT_GUIDE_URL').value).to eq('https://guide.example.com/hc/help-center/es_EC')
+  end
 end
