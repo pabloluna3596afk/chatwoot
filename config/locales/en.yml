@@ -1829,6 +1829,7 @@ payphone:
     test_account_not_allowed: 'Payphone in test mode is enabled only for authorized accounts.'
     plan_unavailable: 'This plan cannot be purchased right now.'
     stripe_active: 'Cancel or wait for your active Stripe subscription before using Payphone.'
+    provider_conflict: 'Your account is billed through another provider. Manage payments with that provider.'
     paid_plan_active: 'Your paid plan is active. You can change plans when it expires.'
     pending_order_active: 'Finish or wait for your current payment attempt to expire before choosing another plan.'
     verifying: 'We are verifying your payment.'

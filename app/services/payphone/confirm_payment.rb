@@ -11,6 +11,7 @@ class Payphone::ConfirmPayment
     raise Payphone::ConfirmationError unless @payment.pending? && @payment.client_transaction_id == @client_transaction_id
     raise Payphone::ConfirmationError if @payment.created_at <= 15.minutes.ago
     return reject_disallowed_account unless Payphone::AccountAccess.allowed?(@payment.account)
+    return reject_disallowed_account unless Payphone::ProviderEligibility.allowed?(@payment.account.reload)
 
     response = @client.confirm(transaction_id: @transaction_id, client_transaction_id: @client_transaction_id)
     begin
@@ -31,8 +32,12 @@ class Payphone::ConfirmPayment
       raise Payphone::ConfirmationError unless @payment.pending?
       return reject_disallowed_account unless Payphone::AccountAccess.allowed?(@payment.account)
 
-      @payment.transition_to!(payment_status(response), attributes: payment_attributes(response))
-      newly_approved = @payment.approved?
+      @payment.account.with_lock do
+        return reject_disallowed_account unless Payphone::ProviderEligibility.allowed?(@payment.account)
+
+        @payment.transition_to!(payment_status(response), attributes: payment_attributes(response))
+        newly_approved = @payment.approved?
+      end
     end
     send_receipt if newly_approved
     @payment

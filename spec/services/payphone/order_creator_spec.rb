@@ -37,8 +37,19 @@ RSpec.describe Payphone::OrderCreator do
     account.update!(custom_attributes: { 'stripe_customer_id' => 'cus_123', 'subscription_status' => 'active' })
 
     expect do
-      described_class.new(account: account, user: user, params: { plan_id: plan.id }).call
+      described_class.new(account: account, user: user, params: { plan_id: plan.id, needs_invoice: false }).call
     end.to raise_error(Payphone::StripeSubscriptionActive)
+  end
+
+  it 'blocks Shopify accounts at the shared order entry point' do
+    account = create(:account, internal_attributes: { 'billing_provider' => 'shopify', 'signup_source' => 'shopify' })
+    allow(InstallationConfig).to receive(:find_by).with(name: 'PAYPHONE_TEST_ACCOUNT_IDS')
+                                                  .and_return(instance_double(InstallationConfig, value: account.id.to_s))
+
+    expect do
+      described_class.new(account: account, user: user, params: { plan_id: plan.id, needs_invoice: false }).call
+    end.to raise_error(Payphone::ProviderConflict)
+    expect(account.payphone_payments).to be_empty
   end
 
   it 'blocks order creation for an account outside the test allowlist and reads changes immediately' do

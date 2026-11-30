@@ -32,6 +32,22 @@ RSpec.describe 'Payphone payments API' do
     expect(response).to have_http_status(:unauthorized)
   end
 
+  it 'rejects direct checkout requests for Shopify accounts' do
+    shopify_account = create(:account, internal_attributes: { 'billing_provider' => 'shopify', 'signup_source' => 'shopify' })
+    shopify_admin = create(:user, account: shopify_account, role: :administrator)
+    plan = Plan.create!(name: 'Payphone Plan', slug: SecureRandom.hex(4), price_monthly: 19, is_active: true, is_public: true)
+    allow(InstallationConfig).to receive(:find_by).and_call_original
+    { 'ENABLE_PAYPHONE' => true, 'PAYPHONE_ENVIRONMENT' => 'production' }.each do |key, value|
+      allow(InstallationConfig).to receive(:find_by).with(name: key).and_return(instance_double(InstallationConfig, value: value))
+    end
+
+    post "/api/v1/accounts/#{shopify_account.id}/payphone_payments", params: { plan_id: plan.id, needs_invoice: false },
+                                                                     headers: shopify_admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:conflict)
+    expect(shopify_account.payphone_payments).to be_empty
+  end
+
   it 'reports Payphone disabled for a non-allowlisted account in test mode and forbids its orders' do
     plan = Plan.create!(name: 'Payphone Plan', slug: SecureRandom.hex(4), price_monthly: 19,
                         is_active: true, is_public: true)

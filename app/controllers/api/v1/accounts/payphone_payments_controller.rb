@@ -24,11 +24,13 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
   rescue Payphone::UnavailablePlan, ActiveRecord::RecordNotFound
     render json: { error: I18n.t('payphone.errors.plan_unavailable') }, status: :unprocessable_entity
   rescue Payphone::StripeSubscriptionActive
-    render json: { error: I18n.t('payphone.errors.stripe_active') }, status: :conflict
+    render_payment_conflict('stripe_active')
+  rescue Payphone::ProviderConflict
+    render_payment_conflict('provider_conflict')
   rescue Payphone::PaidPlanActive
-    render json: { error: I18n.t('payphone.errors.paid_plan_active') }, status: :conflict
+    render_payment_conflict('paid_plan_active')
   rescue Payphone::PendingOrderActive
-    render json: { error: I18n.t('payphone.errors.pending_order_active') }, status: :conflict
+    render_payment_conflict('pending_order_active')
   rescue ActiveRecord::RecordInvalid => e
     render json: { error: e.record.errors.full_messages }, status: :unprocessable_entity
   end
@@ -59,6 +61,10 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
   end
 
   private
+
+  def render_payment_conflict(key)
+    render json: { error: I18n.t("payphone.errors.#{key}") }, status: :conflict
+  end
 
   def check_admin_authorization?
     return if Current.account_user&.administrator?
