@@ -1,9 +1,11 @@
 class Conversations::MessageWindowService
   MESSAGING_WINDOW_24_HOURS = 24.hours
   MESSAGING_WINDOW_7_DAYS = 7.days
+  UNLOADED = Object.new.freeze
 
-  def initialize(conversation)
+  def initialize(conversation, last_incoming_message: UNLOADED)
     @conversation = conversation
+    @last_incoming_message = last_incoming_message
   end
 
   def can_reply?
@@ -65,6 +67,8 @@ class Conversations::MessageWindowService
   end
 
   def last_incoming_message
-    @last_incoming_message ||= @conversation.messages.where(account_id: @conversation.account_id).incoming&.last
+    return @last_incoming_message unless @last_incoming_message.equal?(UNLOADED)
+
+    @last_incoming_message = @conversation.messages.where(account_id: @conversation.account_id).incoming&.last
   end
 end
