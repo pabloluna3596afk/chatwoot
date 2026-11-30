@@ -1212,6 +1212,26 @@ en:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    dashboard:
+      description: 'Accounts, users and conversation volume across this installation.'
+      new_user: 'New user'
+      new_account: 'New account'
+      installation: 'Installation'
+      version: 'Version'
+      plan: 'Plan'
+      shortcuts: 'Shortcuts'
+      metrics:
+        accounts: 'Accounts'
+        users: 'Users'
+        inboxes: 'Inboxes'
+        conversations: 'Conversations'
+        total: 'Total'
+        daily_average: 'Daily average'
+        busiest_day: 'Busiest day'
+        chart_caption: 'Created per day over the last 30 days'
+        chart_aria_label: 'Conversations created by day'
+        load_error: 'Could not load the dashboard stats. Reload the page to try again.'
+        unavailable: 'N/A'
     settings:
       pages:
         general: 'General'
