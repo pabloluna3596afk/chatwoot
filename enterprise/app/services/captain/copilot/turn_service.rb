@@ -8,10 +8,9 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
   include Captain::Copilot::TurnPrompt
 
   MAX_MODEL_CALLS = 20
-  # Documentation search translates queries using a separate knowledge reservation.
-  # Until it shares the turn receipt, keep only tools compatible with one-unit billing.
-  TOOLS = (Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES - [Captain::Tools::Copilot::GetDataService,
-                                                                  Captain::Tools::SearchDocumentationService]).freeze
+  # Documentation search still uses a separate knowledge reservation; saved queries make no provider calls.
+  TOOLS = (Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES - [Captain::Tools::SearchDocumentationService]).freeze
+  WORKFLOW_TOOLS = [Captain::Tools::Copilot::GetDataService, Captain::Tools::Copilot::DisplayService].freeze
 
   def initialize(run, token)
     super(feature: 'copilot_workflows', account: run.account)
@@ -50,6 +49,9 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
   def build_tools
     @propose_action_tool = Captain::Tools::Copilot::ProposeActionService.new(@assistant, user: @user, copilot_thread: @run.copilot_thread)
     tools = TOOLS.map { |tool| tool.new(@assistant, user: @user) } + [@propose_action_tool]
+    tools += WORKFLOW_TOOLS.map do |tool|
+      tool.new(@assistant, user: @user, run: @run, lease_token: @token)
+    end
     limiter = Captain::Copilot::ToolCallLimiter.new
     tools.each { |tool| tool.copilot_tool_call_limiter = limiter }
     tools.select(&:active?).each { |tool| wrap_tool(tool) }

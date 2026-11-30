@@ -24,6 +24,19 @@ class Captain::Tools::BaseTool < RubyLLM::Tool
     true
   end
 
+  # Tools with **options must validate their declared schema before RubyLLM drops unknown arguments.
+  def call(tool_call: nil, **arguments)
+    signature = method(:execute)
+    signature = signature.super_method while signature.owner == Captain::Tools::Instrumentation
+    return super unless signature.parameters.any? { |kind, _| kind == :keyrest }
+
+    errors = Captain::Copilot::SchemaErrors.messages(parameters_schema.to_h, arguments)
+    return super if errors.empty?
+
+    allowed = parameters_schema.to_h.stringify_keys.fetch('properties', {}).keys
+    { error: "Invalid tool arguments: #{errors.join('; ')}. Arguments: #{allowed.join(', ')}" }
+  end
+
   private
 
   def user_has_permission(permission)

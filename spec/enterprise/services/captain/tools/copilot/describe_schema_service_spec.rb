@@ -13,12 +13,12 @@ RSpec.describe Captain::Tools::Copilot::DescribeSchemaService do
 
     result = service.execute(resource: 'conversations')
 
-    expect(result[:standard_fields]).to include(hash_including(key: 'status', type: 'list'))
+    expect(result.dig(:filters, 'status')).to be_present
     expect(result[:custom_attributes]).to contain_exactly(
       hash_including(key: definition.attribute_key, name: 'Segment', type: 'list', values: %w[retail wholesale],
-                     filter_operators: %w[eq neq is_null], aggregate_functions: [])
+                     filter_path: 'custom_attributes.segment')
     )
-    expect(result[:group_by]).to include('assignee')
+    expect(result[:aggregate_functions]).to include('median', 'average')
   end
 
   it 'requires the matching CRM permission and scopes definitions to the assistant account' do

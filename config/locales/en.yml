@@ -803,6 +803,8 @@ en:
         list_teams: 'Looking up teams'
         list_custom_attributes: 'Looking up custom attributes'
         describe_schema: 'Looking up available fields'
+        get_data: 'Selecting records'
+        display: 'Reading saved records'
         propose_action: 'Preparing a proposal'
       using_tool: 'Using tool %{function_name}'
       completed_tool_call: 'Completed %{function_name} tool call'

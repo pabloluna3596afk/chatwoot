@@ -6,29 +6,15 @@ class Captain::Tools::Copilot::DescribeSchemaService < Captain::Tools::BaseTool
   description 'Describe fields, custom attribute types and allowed analytical operations for a CRM resource'
   parameter :resource, type: :string, description: 'Resource kind: conversations or contacts', required: true
 
-  STANDARD_FIELDS = {
-    'conversations' => %w[status priority assignee_id inbox_id team_id display_id campaign_id labels created_at last_activity_at],
-    'contacts' => %w[name email phone_number identifier country_code city company_name created_at last_activity_at blocked]
-  }.freeze
-
   def execute(resource:)
     model, permission = resource_access(resource)
     authorize_resource!(permission)
-    resource_class = Captain::Copilot::Resources.build(resource, account: @assistant.account, user: @user).class
+    resource = Captain::Copilot::Resources.build(resource, account: @assistant.account, user: @user)
     definitions = @assistant.account.custom_attribute_definitions.where(attribute_model: model).order(:attribute_display_name).limit(100)
+    definitions = definitions.reject { |definition| Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key) }
 
-    {
-      resource: resource,
-      standard_fields: STANDARD_FIELDS.fetch(resource).map do |key|
-        { key: key, type: standard_type(key), filterable: resource_class.filter_schema['properties'].key?(key) }
-      end,
-      custom_attributes: definitions.map do |definition|
-        attribute_schema(definition)
-      end,
-      group_by: resource_class.group_options,
-      aggregate_functions: %w[count sum avg min max],
-      relative_ranges: %w[this_month last_month last_7_days yesterday_today]
-    }
+    resource.describe.merge(custom_attributes: definitions.map { |definition| attribute_schema(definition) },
+                            aggregate_functions: Captain::Copilot::Aggregation::MEASURES)
   rescue ArgumentError => e
     { error: e.message }
   end
@@ -61,23 +47,8 @@ class Captain::Tools::Copilot::DescribeSchemaService < Captain::Tools::BaseTool
 
   def attribute_schema(definition)
     type = definition.attribute_display_type
-    numeric = %w[number currency percent].include?(type)
-    temporal = %w[date datetime].include?(type)
-    string = %w[text multi_list].include?(type)
-    operators = %w[eq neq is_null]
-    operators = %w[eq neq gt gte lt lte between is_null] if numeric || temporal
-    operators = %w[eq neq contains is_null] if string
     { key: definition.attribute_key, name: definition.attribute_display_name, type: type,
       values: (%w[list multi_list].include?(type) ? definition.attribute_values : nil),
-      filter_operators: operators, aggregate_functions: (numeric ? %w[sum avg min max] : []) }.compact
-  end
-
-  def standard_type(key)
-    return 'datetime' if %w[created_at last_activity_at].include?(key)
-    return 'boolean' if key == 'blocked'
-    return 'integer' if %w[assignee_id inbox_id team_id display_id campaign_id].include?(key)
-    return 'list' if %w[status priority labels].include?(key)
-
-    'text'
+      filter_path: "custom_attributes.#{definition.attribute_key}" }.compact
   end
 end

@@ -79,8 +79,8 @@ RSpec.describe Captain::Copilot::TurnService do
     tools = service.instance_variable_get(:@tools).map(&:name)
     prompt = service.instance_variable_get(:@messages).first.fetch(:content)
 
-    expect(tools).to include('get_conversation', 'propose_action')
-    expect(tools & %w[get_data display review_conversations continue_review act]).to be_empty
+    expect(tools).to include('get_conversation', 'propose_action', 'get_data', 'display')
+    expect(tools & %w[review_conversations continue_review act]).to be_empty
     tools.each { |name| expect(prompt).to include("- #{name}:") }
   end
 
