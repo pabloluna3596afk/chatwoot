@@ -131,6 +131,7 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
     allow(engine).to receive(:on_tool_complete).and_return(engine)
     allow(Agents::Runner).to receive(:with_agents) do |*agents|
       allow(engine).to receive(:run) do |_input, context:, **_options|
+        Llm::UsageContext.record_operation(model: 'gpt-6-luna', provider: 'openai', status: 'ok')
         tools = agents.sole.tools.grep(Captain::Tools::McpTool)
         expect(tools.map(&:name)).to eq([server.tools.find_by!(name: 'lookup').captain_name])
         expect(tools.sole.perform(Struct.new(:state).new(context[:state]))).to eq('Called lookup')
@@ -162,13 +163,13 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
     balances.each do |balance|
       it "certifies #{plan_kind} API admission and both account balances with #{balance} credits" do
         if plan_kind == 'no_plan'
-          account.update!(plan: nil, plan_started_at: nil)
+          account.update_columns(plan_id: nil, plan_started_at: nil) # rubocop:disable Rails/SkipsModelValidations
         else
           plan = put_account_on_plan(account, slug: "#{plan_kind}-#{SecureRandom.hex(4)}", price_monthly: plan_kind == 'paid' ? 20 : 0,
                                               captain_copilot_responses: balance == :unlimited ? 0 : balance,
                                               limits: balance == :unlimited ? { 'captain_copilot_responses' => nil } : {})
           if plan_kind == 'exception'
-            plan.update!(features: { 'captain_tasks' => true })
+            plan.update!(feature_keys: ['captain_tasks'])
             AccountFeatureOverride.create!(account: account, created_by: user, feature_key: 'captain_integration', enabled: true,
                                            reason: 'Certification')
           end

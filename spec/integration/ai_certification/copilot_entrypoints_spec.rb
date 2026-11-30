@@ -290,9 +290,9 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
       expect(prompt).not_to include('Private context')
       expect(history.size <= Captain::Copilot::Limits::HISTORY_MESSAGES &&
              history.sum { |item| item[:content].to_s.length } <= Captain::Copilot::Limits::HISTORY_CHARACTERS).to be(true)
-      expect(other_service.instance_variable_get(:@messages).map do |item|
-        item[:content]
-      end.join).not_to include("Conversation ID: #{other_conversation.display_id}")
+      other_prompt = other_service.instance_variable_get(:@messages).pluck(:content).join
+      expect(other_prompt).not_to include("Conversation ID: #{other_conversation.display_id}")
+    end.join).not_to include("Conversation ID: #{other_conversation.display_id}")
     end
   end
 
