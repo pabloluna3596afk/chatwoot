@@ -12,7 +12,6 @@ class Captain::Copilot::ChatService < Llm::BaseAiService
     Captain::Tools::Copilot::SearchArticlesService,
     Captain::Tools::Copilot::SearchContactsService,
     Captain::Tools::Copilot::SearchLinearIssuesService,
-    Captain::Tools::Copilot::GetDataService,
     Captain::Tools::Copilot::ListLabelsService,
     Captain::Tools::Copilot::ListAgentsService,
     Captain::Tools::Copilot::ListTeamsService,

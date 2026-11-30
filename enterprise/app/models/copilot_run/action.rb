@@ -46,13 +46,161 @@ class CopilotRun::Action < CopilotRun
   validates :target_ids, presence: true
   validate :action_name_present
 
+  def action
+    Captain::Copilot::Actions.build(context.fetch('action'), account: account, user: user, arguments: context.fetch('arguments'),
+                                                             proposal_values: context.fetch('proposal_values', {}))
+  end
+
   def target_ids
     context.fetch('target_ids', [])
+  end
+
+  def remaining_ids
+    target_ids - action_items.finished.pluck(:record_id)
+  end
+
+  # failure_reasons counts the failed records by error, so the model can tell the agent why, e.g. that reply windows had closed.
+  # Skipped records already had the change. They are named already_applied, so the model does not read them as failures.
+  def summary
+    counts = action_items.group(:status).count
+    super.merge({ action: context['action'], arguments: context['arguments'], targets: target_ids.size, applied: counts['applied'].to_i,
+                  already_applied: counts['skipped'].to_i, failed: counts['failed'].to_i,
+                  failure_reasons: action_items.failed.group(:error).count.presence, not_processed: not_processed(counts),
+                  decision_reason: context['decision_reason'] }.compact)
+  end
+
+  # Approving starts the action. Returns false when the action was already decided, or has expired, which also closes it.
+  def approve
+    decided = decide(:queued, check_expiry: true)
+    Captain::Copilot::ActionJob.perform_later(id) if decided
+    decided
+  end
+
+  def reject(reason)
+    close(:rejected, reason)
+  end
+
+  # A new message replaces the change. The turn that proposed it ends without another answer, so the agent's new message
+  # is answered next and in order. The turn stays incomplete, so later turns read it as an outline.
+  def supersede
+    copilot_thread.with_lock do
+      turn.with_lock do
+        next false unless decide(:rejected, reason: I18n.t('captain.copilot.approval_superseded'))
+
+        copilot_tool_call.update!(status: :completed, result: summary)
+        turn.release!(:incomplete) unless turn.finished?
+        Captain::Copilot::RunUsage.new(turn).reconcile!
+        true
+      end
+    end
+  end
+
+  def expire
+    close(:expired, I18n.t('captain.copilot.approval_expired', minutes: APPROVAL_TTL.in_minutes.to_i))
+  end
+
+  # A change still awaiting approval is rejected, so approving its card later changes nothing.
+  def stop
+    return true if reject(I18n.t('captain.copilot.stopped'))
+
+    turn.with_lock do
+      with_lock do
+        next false if finished?
+
+        release!(:incomplete, context: context.merge('stopped' => true))
+        publish_progress
+        true
+      end
+    end
+  end
+
+  # The approval card's status: awaiting_approval until the agent decides, then approved, rejected or expired.
+  def approval_status
+    awaiting_approval? || rejected? || expired? ? status : 'approved'
+  end
+
+  def approval_expired?
+    created_at <= APPROVAL_TTL.ago
+  end
+
+  def approval_card
+    copilot_thread.copilot_messages.find(context.fetch('approval_message_id'))
+  end
+
+  # Records the agent can no longer open are left out of the links.
+  def target_links(ids)
+    resource = Captain::Copilot::Resources.build(Captain::Copilot::Actions.find(context.fetch('action'))::RESOURCE,
+                                                 account: account, user: user)
+    return [] unless resource.readable?
+
+    resource.rows(ids.first(PREVIEW_TARGETS)).map { |row| row.slice(:label, :url) }
+  end
+
+  def publish_progress
+    progress = card_progress.as_json
+    card = approval_card
+    return if card.message.dig('approval', 'progress') == progress
+
+    card.update!(message: card.message.deep_merge('approval' => { 'progress' => progress }))
   end
 
   private
 
   def action_name_present
     errors.add(:action, :blank) if context['action'].blank?
+  end
+
+  # Records that already had the change count as applied, because they end up as the agent approved. Records a stopped
+  # change never reached count with the failed ones, so the card's numbers add up to what the agent approved.
+  def card_progress
+    progress = summary
+    not_changed = progress[:failed] + progress[:not_processed].to_i
+    { finished: finished?, stopped: context['stopped'].present?, done: progress.values_at(:applied, :already_applied, :failed).sum,
+      total: progress[:targets], applied: progress[:applied] + progress[:already_applied], not_changed: not_changed,
+      not_changed_targets: (not_changed_links if finished? && not_changed.positive?) }.compact
+  end
+
+  def not_changed_links
+    changed = action_items.where(status: %i[applied skipped]).pluck(:record_id)
+    target_links(target_ids - changed)
+  end
+
+  # Targets an approved change never reached, such as when workflows were turned off partway through.
+  def not_processed(counts)
+    return unless completed? || incomplete?
+
+    missing = target_ids.size - counts.values_at(*CopilotActionItem::FINISHED_STATUSES).sum(&:to_i)
+    missing if missing.positive?
+  end
+
+  # Closing hands the decision back to the waiting tool call, so the turn continues without the change.
+  def close(new_status, reason)
+    copilot_thread.with_lock do
+      turn.with_lock do
+        decided = decide(new_status, reason: reason)
+        turn.resume_with(copilot_tool_call, summary) if decided
+        decided
+      end
+    end
+  end
+
+  def decide(new_status, reason: nil, check_expiry: false)
+    copilot_thread.with_lock do
+      turn.with_lock do
+        with_lock do
+          next false unless awaiting_approval?
+          next false if new_status == :queued && turn.finished?
+
+          if check_expiry && approval_expired?
+            close(:expired, I18n.t('captain.copilot.approval_expired', minutes: APPROVAL_TTL.in_minutes.to_i))
+            next false
+          end
+          update!(status: new_status, context: context.merge('decision_reason' => reason).compact)
+          card = approval_card
+          card.update!(message: card.message.deep_merge('approval' => { 'status' => approval_status }))
+          true
+        end
+      end
+    end
   end
 end

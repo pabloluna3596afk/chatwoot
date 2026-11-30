@@ -121,6 +121,10 @@ Rails.application.routes.draw do
               post :stop, on: :member
               resources :copilot_messages, only: [:index, :create]
             end
+            resources :copilot_runs, only: [] do
+              post :approve, on: :member
+              post :reject, on: :member
+            end
             resources :copilot_action_items, only: [:index, :update] do
               post :approve, on: :member
               post :reject, on: :member

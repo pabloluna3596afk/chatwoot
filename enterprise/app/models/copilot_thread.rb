@@ -28,7 +28,9 @@ class CopilotThread < ApplicationRecord
 
   def working?
     last_message = copilot_messages.order(:id).last
-    CopilotRun::Turn.unfinished.exists?(copilot_thread: self) ||
+    turns = CopilotRun::Turn.unfinished.where(copilot_thread: self)
+    awaiting = CopilotRun::Action.awaiting_approval.joins(:copilot_tool_call).select('copilot_tool_calls.copilot_run_id')
+    turns.where.not(id: awaiting).exists? ||
       (last_message&.user? && last_message.message['request_type'] == 'reply_suggestion' && last_message.message['status'] != 'stopped')
   end
 

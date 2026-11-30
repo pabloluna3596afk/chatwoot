@@ -4,7 +4,8 @@ RSpec.describe Captain::Copilot::TurnTranscript do
   let(:thread) { create(:captain_copilot_thread) }
   let(:message) { create(:captain_copilot_message, copilot_thread: thread, message: { content: 'Current question' }) }
   let(:run) { CopilotRun::Turn.create!(account: thread.account, user: thread.user, copilot_thread: thread, copilot_message: message) }
-  let(:chat) { RubyLLM.chat(model: 'gpt-6-luna', protocol: :responses) }
+  let(:context) { RubyLLM.context { |config| config.openai_api_key = 'test-key' } }
+  let(:chat) { RubyLLM.chat(model: 'gpt-6-luna', protocol: :responses, context: context) }
   let(:transcript) { described_class.new(run, chat, protocol: :responses) }
 
   it 'replays historical user and assistant messages without creating runs or rewriting their payloads' do
@@ -22,7 +23,7 @@ RSpec.describe Captain::Copilot::TurnTranscript do
     transcript.load
     chat.add_message(role: :assistant, content: 'Draft')
     transcript.save(run.claim)
-    restarted = RubyLLM.chat(model: 'gpt-6-luna', protocol: :responses)
+    restarted = RubyLLM.chat(model: 'gpt-6-luna', protocol: :responses, context: context)
     described_class.new(run.reload, restarted, protocol: :responses).load
 
     expect(restarted.messages.map(&:content)).to eq(['Current question', 'Draft'])

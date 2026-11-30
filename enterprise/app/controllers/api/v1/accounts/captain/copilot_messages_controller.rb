@@ -17,6 +17,7 @@ class Api::V1::Accounts::Captain::CopilotMessagesController < Api::V1::Accounts:
     @copilot_thread.with_lock do
       return render json: { error: I18n.t('captain.copilot.working') }, status: :unprocessable_entity if @copilot_thread.working?
 
+      CopilotRun::Action.awaiting_approval.where(copilot_thread: @copilot_thread).find_each(&:supersede)
       @copilot_message = @copilot_thread.copilot_messages.create!(message: { content: params[:message] }, message_type: :user)
       @copilot_message.enqueue_turn(params[:conversation_id], Current.user.id)
     end

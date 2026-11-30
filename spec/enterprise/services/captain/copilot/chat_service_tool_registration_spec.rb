@@ -15,7 +15,7 @@ RSpec.describe Captain::Copilot::ChatService do
     tool_names = service.instance_variable_get(:@tools).map(&:name)
 
     expect(tool_names).to include(
-      'get_data', 'summarize_conversation', 'list_labels', 'list_agents', 'list_teams', 'list_custom_attributes',
+      'summarize_conversation', 'list_labels', 'list_agents', 'list_teams', 'list_custom_attributes',
       'describe_schema'
     )
   end

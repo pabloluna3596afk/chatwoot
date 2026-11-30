@@ -40,6 +40,11 @@ describe('CopilotAssistantMessage', () => {
           },
         },
         stubs: {
+          BarChart: {
+            name: 'BarChart',
+            props: { data: Object, height: Number, showValues: Boolean },
+            template: '<div data-chart />',
+          },
           Button: {
             template:
               '<button v-bind="$attrs" @click="$emit(\'click\')">{{ label }}<span :data-icon="icon" /></button>',
@@ -172,10 +177,37 @@ describe('CopilotAssistantMessage', () => {
       message: { content: 'Could not respond', error: true },
     });
 
-    expect(wrapper.vm.messageContent).toBe('Could not respond');
+    expect(wrapper.text()).toContain('Could not respond');
     expect(wrapper.text()).toContain('CAPTAIN.COPILOT.RETRY');
     expect(wrapper.classes()).toContain('text-n-ruby-11');
     await wrapper.findAll('button').at(0).trigger('click');
     expect(wrapper.emitted('retry')).toHaveLength(1);
+  });
+  it('renders persisted chart values between markdown blocks and drops unknown markers', () => {
+    const wrapper = mountAssistant({
+      message: {
+        content: 'Before\n[copilot-chart:42]\nAfter\n[copilot-chart:99]',
+        charts: {
+          42: [
+            {
+              title: '<img src=x onerror=alert(1)>',
+              categories: ['Open'],
+              series: [{ id: 'value', data: [12] }],
+            },
+          ],
+        },
+      },
+    });
+    const chart = wrapper.getComponent({ name: 'BarChart' });
+    expect(chart.props('data')).toEqual({
+      categories: ['Open'],
+      series: [{ id: 'value', data: [12] }],
+    });
+    expect(chart.props('height')).toBe(200);
+    expect(chart.props('showValues')).toBe(true);
+    expect(wrapper.text()).toContain('Before');
+    expect(wrapper.text()).toContain('After');
+    expect(wrapper.text()).not.toContain('copilot-chart');
+    expect(wrapper.find('img').exists()).toBe(false);
   });
 });

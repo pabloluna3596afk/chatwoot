@@ -20,7 +20,7 @@ class CopilotMessage < ApplicationRecord
   belongs_to :account
   has_one :copilot_run, class_name: 'CopilotRun::Turn', dependent: :destroy
 
-  enum :message_type, { user: 0, assistant: 1, assistant_thinking: 2 }
+  enum :message_type, { user: 0, assistant: 1, assistant_thinking: 2, assistant_approval: 3 }
 
   validates :message_type, presence: true
   validates :message, presence: true
@@ -64,7 +64,7 @@ class CopilotMessage < ApplicationRecord
   def validate_message_attributes
     return if message.blank?
 
-    allowed_keys = %w[content reasoning function_name reply_suggestion tool_status error run_id status charts request_type]
+    allowed_keys = %w[content reasoning function_name reply_suggestion tool_status error run_id status charts request_type progress approval]
     invalid_keys = message.keys - allowed_keys
 
     errors.add(:message, "contains invalid attributes: #{invalid_keys.join(', ')}") if invalid_keys.any?

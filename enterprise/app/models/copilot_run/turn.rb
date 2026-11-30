@@ -55,19 +55,47 @@ class CopilotRun::Turn < CopilotRun
     CopilotRun::Turn.unfinished.exists?(copilot_thread_id: copilot_thread_id, copilot_message_id: ...copilot_message_id)
   end
 
+  def resume_with(tool_call, result)
+    resumed = with_lock do
+      next false if finished? || tool_call.reload.completed?
+
+      tool_call.update!(status: :completed, result: result)
+      awaiting_background_run? && update!(status: :queued)
+    end
+    Captain::Copilot::TurnJob.perform_later(id) if resumed
+  end
+
+  # A turn reviews at most CONVERSATIONS_PER_TURN conversations across all its reviews, so a later review in the same turn
+  # gets only what is left. A continued review counts from where this turn took it.
+  def review_budget!
+    reviews = CopilotRun::Review.joins(:copilot_tool_call).where(copilot_tool_calls: { copilot_run_id: id }).to_a
+    left = CONVERSATIONS_PER_TURN - reviews.sum { |review| review.processed_count - review.turn_start }
+    return left if left.positive?
+
+    raise ArgumentError, "This turn already reviewed #{CONVERSATIONS_PER_TURN} conversations. Ask the agent before reviewing more."
+  end
+
   def stop
     with_lock do
       next false if finished?
 
       release!(:incomplete, error: I18n.t('captain.copilot.stopped'))
+      CopilotRun::Review.unfinished.where(copilot_tool_call: tool_calls).find_each(&:stop)
+      CopilotRun::Action.unfinished.where(copilot_tool_call: tool_calls).find_each(&:stop)
       Captain::Copilot::RunUsage.new(self).reconcile!
       copilot_message.update!(message: copilot_message.message.merge('status' => 'stopped'))
-      copilot_thread.copilot_messages.assistant_thinking.where("message ->> 'run_id' = ?", id.to_s).find_each do |step|
-        next if %w[completed failed].include?(step.message['status'])
-
-        step.update!(message: step.message.merge('status' => 'stopped'))
-      end
+      stop_steps
       true
+    end
+  end
+
+  private
+
+  def stop_steps
+    copilot_thread.copilot_messages.assistant_thinking.where("message ->> 'run_id' = ?", id.to_s).find_each do |step|
+      next if %w[completed failed].include?(step.message['status'])
+
+      step.update!(message: step.message.merge('status' => 'stopped'))
     end
   end
 end
