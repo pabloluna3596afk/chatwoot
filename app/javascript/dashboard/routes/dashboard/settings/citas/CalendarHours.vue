@@ -91,26 +91,50 @@ const toggleDay = day => {
         }}</template
       >
     </span>
+    <div class="flex flex-col gap-2">
+      <p class="m-0 text-body-main text-n-slate-11">
+        {{ $t('CITAS_SCREEN.SHARED_HOURS') }}
+      </p>
+      <div class="flex min-w-0 items-center gap-2">
+        <ComboBox
+          trigger-class="!px-1.5 !py-2 text-xs"
+          :model-value="calendar.hour_start ?? 8"
+          :options="hours.filter(hour => hour.value < 23)"
+          :allow-deselect="false"
+          :disabled="saving"
+          :aria-label="$t('CITAS_PANEL.START')"
+          :show-search="false"
+          @update:model-value="updateStart"
+        />
+        <span class="text-n-slate-11" aria-hidden="true">{{
+          $t('CITAS_SCREEN.TIME_TO')
+        }}</span>
+        <ComboBox
+          trigger-class="!px-1.5 !py-2 text-xs"
+          :model-value="calendar.hour_end ?? 20"
+          :options="endHours"
+          :allow-deselect="false"
+          :disabled="saving"
+          :aria-label="$t('CITAS_PANEL.END')"
+          :show-search="false"
+          @update:model-value="hour => save({ hour_end: hour })"
+        />
+      </div>
+    </div>
     <table class="w-full table-fixed text-body-main">
       <thead>
         <tr class="border-b border-n-weak">
           <th
             scope="col"
-            class="w-20 py-2 text-start text-heading-3 text-n-slate-12"
+            class="py-2 text-start text-heading-3 text-n-slate-12"
           >
             {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.DAY') }}
           </th>
           <th
             scope="col"
-            class="w-14 py-2 text-start text-heading-3 text-n-slate-12"
+            class="w-28 py-2 text-start text-heading-3 text-n-slate-12"
           >
             {{ $t('CITAS_SCREEN.AVAILABLE') }}
-          </th>
-          <th
-            scope="col"
-            class="py-2 text-start text-heading-3 text-n-slate-12"
-          >
-            {{ $t('INBOX_MGMT.BUSINESS_HOURS.DAY.HOURS') }}
           </th>
         </tr>
       </thead>
@@ -131,44 +155,8 @@ const toggleDay = day => {
               @update:model-value="toggleDay(day)"
             />
           </td>
-          <td class="py-2">
-            <div
-              v-if="(calendar.working_days ?? ALL_DAYS).includes(day)"
-              class="flex min-w-0 items-center gap-2"
-            >
-              <ComboBox
-                trigger-class="!px-1.5 !py-2 text-xs"
-                :model-value="calendar.hour_start ?? 8"
-                :options="hours.filter(hour => hour.value < 23)"
-                :allow-deselect="false"
-                :disabled="saving"
-                :aria-label="`${weekdayLabel(day)} · ${$t('CITAS_PANEL.START')}`"
-                :show-search="false"
-                @update:model-value="updateStart"
-              />
-              <span class="text-n-slate-11" aria-hidden="true">{{
-                $t('CITAS_SCREEN.TIME_TO')
-              }}</span>
-              <ComboBox
-                trigger-class="!px-1.5 !py-2 text-xs"
-                :model-value="calendar.hour_end ?? 20"
-                :options="endHours"
-                :allow-deselect="false"
-                :disabled="saving"
-                :aria-label="`${weekdayLabel(day)} · ${$t('CITAS_PANEL.END')}`"
-                :show-search="false"
-                @update:model-value="hour => save({ hour_end: hour })"
-              />
-            </div>
-            <span v-else class="text-n-slate-11">{{
-              $t('INBOX_MGMT.BUSINESS_HOURS.DAY.UNAVAILABLE')
-            }}</span>
-          </td>
         </tr>
       </tbody>
     </table>
-    <p class="m-0 text-xs text-n-slate-11">
-      {{ $t('CITAS_SCREEN.SHARED_HOURS') }}
-    </p>
   </div>
 </template>

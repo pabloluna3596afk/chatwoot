@@ -38,9 +38,13 @@ const assistantRoute = assistant =>
       )"
       :key="connection.id"
       :role="calendarErrors[connection.id] ? 'alert' : 'status'"
-      class="flex flex-wrap items-center gap-2 py-2 text-body-main text-n-ruby-11"
+      class="flex flex-wrap items-center gap-2 py-2 text-body-main"
+      :class="
+        calendarErrors[connection.id] ? 'text-n-ruby-11' : 'text-n-slate-11'
+      "
     >
       <span
+        v-if="calendarErrors[connection.id]"
         class="i-lucide-triangle-alert size-4 shrink-0"
         aria-hidden="true"
       />

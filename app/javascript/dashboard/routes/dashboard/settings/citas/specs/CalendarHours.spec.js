@@ -21,13 +21,13 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 describe('Calendar booking hours', () => {
-  it('shows a weekly availability table and labels each time picker by day', () => {
+  it('shows one shared time range before the weekly availability table', () => {
     const wrapper = shallowMount(CalendarHours, {
       props: { calendar },
       global: { mocks: { $t: key => key } },
     });
     expect(wrapper.findAll('tbody tr')).toHaveLength(7);
-    expect(wrapper.findAllComponents(ComboBox)).toHaveLength(10);
+    expect(wrapper.findAllComponents(ComboBox)).toHaveLength(2);
     expect(wrapper.findAllComponents(Checkbox)).toHaveLength(7);
     expect(wrapper.findAllComponents(ComboBox)[0].props('ariaLabel')).toContain(
       'CITAS_PANEL.START'
