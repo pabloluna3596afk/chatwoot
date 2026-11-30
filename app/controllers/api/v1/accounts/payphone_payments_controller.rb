@@ -80,7 +80,7 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
 
   def renewal_state(payment)
     return unless payment
-    return 'expired' if Time.current >= payment.period_end + Payphone::BillingLifecycle::GRACE_DAYS.days
+    return 'expired' if Time.current >= Payphone::BillingPolicy.grace_end(payment)
     return 'grace' if Time.current >= payment.period_end
 
     due_date = payment.period_end.in_time_zone(Payphone::BillingLifecycle::ZONE).to_date
@@ -90,7 +90,7 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
   def grace_end(payment)
     return unless payment
 
-    payment.period_end + Payphone::BillingLifecycle::GRACE_DAYS.days
+    Payphone::BillingPolicy.grace_end(payment)
   end
 
   def payment_params

@@ -94,6 +94,14 @@ RSpec.describe 'Payphone payments API' do
     expect(response.parsed_body['renewal_state']).to eq('grace')
     expect(Time.zone.parse(response.parsed_body['period_end'])).to eq(period_end_json_time)
     expect(Time.zone.parse(response.parsed_body['grace_end'])).to eq(period_end_json_time + 3.days)
+
+    InstallationConfig.create!(name: 'PAYPHONE_GRACE_DAYS', value: 5)
+    travel_to(period_end + 4.days) do
+      get path, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body['renewal_state']).to eq('grace')
+      expect(Time.zone.parse(response.parsed_body['grace_end'])).to eq(period_end_json_time + 5.days)
+    end
   end
 
   it 'does not expose either configured token in the billing JSON or logs' do

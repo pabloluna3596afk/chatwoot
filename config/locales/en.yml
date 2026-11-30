@@ -1852,7 +1852,7 @@ payphone:
       body: 'Your %{plan} plan expires on %{date}, in %{days} day.'
     grace_started:
       subject: '%{plan} payment is due'
-      body: 'Your %{plan} plan period ended on %{date}. Your access remains active during the 3-day grace period.'
+      body_with_deadline: 'Your %{plan} plan period ended on %{date}. Grace access ends on %{grace_end}.'
     downgraded_to_free:
       subject: 'Your account moved to the Free plan'
-      body: 'The grace period for %{plan} ended on %{date}. Your account is now on the Free plan; your data remains available.'
+      body_with_deadline: 'The grace period for %{plan} ended on %{grace_end}. Your account is now on the Free plan; your data remains available.'

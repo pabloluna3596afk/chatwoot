@@ -1,7 +1,6 @@
 class Payphone::BillingLifecycle
   ZONE = 'America/Guayaquil'.freeze
   REMINDER_DAYS = [7, 3, 1].freeze
-  GRACE_DAYS = 3
 
   def self.call(now: Time.current)
     new(now: now).call
@@ -33,7 +32,7 @@ class Payphone::BillingLifecycle
           record_event(payment, "renewal_reminder_#{days}") if local_today == renewal_date
         end
         record_event(payment, 'grace_started') if @now >= payment.period_end
-        downgrade_account(payment) if @now >= payment.period_end + GRACE_DAYS.days
+        downgrade_account(payment) if @now >= Payphone::BillingPolicy.grace_end(payment)
       end
     end
   end

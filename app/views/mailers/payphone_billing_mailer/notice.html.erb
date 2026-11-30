@@ -1,2 +1,6 @@
-<p><%= t("payphone.billing_notice.#{@event}.body", plan: @payment.plan.name, date: l(@payment.period_end.in_time_zone(Payphone::BillingLifecycle::ZONE).to_date), days: @days_remaining) %></p>
+<p>
+  <%= t("payphone.billing_notice.#{@event}.#{@body_key}",
+        plan: @payment.plan.name, date: l(@period_end_date),
+        days: @days_remaining, grace_end: l(@grace_end_date)) %>
+</p>
 <p><%= link_to t('payphone.billing_notice.manage_billing'), @billing_url %></p>

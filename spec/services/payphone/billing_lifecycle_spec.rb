@@ -21,8 +21,8 @@ RSpec.describe Payphone::BillingLifecycle do
 
   before do
     free_plan
-    account.update!(plan: plan, plan_started_at: period_end - 30.days)
-    payment
+    account.update!(plan: plan, plan_started_at: payment.period_start,
+                    internal_attributes: { 'payphone_billing_cycle' => { 'payment_id' => payment.id, 'state' => 'active' } })
     allow(PayphoneBillingMailer).to receive(:with).and_return(mailer)
   end
 
@@ -72,7 +72,10 @@ RSpec.describe Payphone::BillingLifecycle do
       end
     end
 
-    before { account.update!(plan_started_at: renewal.period_start) }
+    before do
+      account.update!(plan_started_at: renewal.period_start,
+                      internal_attributes: { 'payphone_billing_cycle' => { 'payment_id' => renewal.id, 'state' => 'active' } })
+    end
 
     it 'lets only the latest paid period decide notices and grace access' do
       travel_to(renewal.period_end + 1.day) { described_class.call }
@@ -124,4 +127,21 @@ RSpec.describe Payphone::BillingLifecycle do
     expect(payment.reload.status_history.pluck('event')).to include('grace_started')
   end
 
+  it 'honors a configured five-day grace period' do
+    InstallationConfig.create!(name: 'PAYPHONE_GRACE_DAYS', value: 5)
+
+    travel_to(period_end + 4.days) { described_class.call }
+    expect(account.reload.plan_id).to eq(plan.id)
+
+    travel_to(period_end + 5.days) { described_class.call }
+    expect(account.reload.plan_id).to eq(free_plan.id)
+  end
+
+  it 'allows zero grace days' do
+    InstallationConfig.create!(name: 'PAYPHONE_GRACE_DAYS', value: 0)
+
+    travel_to(period_end) { described_class.call }
+
+    expect(account.reload.plan_id).to eq(free_plan.id)
+  end
 end
