@@ -242,6 +242,17 @@ RSpec.describe UserSessionTrackingService do
       expect(session.reload.last_activity_at).to be_within(1.second).of(Time.current)
     end
 
+    it 'refreshes metadata when an active client upgrades from a legacy mobile build' do
+      session = user.user_sessions.create!(client_id: client_id, browser_name: 'Chatwoot Mobile', last_activity_at: 10.minutes.ago)
+      headers.merge!('X-Chatwoot-Client-Name' => 'Chatwoot Mobile', 'X-Chatwoot-Client-Version' => '4.8.5',
+                     'X-Chatwoot-Platform' => 'android', 'X-Chatwoot-Device-Model' => 'Pixel 8')
+
+      service.update_activity!
+
+      expect(session.reload.browser_version).to eq('4.8.5')
+      expect(session.platform_name).to eq('Pixel 8')
+    end
+
     it 'bumps last_activity_at when last_activity_at is nil' do
       session = user.user_sessions.create!(client_id: client_id, last_activity_at: nil)
 

@@ -5,7 +5,7 @@ RSpec.describe 'Super Admin management pages', type: :request do
 
   before { sign_in(super_admin, scope: :super_admin) }
 
-  %w[settings instance_status push_diagnostics extra_packs account_extra_balances account_plan_usages ai_model_prices
+  %w[settings instance_status user_diagnostics extra_packs account_extra_balances account_plan_usages ai_model_prices
      installation_configs platform_apps agent_bots access_tokens ai_usage].each do |page|
     it "renders #{page} within the shared administration shell" do
       get "/super_admin/#{page}"
@@ -29,15 +29,15 @@ RSpec.describe 'Super Admin management pages', type: :request do
     expect(document.at_css('select[name="account_id"] option[selected]')['value']).to eq(account.id.to_s)
   end
 
-  it 'keeps push testing and subscription deletion on the existing diagnostics route' do
+  it 'keeps push testing and subscription deletion on the unified diagnostics route' do
     user = create(:user)
     create(:notification_subscription, user: user)
 
-    get '/super_admin/push_diagnostics', params: { user_query: user.id.to_s }
+    get '/super_admin/user_diagnostics', params: { user_query: user.id.to_s }
 
     expect(response).to have_http_status(:ok), response.body
     expect(response.body).to include('subscription_ids[]', 'Send Test Push to Selected', 'Delete Selected Subscriptions')
-    expect(response.body).to include(destroy_subscriptions_super_admin_push_diagnostics_path, 'data-confirm')
+    expect(response.body).to include(destroy_subscriptions_super_admin_user_diagnostics_path, 'data-confirm')
     expect(response.body).not_to include('translation_missing')
   end
 end
