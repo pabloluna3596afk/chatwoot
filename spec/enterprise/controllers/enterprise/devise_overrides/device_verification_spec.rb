@@ -113,7 +113,8 @@ RSpec.describe 'Device verification on password sign-in', type: :request do
     expect(response).to have_http_status(:success)
     expect(Enterprise::DeviceVerificationMailer).not_to have_received(:verification_code)
 
-    post '/auth/sign_in', params: { email: user.email, sso_auth_token: user.generate_sso_auth_token(impersonation: true) }, as: :json
+    token = user.generate_sso_auth_token(impersonated_by: create(:super_admin))
+    post '/auth/sign_in', params: { email: user.email, sso_auth_token: token }, as: :json
     expect(response).to have_http_status(:success)
     expect(Enterprise::DeviceVerificationMailer).not_to have_received(:verification_code)
   end
