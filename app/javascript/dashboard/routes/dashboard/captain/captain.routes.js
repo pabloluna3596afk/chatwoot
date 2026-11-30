@@ -27,6 +27,7 @@ import DocumentsIndex from './documents/Index.vue';
 import ResponsesIndex from './responses/Index.vue';
 import FaqSuggestionsIndex from './responses/FaqSuggestions.vue';
 import CustomToolsIndex from './tools/Index.vue';
+import McpServersIndex from './tools/McpServers.vue';
 
 const meta = {
   permissions: ['administrator', 'agent'],
@@ -55,6 +56,15 @@ const adminMeta = { ...meta, permissions: ['administrator'] };
 const adminMetaV2 = { ...metaV2, permissions: ['administrator'] };
 
 const assistantRoutes = [
+  {
+    path: frontendURL('accounts/:accountId/captain/:assistantId/tools/mcp'),
+    component: McpServersIndex,
+    name: 'captain_mcp_servers_index',
+    meta: {
+      permissions: ['administrator', 'agent'],
+      installationTypes: meta.installationTypes,
+    },
+  },
   {
     path: frontendURL('accounts/:accountId/captain/:assistantId/overview'),
     component: AssistantOverviewIndex,
