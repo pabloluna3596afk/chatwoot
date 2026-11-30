@@ -2,6 +2,8 @@
 # success or release. Failed receipts remain as per-period idempotency markers;
 # successful receipts are consumed. Provider usage events remain separate: a
 # failed provider call can incur cost while its quota reservation is refunded.
+# Pending receipts survive period closure: a durable Copilot turn can still
+# finish or refund its original funding after a worker restart or renewal.
 class AiUsageReservation < ApplicationRecord
   belongs_to :account_plan_usage
 

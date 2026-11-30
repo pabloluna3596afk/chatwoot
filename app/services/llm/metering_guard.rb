@@ -41,8 +41,8 @@ module Llm::MeteringGuard
 
   def reservation_exists?(context)
     AiUsageReservation.joins(:account_plan_usage).exists?(
-      reservation_id: context[:reservation_id], bucket: context[:bucket],
-      account_plan_usages: { account_id: context[:account_id], closed_at: nil }
+      reservation_id: context[:reservation_id], bucket: context[:bucket], released_at: nil,
+      account_plan_usages: { account_id: context[:account_id] }
     )
   end
 

@@ -38,6 +38,20 @@ RSpec.describe Captain::UsageBreakdownBuilder do
     expect(described_class::FEATURE_GROUPS.keys).to match_array(Llm::UsageFeatureBuckets::FEATURE_BUCKETS.keys)
   end
 
+  it 'counts workflow, review and screening events from the same turn as one Copilot unit' do
+    group_id = SecureRandom.uuid
+    %w[copilot_workflows copilot_review copilot_screening].each do |feature|
+      AiUsageEvent.create!(account: account, bucket: 'copilot', feature: feature,
+                           model: 'm', provider: 'p', usage_group_id: group_id, units: 1, status: 'ok', created_at: Time.current)
+    end
+
+    result = described_class.new(account: account, period: period).build
+
+    expect(result[:buckets]['copilot']).to contain_exactly(
+      include(feature: :copilot, operations: 1, units: 1)
+    )
+  end
+
   it 'has translated names for every group in English and Spanish' do
     feature_groups = described_class::FEATURE_GROUPS.values.uniq
 

@@ -1,4 +1,6 @@
-class CopilotActionItem < ApplicationRecord
+class LegacyCopilotActionItem < ApplicationRecord
+  self.table_name = 'copilot_action_items'
+
   STATUSES = %w[pending approved executed rejected expired failed].freeze
   EVENTS = %w[proposed edited approved rejected expired executed failed].freeze
 

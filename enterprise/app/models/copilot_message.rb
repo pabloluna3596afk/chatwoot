@@ -18,6 +18,7 @@
 class CopilotMessage < ApplicationRecord
   belongs_to :copilot_thread
   belongs_to :account
+  has_one :copilot_run, class_name: 'CopilotRun::Turn', dependent: :destroy
 
   enum :message_type, { user: 0, assistant: 1, assistant_thinking: 2 }
 
