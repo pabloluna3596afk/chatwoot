@@ -40,6 +40,9 @@ RSpec.describe 'Super Admin plans', type: :request do
 
     get '/super_admin/plans'
 
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('New plan', 'Catalog')
+    expect(response.body).to include(super_admin_plan_path(plan), edit_super_admin_plan_path(plan))
     expect(response.body).to include('Copilot, according to plan allowance', 'AI tools for agents')
   end
 
