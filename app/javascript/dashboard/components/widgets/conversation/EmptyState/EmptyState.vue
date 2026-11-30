@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useCopilotAskBar } from 'dashboard/composables/useCopilotAskBar';
-import CopilotAskBar from 'dashboard/components-next/copilot/CopilotAskBar.vue';
+import EmptyStateCopilot from './EmptyStateCopilot.vue';
 import OnboardingView from '../OnboardingView.vue';
 import EmptyStateMessage from './EmptyStateMessage.vue';
 
@@ -59,7 +59,10 @@ const emptyClassName = computed(() =>
       v-else-if="!uiFlags.isFetching && !loadingChatList"
       class="flex w-full flex-col items-center justify-center h-full"
     >
-      <CopilotAskBar v-if="showAskBar && !isOnExpandedLayout" />
+      <EmptyStateCopilot
+        v-if="showAskBar && !isOnExpandedLayout"
+        :message="conversationMissingMessage"
+      />
       <!-- No conversations available -->
       <EmptyStateMessage
         v-if="!showAskBar && !allConversations.length"

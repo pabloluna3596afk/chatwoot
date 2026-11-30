@@ -18,9 +18,8 @@ const emit = defineEmits(['select']);
       v-for="prompt in prompts"
       :key="prompt.key"
       :label="prompt.label"
-      faded
-      slate
-      sm
+      intent="secondary"
+      size="sm"
       class="!rounded-full !h-auto min-h-8 py-1.5 text-start [&>span]:!whitespace-normal [&>span]:!overflow-visible"
       @click="emit('select', prompt.key)"
     />

@@ -29,6 +29,7 @@ import Label from 'dashboard/components-next/label/Label.vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
+  remaining: { type: Number, default: null },
   actionItems: { type: Array, default: () => [] },
   actionLabels: { type: Array, default: () => [] },
   actionAgents: { type: Array, default: () => [] },
@@ -149,12 +150,6 @@ const sendMessage = async message => {
   return isSuccess;
 };
 
-const retryLastUserMessage = () => {
-  const lastUser = props.messages.findLast(
-    item => item.message_type === 'user'
-  );
-  if (lastUser?.message?.content) sendMessage(lastUser.message.content);
-};
 const sendSuggestion = suggestion => {
   focusInput();
   return sendMessage(suggestion);
@@ -199,12 +194,9 @@ const groupedMessages = computed(() => {
   return result;
 });
 
-const isLastMessageFromAssistant = computed(() => {
-  return (
-    groupedMessages.value[groupedMessages.value.length - 1]?.message_type ===
-    'assistant'
-  );
-});
+const isLastMessageFromAssistant = computed(
+  () => props.messages.at(-1)?.message_type === 'assistant'
+);
 
 // Stopping marks the agent's message instead of answering it.
 const isLastRequestStopped = computed(() => {
@@ -281,8 +273,6 @@ const handleSidebarAction = action => {
   if (!showHistory.value) focusInput();
 };
 
-// The backend resolves an internal assistant when none is configured.
-const hasAssistants = computed(() => true);
 const hasMessages = computed(
   () => props.messages.length > 0 || props.actionItems.length > 0
 );
@@ -313,18 +303,11 @@ const turnAvatarState = computed(() => {
 });
 
 const reaction = ref(null);
-const { start: startReaction, stop: stopReaction } = useTimeoutFn(
+const { start: startReaction } = useTimeoutFn(
   () => {
     reaction.value = null;
   },
-  HAPPY_DURATION,
-  { immediate: false }
-);
-const { start: startErrorReaction, stop: stopErrorReaction } = useTimeoutFn(
-  () => {
-    reaction.value = null;
-  },
-  ERROR_DURATION,
+  () => (reaction.value === 'error' ? ERROR_DURATION : HAPPY_DURATION),
   { immediate: false }
 );
 // A turn that ends with a reply shows the happy face for a moment, and one that ends with a failed reply shows the
@@ -338,10 +321,7 @@ watch(
     const lastMessage = props.messages.at(-1).message;
     const hasFailed = lastMessage.status === 'failed';
     reaction.value = hasFailed ? 'error' : 'happy';
-    stopReaction();
-    stopErrorReaction();
-    if (hasFailed) startErrorReaction();
-    else startReaction();
+    startReaction();
     // Only a workflow turn saves its run ID on the answer.
     if (lastMessage.run_id) {
       useTrack(
@@ -464,6 +444,7 @@ watch(
 <template>
   <div class="flex flex-col h-full text-sm leading-6 tracking-tight w-full">
     <SidebarActionsHeader
+      class="!h-12"
       :title="$t('CAPTAIN.COPILOT.TITLE')"
       :buttons="copilotButtons"
       @click="handleSidebarAction"
@@ -536,7 +517,10 @@ watch(
         v-else-if="hasMessages"
         class="space-y-6 flex-1 flex flex-col w-full max-w-3xl mx-auto"
       >
-        <template v-for="(item, index) in groupedMessages" :key="item.id">
+        <template
+          v-for="(item, index) in groupedMessages"
+          :key="`${item.message_type}-${item.id}`"
+        >
           <CopilotAgentMessage
             v-if="item.message_type === 'user'"
             :message="item.message"
@@ -546,7 +530,6 @@ watch(
             :message="item.message"
             :is-last-message="index === groupedMessages.length - 1"
             :can-use-reply="canUseReply"
-            @retry="retryLastUserMessage"
           />
           <CopilotActionCard
             v-else-if="item.message_type === 'action_item'"
@@ -625,7 +608,6 @@ watch(
         <div v-else />
       </div>
       <CopilotInput
-        v-if="hasAssistants"
         v-show="!isLoadingSelectedThread"
         ref="copilotInput"
         v-model="draft"
@@ -637,10 +619,15 @@ watch(
         @input="onDraftInput"
       />
       <p
-        v-if="hasAssistants"
         class="w-full max-w-3xl mx-auto mb-0 text-center text-xs text-n-slate-10"
       >
-        {{ $t('CAPTAIN.COPILOT.DISCLAIMER') }}
+        {{
+          remaining === null
+            ? $t('CAPTAIN.COPILOT.CREDITS')
+            : remaining < 0
+              ? $t('CAPTAIN.COPILOT.CREDITS_UNLIMITED')
+              : $t('CAPTAIN.COPILOT.CREDITS_REMAINING', { count: remaining })
+        }}
       </p>
     </div>
   </div>

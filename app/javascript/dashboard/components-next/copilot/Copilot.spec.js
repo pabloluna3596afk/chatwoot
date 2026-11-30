@@ -448,4 +448,32 @@ describe('Copilot', () => {
 
     wrapper.unmount();
   });
+  it('keeps a finished turn stopped when a later legacy proposal shares a message ID', async () => {
+    const wrapper = mountComponent({
+      messages: [
+        {
+          id: 1,
+          message_type: 'user',
+          created_at: 1,
+          message: { content: 'Help' },
+        },
+        {
+          id: 2,
+          message_type: 'assistant',
+          created_at: 2,
+          message: { content: 'Done' },
+        },
+      ],
+      actionItems: [{ id: 2, created_at: 3, status: 'pending' }],
+    });
+    expect(wrapper.findComponent(CopilotInput).props('isWorking')).toBe(false);
+    expect(wrapper.findComponent(CopilotLoader).exists()).toBe(false);
+    expect(wrapper.findComponent({ name: 'CopilotActionCard' }).exists()).toBe(
+      true
+    );
+    await wrapper.setProps({
+      actionItems: [{ id: 2, created_at: 3, status: 'approved' }],
+    });
+    expect(wrapper.findComponent(CopilotInput).props('isWorking')).toBe(false);
+  });
 });
