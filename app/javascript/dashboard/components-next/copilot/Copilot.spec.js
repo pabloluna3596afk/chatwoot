@@ -9,8 +9,10 @@ import CopilotThinkingGroup from './CopilotThinkingGroup.vue';
 import CopilotReviewProgress from './CopilotReviewProgress.vue';
 import CopilotLoader from './CopilotLoader.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
+import { useTrack } from 'dashboard/composables';
 import Label from 'dashboard/components-next/label/Label.vue';
 
+vi.mock('./avatarSupport', () => ({ supportsCaptainAvatar: () => false }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key }),
 }));
@@ -305,6 +307,74 @@ describe('Copilot', () => {
     ]);
     expect(wrapper.findAll('.i-lucide-sparkles')).toHaveLength(1);
     expect(wrapper.findAll('.i-lucide-check')).toHaveLength(2);
+  });
+
+  it('records how each workflow turn ended, but not the old Copilot answers', async () => {
+    const question = {
+      id: 1,
+      message_type: 'user',
+      message: { content: 'Hi' },
+    };
+    const answer = (id, message) => ({
+      id,
+      message_type: 'assistant',
+      message,
+    });
+    const wrapper = mountComponent({ messages: [question] });
+    useTrack.mockClear();
+
+    await wrapper.setProps({
+      messages: [question, answer(2, { content: 'Done', run_id: 9 })],
+    });
+    await wrapper.setProps({
+      messages: [
+        question,
+        answer(2, { content: 'Done', run_id: 9 }),
+        { ...question, id: 3 },
+      ],
+    });
+    await wrapper.setProps({
+      messages: [
+        question,
+        answer(2, { content: 'Done', run_id: 9 }),
+        { ...question, id: 3 },
+        answer(4, { content: 'Failed', run_id: 10, status: 'failed' }),
+      ],
+    });
+    await wrapper.setProps({ messages: [question] });
+    await wrapper.setProps({
+      messages: [question, answer(5, { content: 'Old' })],
+    });
+
+    expect(useTrack.mock.calls.map(([event]) => event)).toEqual([
+      'Copilot: Workflow turn finished',
+      'Copilot: Workflow turn failed',
+    ]);
+  });
+
+  it('does not record a turn when a past chat opens while one runs', async () => {
+    const question = {
+      id: 1,
+      message_type: 'user',
+      message: { content: 'Hi' },
+    };
+    const pastAnswer = {
+      id: 2,
+      message_type: 'assistant',
+      message: { content: 'Earlier answer', run_id: 8 },
+    };
+    const wrapper = mountComponent({
+      messages: [question],
+      selectedThreadId: 1,
+    });
+    useTrack.mockClear();
+
+    await wrapper.setProps({
+      messages: [question, pastAnswer],
+      selectedThreadId: 2,
+    });
+
+    expect(useTrack).not.toHaveBeenCalled();
   });
 
   it('labels Copilot beta', () => {

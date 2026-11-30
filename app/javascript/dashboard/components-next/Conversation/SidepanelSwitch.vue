@@ -1,6 +1,11 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import CopilotNudge from 'dashboard/components-next/copilot/CopilotNudge.vue';
+import {
+  useCopilotDot,
+  COPILOT_OPEN_SOURCES,
+} from 'dashboard/composables/useCopilotDot';
 import ButtonGroup from 'dashboard/components-next/buttonGroup/ButtonGroup.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
@@ -29,7 +34,22 @@ const handleContactSidebarToggle = () => {
   });
 };
 
+const { showDot, trackDotShown, openCopilot } = useCopilotDot();
+watch(
+  () =>
+    showSidepanelCopilotTab.value &&
+    !isContactSidebarOpen.value &&
+    showDot.value,
+  visible => {
+    if (visible) trackDotShown(COPILOT_OPEN_SOURCES.SIDEBAR_TAB);
+  },
+  { immediate: true }
+);
 const handleCopilotSidebarToggle = () => {
+  if (!isCopilotPanelOpen.value) {
+    openCopilot(COPILOT_OPEN_SOURCES.SIDEBAR_TAB);
+    return;
+  }
   updateUISettings({
     is_copilot_panel_open: !isCopilotPanelOpen.value,
   });
@@ -63,22 +83,23 @@ useKeyboardEvents(keyboardEvents);
       icon="i-lucide-user-round"
       @click="handleContactSidebarToggle"
     />
-    <Button
-      v-if="showSidepanelCopilotTab"
-      id="copilot-sidepanel-button"
-      v-tooltip.bottom="$t('CONVERSATION.SIDEBAR.COPILOT')"
-      ghost
-      slate
-      sm
-      :aria-label="$t('CONVERSATION.SIDEBAR.COPILOT')"
-      :aria-pressed="isCopilotPanelOpen"
-      class="!rounded-full transition-all duration-[250ms] ease-out active:!scale-95 active:duration-75"
-      :class="{
-        'bg-n-alpha-2 !text-n-iris-9 active:!brightness-105 active:shadow-sm':
-          isCopilotPanelOpen,
-      }"
-      icon="i-woot-copilot"
-      @click="handleCopilotSidebarToggle"
-    />
+    <CopilotNudge v-if="showSidepanelCopilotTab" :show="showDot">
+      <Button
+        id="copilot-sidepanel-button"
+        v-tooltip.bottom="$t('CONVERSATION.SIDEBAR.COPILOT')"
+        ghost
+        slate
+        sm
+        :aria-label="$t('CONVERSATION.SIDEBAR.COPILOT')"
+        :aria-pressed="isCopilotPanelOpen"
+        class="!rounded-full transition-all duration-[250ms] ease-out active:!scale-95 active:duration-75"
+        :class="{
+          'bg-n-alpha-2 !text-n-iris-9 active:!brightness-105 active:shadow-sm':
+            isCopilotPanelOpen,
+        }"
+        icon="i-woot-copilot"
+        @click="handleCopilotSidebarToggle"
+      />
+    </CopilotNudge>
   </ButtonGroup>
 </template>
