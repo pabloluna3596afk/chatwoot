@@ -1252,7 +1252,14 @@ en:
         dark: 'Dark'
     actions:
       close: 'Close'
+      confirm: 'Are you sure?'
     login:
+      heading: 'Howdy, admin 👋'
+      email: 'Email Address'
+      email_placeholder: 'Email eg: someone@example.com'
+      password: 'Password'
+      password_placeholder: 'Password'
+      submit: 'Login'
       mfa_code: 'Authentication code'
       mfa_code_placeholder: '6-digit code or backup code'
       mfa_submit: 'Verify'
