@@ -185,11 +185,11 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
         if allowed
           turn = account.copilot_threads.sole.copilot_runs.where(type: 'CopilotRun::Turn').sole
           Captain::Copilot::TurnJob.perform_now(turn.id)
-          expect(turn.reload).to be_completed
-          expect(turn.copilot_thread.copilot_messages.assistant.last.message['content']).to eq('A useful answer.')
+          answer = turn.copilot_thread.copilot_messages.assistant.last.message['content']
+          expect([turn.reload.status, answer]).to eq(['completed', 'A useful answer.'])
         end
-        expect(copilot_responses_used(account)).to eq(allowed && plan_kind != 'no_plan' ? 1 : 0)
-        expect(copilot_responses_used(other_account)).to eq(0)
+        expect([copilot_responses_used(account), copilot_responses_used(other_account)])
+          .to eq([allowed && plan_kind != 'no_plan' ? 1 : 0, 0])
         expect(AiUsageEvent.where(account: other_account)).to be_empty
         expect(AiUsageReservation.where(released_at: nil)).to be_empty
       end
