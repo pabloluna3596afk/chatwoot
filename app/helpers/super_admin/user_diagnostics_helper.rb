@@ -82,6 +82,7 @@ module SuperAdmin::UserDiagnosticsHelper
 
   def truncated_tail(value)
     return if value.blank?
+    return '…' if value.to_s.length <= 6
 
     "â€¦#{value.to_s.last(6)}"
   end

@@ -99,6 +99,28 @@ describe('MfaVerification email challenge', () => {
     wrapper.unmount();
   });
 
+  it('keeps the SSO link available when submitting the verification code', async () => {
+    const wrapper = mountChallenge();
+    await wrapper.setProps({
+      email: 'agent@example.com',
+      ssoAuthToken: 'support-link',
+    });
+
+    await enterCode(wrapper.findAll('input[type="text"]'));
+    await flushPromises();
+
+    expect(axios.post).toHaveBeenCalledWith(
+      '/auth/sign_in',
+      expect.objectContaining({
+        email: 'agent@example.com',
+        sso_auth_token: 'support-link',
+        mfa_token: 'device-token',
+        otp_code: '123456',
+      })
+    );
+    wrapper.unmount();
+  });
+
   it('transitions to enforced MFA enrollment when the server returns another 206', async () => {
     axios.post.mockResolvedValue({
       status: 206,

@@ -178,6 +178,34 @@ RSpec.describe 'Super Admin User diagnostics', type: :request do
   describe 'the push tab' do
     before { sign_in(super_admin, scope: :super_admin) }
 
+    it 'cannot delete another user subscription alongside the selected subscription' do
+      subscription = create(:notification_subscription, user: user)
+      other_subscription = create(:notification_subscription)
+
+      post '/super_admin/user_diagnostics/destroy_subscriptions',
+           params: { user_id: user.id, subscription_ids: [subscription.id, other_subscription.id] }
+
+      expect(response).to have_http_status(:redirect)
+      expect(NotificationSubscription.exists?(subscription.id)).to be(false)
+      expect(NotificationSubscription.exists?(other_subscription.id)).to be(true)
+    end
+
+    it 'reports an empty deletion selection' do
+      post '/super_admin/user_diagnostics/destroy_subscriptions', params: { user_id: user.id, subscription_ids: [] }
+
+      expect(response).to redirect_to(super_admin_user_diagnostics_path(user_query: user.id, tab: 'push'))
+      expect(flash[:alert]).to include('Select at least one subscription to delete')
+    end
+
+    it 'does not expose an invalid browser push endpoint' do
+      create(:notification_subscription, user: user, subscription_type: :browser_push,
+                                         subscription_attributes: { 'endpoint' => 'SECRET INVALID ENDPOINT' })
+
+      get '/super_admin/user_diagnostics', params: { user_query: user.id, tab: 'push' }
+
+      expect(response.body).not_to include('SECRET INVALID ENDPOINT')
+    end
+
     it 'lists every subscription type with the test form' do
       user.notification_subscriptions.create!(
         subscription_type: 'fcm', identifier: 'token-1',
