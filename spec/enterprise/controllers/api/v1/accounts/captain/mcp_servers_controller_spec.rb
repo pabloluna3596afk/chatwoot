@@ -7,6 +7,8 @@ RSpec.describe 'Api::V1::Accounts::Captain::McpServers', type: :request do
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:base_url) { "/api/v1/accounts/#{account.id}/captain/mcp_servers" }
   let(:server) do
+    skip('Active Record encryption is not configured') unless Chatwoot.encryption_configured?
+
     Captain::McpServer.create!(account: account, assistant: assistant, name: 'Invoicely', url: 'https://mcp.example.com/mcp',
                                auth_type: 'token', auth_config: { 'token' => 'secret' })
   end
@@ -43,6 +45,8 @@ RSpec.describe 'Api::V1::Accounts::Captain::McpServers', type: :request do
 
   describe 'POST create' do
     it 'saves the server and never returns the token' do
+      skip('Active Record encryption is not configured') unless Chatwoot.encryption_configured?
+
       post base_url, params: { assistant_id: assistant.id,
                                mcp_server: { name: 'Invoicely', url: 'https://mcp.example.com/mcp', auth_type: 'token',
                                              auth_config: { token: 'secret' } } },

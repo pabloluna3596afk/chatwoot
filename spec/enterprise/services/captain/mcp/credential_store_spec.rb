@@ -9,7 +9,8 @@ RSpec.describe Captain::Mcp::CredentialStore do
   let(:store) { described_class.new(server) }
 
   it 'persists credentials encrypted and reads them in a new process context' do
-    skip('Skipping since Active Record encryption is not configured in this environment') if Captain::McpServer.encrypted_attributes.blank?
+    skip('Skipping since Active Record encryption is not configured in this environment') unless Chatwoot.encryption_configured?
+    skip('MCP encryption was not initialized at boot') if Captain::McpServer.encrypted_attributes.blank?
 
     store.write('oauth', { 'access_token' => 'private-token' })
     expect(described_class.new(server).read('oauth')).to eq('access_token' => 'private-token')
@@ -30,6 +31,8 @@ RSpec.describe Captain::Mcp::CredentialStore do
   end
 
   it 'reloads credentials under the row lock rather than overwriting a concurrent update' do
+    skip('Skipping since Active Record encryption is not configured in this environment') unless Chatwoot.encryption_configured?
+
     other = described_class.new(server)
     expect(other.read('first')).to be_nil
     store.write('first', 'one')
