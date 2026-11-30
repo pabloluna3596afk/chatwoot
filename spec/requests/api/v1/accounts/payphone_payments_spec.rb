@@ -146,8 +146,9 @@ RSpec.describe 'Payphone payments API' do
     expect(response).to have_http_status(:created)
     expect(response.parsed_body.dig('box', 'token')).to eq('confirm-bearer-token')
     expect(response.parsed_body.keys).to match_array(
-      %w[id plan amount currency status client_transaction_id paid_at period_start period_end created_at box created]
+      %w[id plan amount currency status client_transaction_id paid_at period_start period_end created_at expires_at box created]
     )
+    expect(Time.zone.parse(response.parsed_body['expires_at'])).to eq(Time.zone.parse(response.parsed_body['created_at']) + 15.minutes)
 
     get path, headers: admin.create_new_auth_token
     expect(response.body).not_to include('confirm-bearer-token')

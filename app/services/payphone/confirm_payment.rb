@@ -9,7 +9,7 @@ class Payphone::ConfirmPayment
   def call
     return @payment if @payment.approved?
     raise Payphone::ConfirmationError unless @payment.pending? && @payment.client_transaction_id == @client_transaction_id
-    raise Payphone::ConfirmationError if @payment.created_at <= 15.minutes.ago
+    raise Payphone::ConfirmationError if Time.current >= @payment.expires_at
     return reject_disallowed_account unless account_eligible?
 
     response = @client.confirm(transaction_id: @transaction_id, client_transaction_id: @client_transaction_id)

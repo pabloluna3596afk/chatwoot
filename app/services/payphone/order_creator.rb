@@ -42,11 +42,11 @@ class Payphone::OrderCreator
 
   def reusable_order(plan, invoice)
     @account.payphone_payments.where(status: 'pending', plan: plan, needs_invoice: invoice)
-            .where('created_at > ?', 15.minutes.ago).order(created_at: :desc).first
+            .where('created_at > ?', PayphonePayment::ORDER_TTL.ago).order(created_at: :desc).first
   end
 
   def active_pending_order?
-    @account.payphone_payments.where(status: 'pending').exists?(['created_at > ?', 15.minutes.ago])
+    @account.payphone_payments.where(status: 'pending').exists?(['created_at > ?', PayphonePayment::ORDER_TTL.ago])
   end
 
   def create_payment(plan, invoice)

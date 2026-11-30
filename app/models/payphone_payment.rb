@@ -37,6 +37,7 @@
 #
 class PayphonePayment < ApplicationRecord
   STATUSES = %w[pending approved cancelled failed expired].freeze
+  ORDER_TTL = 15.minutes
   TRANSITIONS = {
     'pending' => %w[approved cancelled failed expired],
     'approved' => [],
@@ -95,6 +96,10 @@ class PayphonePayment < ApplicationRecord
       }]
       save!
     end
+  end
+
+  def expires_at
+    created_at + ORDER_TTL
   end
 
   private

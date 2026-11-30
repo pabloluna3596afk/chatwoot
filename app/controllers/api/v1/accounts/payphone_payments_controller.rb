@@ -136,7 +136,7 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
       id: payment.id, plan: payment.plan.name, amount: payment.amount, currency: payment.currency,
       status: payment.status, client_transaction_id: payment.client_transaction_id,
       paid_at: payment.paid_at, period_start: payment.period_start, period_end: payment.period_end,
-      created_at: payment.created_at
+      created_at: payment.created_at, expires_at: payment.expires_at
     }
   end
 end
