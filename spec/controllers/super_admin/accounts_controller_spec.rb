@@ -181,7 +181,7 @@ RSpec.describe 'Super Admin accounts API', type: :request do
         account.update!(feature_help_center_embedding_search: true, feature_whatsapp_reconfigure: true,
                         feature_unread_count_for_filters: false)
         reserved_mask = Featurable::RESERVED_FEATURE_FLAG_POSITIONS.fetch('feature_flags_ext_1').sum { |position| 1 << (position - 1) }
-        account.update_column(:feature_flags_ext_1, account.feature_flags_ext_1 | reserved_mask)
+        account.update!(feature_flags_ext_1: account.feature_flags_ext_1 | reserved_mask)
         sign_in(super_admin, scope: :super_admin)
         get "/super_admin/accounts/#{account.id}/edit"
 

@@ -25,6 +25,23 @@ const closeDropdowns = except => {
 document.addEventListener('click', event => {
   const { target } = event;
 
+  const secretButton = target.closest('[data-secret-toggle], [data-secret-copy]');
+  if (secretButton) {
+    event.preventDefault();
+    const container = secretButton.closest('[data-secret]');
+    const { secret } = container.dataset;
+    if (secretButton.hasAttribute('data-secret-copy')) {
+      navigator.clipboard.writeText(secret);
+    } else {
+      const revealed = secretButton.getAttribute('aria-pressed') === 'true';
+      container.querySelector('[data-secret-text]').textContent = revealed
+        ? '•'.repeat(secret.length || 10)
+        : secret;
+      secretButton.setAttribute('aria-pressed', String(!revealed));
+    }
+    return;
+  }
+
   const themeButton = target.closest('[data-theme-value]');
   if (themeButton) {
     localStorage.setItem(THEME_STORAGE_KEY, themeButton.dataset.themeValue);

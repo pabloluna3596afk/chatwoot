@@ -1,4 +1,9 @@
-<% effective = JSON.parse(field.effective) %>
-<% JSON.parse(field.to_s).each do |k,v| %>
-<%= k %>: <%= v.nil? ? "#{effective[k]} (del plan)" : v %> </br>
-<% end %>
+<dl class="grid gap-3 py-3 sm:grid-cols-2">
+  <% effective = JSON.parse(field.effective) %>
+  <% JSON.parse(field.to_s).each do |key, value| %>
+    <div>
+      <dt class="text-label-small text-n-slate-11"><%= key.humanize %></dt>
+      <dd class="text-body-main text-n-slate-12"><%= value.nil? ? t("super_admin.accounts.plan_limit", value: effective[key]) : value %></dd>
+    </div>
+  <% end %>
+</dl>

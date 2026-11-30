@@ -5,7 +5,7 @@
 %>
 
 <%= render "field", f: f, field: field, wide: true do %>
-  <p class="text-gray-400 text-xs italic mb-4">Features that remain enabled even when account plan is downgraded</p>
+  <p class="text-n-slate-11 text-xs italic mb-4"><%= t("super_admin.features.manually_managed_hint") %></p>
 
   <% SuperAdmin::AccountFeaturesHelper.grouped_features(feature_flags).each do |section| %>
     <div>

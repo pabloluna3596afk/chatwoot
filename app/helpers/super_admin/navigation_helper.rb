@@ -2,8 +2,7 @@ module SuperAdmin::NavigationHelper
   NAV_ICONS = {
     'accounts' => 'i-lucide-building-2',
     'users' => 'i-lucide-users',
-    'agent_bots' => 'i-lucide-bot',
-    'platform_apps' => 'i-lucide-blocks',
+    'agent_bots' => 'i-lucide-bot', 'platform_apps' => 'i-lucide-blocks',
     'platform_banners' => 'i-lucide-megaphone',
     'plans' => 'i-lucide-list-checks',
     'extra_packs' => 'i-lucide-package',

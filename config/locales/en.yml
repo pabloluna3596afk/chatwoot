@@ -1234,6 +1234,9 @@ en:
       manually_managed_hint: Features that remain enabled even when account plan is downgraded
       manually_managed_empty: No manually managed features configured
     accounts:
+      plan_limit: '%{value} (plan)'
+      branding_enabled: 'Branding enabled'
+      branding_disabled: 'Branding disabled'
       limit_hint: 'Leave blank to use the plan allowance shown as a placeholder. Enter a number to override this account only.'
       disable_branding: 'Disable branding'
       no_widgets: 'No web widget inboxes for this account.'

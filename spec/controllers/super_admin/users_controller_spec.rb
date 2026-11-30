@@ -209,7 +209,7 @@ RSpec.describe 'Super Admin Users API', type: :request do
 
       get "/super_admin/users/#{user.id}"
       doc = Nokogiri::HTML(response.body)
-      labels = doc.css('dt.attribute-label').map { |label| label.text.squish }
+      labels = doc.css('dt').map { |label| label.text.squish }
 
       expect(response).to have_http_status(:success)
       expect(labels).to include('MFA')
