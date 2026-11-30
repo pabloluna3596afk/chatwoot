@@ -76,13 +76,14 @@ RSpec.describe Captain::Copilot::TurnService do
     expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
   end
 
-  it 'registers only the available read tools and the local proposal tool in its prompt' do
+  it 'registers only implemented read and approval tools in its prompt' do
     tools = service.instance_variable_get(:@tools).map(&:name)
     prompt = service.instance_variable_get(:@messages).first.fetch(:content)
 
     expect(tools).to include('get_conversation', 'propose_action', 'get_data', 'display')
     expect(tools).to include('review_conversations', 'continue_review', 'get_report', 'get_account_directory')
-    expect(tools).not_to include('act')
+    expect(tools).to include('act')
+    expect(Captain::Copilot::Actions.all).to eq([Captain::Copilot::Actions::AddLabels])
     tools.each { |name| expect(prompt).to include("- #{name}:") }
   end
 
