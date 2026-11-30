@@ -44,6 +44,14 @@ document.addEventListener('click', event => {
     return;
   }
 
+  const revealButton = target.closest('[data-reveal]');
+  if (revealButton) {
+    const input = document.getElementById(revealButton.dataset.reveal);
+    input.type = input.type === 'password' ? 'text' : 'password';
+    revealButton.setAttribute('aria-pressed', String(input.type === 'text'));
+  }
+  if (target.closest('[data-support-chat]')) window.$chatwoot?.toggle('open');
+
   const themeButton = target.closest('[data-theme-value]');
   if (themeButton) {
     localStorage.setItem(THEME_STORAGE_KEY, themeButton.dataset.themeValue);
@@ -264,3 +272,13 @@ const initializeFilters = () => {
 
 initializeTabs();
 initializeFilters();
+
+document.addEventListener('change', event => {
+  if (!event.target.matches('[data-check-toggle]')) return;
+  event.target
+    .closest('table')
+    .querySelectorAll('tbody [type="checkbox"]')
+    .forEach(checkbox => {
+      checkbox.checked = event.target.checked;
+    });
+});

@@ -19,23 +19,27 @@ custom_branding:
   config_key: 'custom_branding'
   enterprise: true
 agent_capacity:
+  nav_icon: i-lucide-gauge
   name: 'Agent Capacity'
   description: 'Set limits to auto-assigning conversations to your agents.'
   enabled: <%= ChatwootApp.enterprise? %>
   icon: 'icon-hourglass-line'
   enterprise: true
 audit_logs:
+  nav_icon: i-lucide-scroll-text
   name: 'Audit Logs'
   description: 'Track and trace account activities with ease with detailed audit logs.'
   enabled: <%= ChatwootApp.enterprise? %>
   icon: 'icon-menu-search-line'
   enterprise: true
 disable_branding:
+  nav_icon: i-lucide-eye-off
   name: 'Disable Branding'
   description: 'Disable branding on live-chat widget and external emails.'
   enabled: true
   icon: 'icon-sailbot-fill'
 voice_calls:
+  nav_icon: i-lucide-phone-call
   name: 'Voice Calls'
   description: 'Enable voice calling capabilities for your agents and customers.'
   enabled: <%= ChatwootApp.enterprise? %>
@@ -44,6 +48,7 @@ voice_calls:
 
 # ------- Product Features ------- #
 help_center:
+  nav_icon: i-lucide-book-open
   name: 'Help Center'
   description: 'Allow agents to create help center articles and publish them in a portal.'
   enabled: true
@@ -58,6 +63,7 @@ captain:
 
 # ------- Communication Channels ------- #
 live_chat:
+  nav_icon: i-lucide-message-circle
   name: 'Live Chat'
   description: 'Improve your customer experience using a live chat on your website.'
   enabled: true
@@ -70,6 +76,7 @@ email:
   icon: 'icon-mail-send-fill'
   config_key: 'email'
 sms:
+  nav_icon: i-lucide-message-square-text
   name: 'SMS'
   description: 'Manage your SMS customer interactions from Chatwoot.'
   enabled: true
@@ -96,16 +103,19 @@ tiktok:
   icon: 'icon-tiktok'
   config_key: 'tiktok'
 whatsapp:
+  nav_icon: i-logos-whatsapp-icon
   name: 'WhatsApp'
   description: 'Manage your WhatsApp business interactions from Chatwoot.'
   enabled: true
   icon: 'icon-whatsapp-line'
 telegram:
+  nav_icon: i-logos-telegram
   name: 'Telegram'
   description: 'Manage your Telegram customer interactions from Chatwoot.'
   enabled: true
   icon: 'icon-telegram-line'
 line:
+  nav_icon: i-ri-line-fill text-[#06C755]
   name: 'Line'
   description: 'Manage your Line customer interactions from Chatwoot.'
   enabled: true

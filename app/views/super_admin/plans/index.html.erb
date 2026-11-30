@@ -3,4 +3,3 @@
 <%= render 'comparison', plans: Plan.ordered.left_joins(:accounts)
                                       .select('plans.*, COUNT(accounts.id) AS accounts_count')
                                       .group('plans.id') %>
-

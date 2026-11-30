@@ -1,6 +1,6 @@
-<div class="main-content__body mb-6 overflow-x-auto">
+<div class="my-6 overflow-x-auto rounded-xl border border-n-weak bg-n-solid-1 p-4 text-n-slate-12">
   <h2 class="mb-3 text-lg font-semibold"><%= t('super_admin.plans.comparison') %></h2>
-  <table class="min-w-full text-left text-sm">
+  <%= render "table" do %>
     <thead>
       <tr>
         <th class="p-2"><%= t('super_admin.plans.feature') %></th>
@@ -44,5 +44,5 @@
         <% end %>
       </tr>
     </tbody>
-  </table>
+  <% end %>
 </div>
