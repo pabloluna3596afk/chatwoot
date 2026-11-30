@@ -73,4 +73,33 @@ describe('CopilotApprovalMessage', () => {
     expect(wrapper.findAllComponents({ name: 'Button' })).toHaveLength(0);
     wrapper.unmount();
   });
+
+  it.each(['block_contacts', 'mute'])(
+    'requires a named destructive button and warning for %s',
+    action => {
+      const wrapper = shallowMount(CopilotApprovalMessage, {
+        props: {
+          message: {
+            ...message,
+            approval: {
+              ...message.approval,
+              action,
+              warning: action.toUpperCase(),
+            },
+          },
+        },
+        global: { stubs: { RouterLink: true } },
+      });
+      const button = wrapper.findAllComponents({ name: 'Button' })[0];
+      expect(button.props('intent')).toBe('destructive');
+      expect(button.props('label')).toBe(
+        `CAPTAIN.COPILOT.APPROVAL.CONFIRM.${action.toUpperCase()}`
+      );
+      expect(wrapper.text()).toContain(
+        `CAPTAIN.COPILOT.APPROVAL.WARNINGS.${action.toUpperCase()}`
+      );
+      expect(CopilotRunsAPI.approve).not.toHaveBeenCalled();
+      wrapper.unmount();
+    }
+  );
 });

@@ -48,8 +48,17 @@ const isApplying = computed(
 const isReply = computed(
   () => approval.value.action === APPROVAL_ACTION.SEND_REPLY
 );
+const isDestructive = computed(() =>
+  [APPROVAL_ACTION.BLOCK_CONTACTS, APPROVAL_ACTION.MUTE].includes(
+    approval.value.action
+  )
+);
 const isNote = computed(() => NOTE_ACTIONS.includes(approval.value.action));
 const approveLabel = computed(() => {
+  if (approval.value.action === APPROVAL_ACTION.BLOCK_CONTACTS)
+    return t('CAPTAIN.COPILOT.APPROVAL.CONFIRM.BLOCK_CONTACTS');
+  if (approval.value.action === APPROVAL_ACTION.MUTE)
+    return t('CAPTAIN.COPILOT.APPROVAL.CONFIRM.MUTE');
   if (isReply.value) return t('CAPTAIN.COPILOT.APPROVAL.CONFIRM.SEND_REPLY');
   if (isNote.value) return t('CAPTAIN.COPILOT.APPROVAL.CONFIRM.ADD_NOTE');
   return t('CAPTAIN.COPILOT.APPROVAL.APPROVE');
@@ -251,7 +260,7 @@ const decide = async choice => {
       <div class="flex flex-wrap items-center gap-2">
         <Button
           :label="approveLabel"
-          intent="primary"
+          :intent="isDestructive ? 'destructive' : 'primary'"
           :icon="isReply ? 'i-lucide-send' : ''"
           size="sm"
           :is-loading="isSubmitting"

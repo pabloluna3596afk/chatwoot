@@ -51,9 +51,7 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
   private
 
   def build_tools
-    @propose_action_tool = Captain::Tools::Copilot::ProposeActionService.new(@assistant, user: @user, copilot_thread: @run.copilot_thread,
-                                                                                         workflow_turn: true)
-    tools = TOOLS.map { |tool| tool.new(@assistant, user: @user) } + [@propose_action_tool]
+    tools = TOOLS.map { |tool| tool.new(@assistant, user: @user) }
     tools += WORKFLOW_TOOLS.map { |tool| tool.new(@assistant, user: @user, run: @run, lease_token: @token) }
     limiter = Captain::Copilot::ToolCallLimiter.new
     tools.each { |tool| tool.copilot_tool_call_limiter = limiter }
@@ -173,11 +171,7 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
     response['content'] = Captain::Copilot::LinkCheck.new(known_texts + @messages.pluck(:content), run_id: @run.id).strip(response['content'].to_s)
     raise ArgumentError, 'Copilot returned an empty answer' if response['content'].blank?
 
-    return response if CopilotRun::Action.exists?(copilot_tool_call: @run.tool_calls)
-
-    Captain::Copilot::ProposalClaimValidator.call(
-      thread: @run.copilot_thread, proposal_tool: @propose_action_tool, result: response.merge('run_id' => @run.id)
-    )
+    response
   end
 
   def persist_message(message, message_type = 'assistant')

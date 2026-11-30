@@ -9,7 +9,14 @@ module Captain::Copilot::Actions
      Captain::Copilot::Actions::AddPrivateNote,
      Captain::Copilot::Actions::AddParticipants,
      Captain::Copilot::Actions::Mute,
-     Captain::Copilot::Actions::Unmute]
+     Captain::Copilot::Actions::Unmute,
+     Captain::Copilot::Actions::SetCustomAttributes,
+     Captain::Copilot::Actions::SetContactAttributes,
+     Captain::Copilot::Actions::ApplySla,
+     Captain::Copilot::Actions::AddContactLabels,
+     Captain::Copilot::Actions::BlockContacts,
+     Captain::Copilot::Actions::UnblockContacts,
+     Captain::Copilot::Actions::AddContactNote]
   end
 
   def self.find(name)

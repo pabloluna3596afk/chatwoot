@@ -100,4 +100,41 @@ RSpec.describe Captain::Copilot::ActionJob do
     expect(action.reload.summary).to include(applied: 1, not_processed: 1)
     expect(second.reload.label_list).to be_empty
   end
+
+  context 'with contact actions' do
+    before do
+      action.update!(context: action.context.merge('action' => 'block_contacts', 'arguments' => {}, 'target_ids' => [conversation.contact_id]))
+    end
+
+    it 'blocks through the contact scope and never touches a foreign account contact' do
+      other = create(:contact)
+      action.update!(context: action.context.merge('target_ids' => [conversation.contact_id, other.id]))
+      described_class.perform_now(action.id)
+      expect(conversation.contact.reload).to be_blocked
+      expect(other.reload).not_to be_blocked
+      expect(action.action_items.find_by!(record_id: other.id)).to be_failed
+    end
+
+    it 'revalidates contact permissions after approval' do
+      role = create(:custom_role, account: account, permissions: ['conversation_manage'])
+      account.account_users.find_by!(user: user).update!(role: :agent, custom_role: role)
+      described_class.perform_now(action.id)
+      expect(conversation.contact.reload).not_to be_blocked
+      expect(action.action_items.sole).to be_failed
+    end
+
+    it 'revalidates permission changes between two rows' do
+      second = create(:contact, account: account)
+      role = create(:custom_role, account: account, permissions: ['contact_manage'])
+      account.account_users.find_by!(user: user).update!(role: :agent, custom_role: role)
+      action.update!(context: action.context.merge('target_ids' => [conversation.contact_id, second.id]))
+      allow_any_instance_of(described_class).to receive(:apply).and_wrap_original do |original, *arguments| # rubocop:disable RSpec/AnyInstance
+        original.call(*arguments).tap { role.update!(permissions: ['conversation_manage']) }
+      end
+      described_class.perform_now(action.id)
+      expect(conversation.contact.reload).to be_blocked
+      expect(second.reload).not_to be_blocked
+      expect(action.reload.summary).to include(applied: 1, failed: 1)
+    end
+  end
 end

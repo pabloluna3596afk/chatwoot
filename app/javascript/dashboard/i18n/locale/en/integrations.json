@@ -839,6 +839,8 @@
         "APPROVE": "Approve",
         "CONFIRM": {
           "SEND_REPLY": "Send reply",
+          "BLOCK_CONTACTS": "Block contacts",
+          "MUTE": "Mute and block contacts",
           "ADD_NOTE": "Add note"
         },
         "EXPIRES_IN": "Expires in {time}",

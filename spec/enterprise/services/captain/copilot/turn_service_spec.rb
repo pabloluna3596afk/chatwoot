@@ -80,20 +80,20 @@ RSpec.describe Captain::Copilot::TurnService do
     tools = service.instance_variable_get(:@tools).map(&:name)
     prompt = service.instance_variable_get(:@messages).first.fetch(:content)
 
-    expect(tools).to include('get_conversation', 'propose_action', 'get_data', 'display')
+    expect(tools).to include('get_conversation', 'get_data', 'display')
     expect(tools).to include('review_conversations', 'continue_review', 'get_report', 'get_account_directory')
     expect(tools).to include('act')
     expect(Captain::Copilot::Actions.all.map { |action| action::NAME }).to contain_exactly(
-      'add_labels', 'assign_agent', 'assign_team', 'set_status', 'set_priority', 'add_private_note', 'add_participants', 'mute', 'unmute'
+      'add_labels', 'assign_agent', 'assign_team', 'set_status', 'set_priority', 'add_private_note', 'add_participants', 'mute', 'unmute',
+      'set_custom_attributes', 'set_contact_attributes', 'apply_sla', 'add_contact_labels', 'block_contacts', 'unblock_contacts', 'add_contact_note'
     )
     tools.each { |name| expect(prompt).to include("- #{name}:") }
   end
 
-  it 'stops creating legacy assignment and note proposals while preserving the legacy tool' do
-    tool = service.instance_variable_get(:@propose_action_tool)
-    expect(tool.execute(action: 'assignment', target: { 'type' => 'Conversation', 'id' => 1 }, payload: { 'assignee_id' => user.id }))
-      .to include(error: 'Use act with a saved collection for this action')
-    expect(LegacyCopilotActionItem.count).to eq(0)
+  it 'does not offer legacy proposals after all equivalent workflow actions exist' do
+    expect(service.instance_variable_get(:@tools).map(&:name)).not_to include('propose_action')
+    expect(service.instance_variable_get(:@messages).first.fetch(:content)).not_to include('propose_action')
+    expect(Captain::Copilot::ActionRegistry.all.map(&:action_name)).to contain_exactly('add_label', 'assignment', 'private_note')
   end
 
   it 'saves completed and failed tool steps without leaving a running spinner' do
