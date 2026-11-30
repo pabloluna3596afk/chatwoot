@@ -11,6 +11,10 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
   let(:outputs) { [] }
 
   before do
+    allow(RubyLLM).to receive(:chat).and_wrap_original do |original, **options|
+      context = RubyLLM.context { |config| config.openai_api_key = 'test-key' }
+      original.call(**options, context: context)
+    end
     put_account_on_plan(account, captain_copilot_responses: 3)
     put_account_on_plan(other_account, captain_copilot_responses: 1)
     account.enable_features!('captain_integration')
@@ -46,8 +50,10 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
     Captain::Copilot::ReviewJob.perform_now(review.id)
     review.reload.context.fetch('pending_ids').each do |id|
       evidence_id = Conversation.find(id).messages.incoming.first.id
-      outputs << -> { text_response(matched: true, needs_more_history: false, category: 'Billing',
-                                   reason: 'Customer asks about billing', evidence_message_ids: [evidence_id]) }
+      outputs << lambda {
+        text_response(matched: true, needs_more_history: false, category: 'Billing',
+                      reason: 'Customer asks about billing', evidence_message_ids: [evidence_id])
+      }
       Captain::Copilot::ReviewConversationJob.perform_now(review.id, id, review.context.fetch('batch_token'))
     end
     Captain::Copilot::ReviewJob.perform_now(review.id)
@@ -64,8 +70,10 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
     label = create(:label, account: account)
     expect([copilot_responses_used(account), copilot_responses_used(other_account)]).to eq([0, 0])
     outputs << -> { tool_response('get_data', resource: 'conversations', filters: { inbox_id: inbox.id }) }
-    outputs << -> { tool_response('get_report', by: 'range', metrics: ['conversations_count'],
-                                              since: Time.zone.today.iso8601, until: Time.zone.today.iso8601) }
+    outputs << lambda {
+      tool_response('get_report', by: 'range', metrics: ['conversations_count'],
+                                  since: Time.zone.today.iso8601, until: Time.zone.today.iso8601)
+    }
     outputs << -> { tool_response('review_conversations', collection_id: CopilotRun::Collection.sole.id, criteria: 'Billing questions') }
     post endpoint, params: { message: 'Review billing questions and label them after approval.', assistant_id: assistant.id },
                    headers: headers, as: :json
@@ -98,7 +106,7 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
 
     outputs << -> { tool_response('continue_review', review_id: review.id) }
     post "#{endpoint}/#{thread.id}/copilot_messages", params: { message: 'Continue reviewing the remaining conversations.' },
-                                                    headers: headers, as: :json
+                                                      headers: headers, as: :json
     expect(response).to have_http_status(:success)
     continuation = thread.copilot_runs.where(type: 'CopilotRun::Turn').order(:id).last
     Captain::Copilot::TurnJob.perform_now(continuation.id)
@@ -127,7 +135,7 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
         expect(tools.map(&:name)).to eq([server.tools.find_by!(name: 'lookup').captain_name])
         expect(tools.sole.perform(Struct.new(:state).new(context[:state]))).to eq('Called lookup')
         instance_double(Agents::RunResult, error: nil, context: context,
-                                             output: { 'response_parts' => [{ 'text' => 'Billing reply.', 'citation_indexes' => [] }] })
+                                           output: { 'response_parts' => [{ 'text' => 'Billing reply.', 'citation_indexes' => [] }] })
       end
       engine
     end
@@ -137,29 +145,32 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
     expect(response).to have_http_status(:success)
     suggestion_thread = account.copilot_threads.order(:id).last
     Captain::Copilot::ReplySuggestionJob.perform_now(assistant: assistant, user_id: user.id, copilot_thread_id: suggestion_thread.id,
-                                                    conversation_id: conversations.first.display_id)
+                                                     conversation_id: conversations.first.display_id)
     expect(suggestion_thread.copilot_messages.assistant.last.message).to include('reply_suggestion' => true)
     expect([copilot_responses_used(account), copilot_responses_used(other_account)]).to eq([3, 0])
     expect(foreign.reload.label_list).to be_empty
     expect(AiUsageReservation.where(released_at: nil)).to be_empty
     expect(AiUsageEvent.where(account: other_account)).to be_empty
-    expect(AiUsageEvent.where(account: account).distinct.pluck(:feature)).to include('copilot_workflows', 'copilot_review', 'copilot_reply_suggestion')
+    expect(AiUsageEvent.where(account: account).distinct.pluck(:feature)).to include('copilot_workflows', 'copilot_review',
+                                                                                     'copilot_reply_suggestion')
     expect(outputs).to be_empty
   end
   # rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations
 
+  balances = [0, 1, :unlimited]
   %w[free paid exception no_plan].each do |plan_kind|
-    [0, 1, :unlimited].each do |balance|
+    balances.each do |balance|
       it "certifies #{plan_kind} API admission and both account balances with #{balance} credits" do
         if plan_kind == 'no_plan'
-          account.update!(plan: nil)
+          account.update!(plan: nil, plan_started_at: nil)
         else
           plan = put_account_on_plan(account, slug: "#{plan_kind}-#{SecureRandom.hex(4)}", price_monthly: plan_kind == 'paid' ? 20 : 0,
-                                             captain_copilot_responses: balance == :unlimited ? 0 : balance,
-                                             limits: balance == :unlimited ? { 'captain_copilot_responses' => nil } : {})
+                                              captain_copilot_responses: balance == :unlimited ? 0 : balance,
+                                              limits: balance == :unlimited ? { 'captain_copilot_responses' => nil } : {})
           if plan_kind == 'exception'
-            plan.update!(features: {})
-            AccountFeatureOverride.create!(account: account, created_by: user, feature_key: 'captain_integration', enabled: true, reason: 'Certification')
+            plan.update!(features: { 'captain_tasks' => true })
+            AccountFeatureOverride.create!(account: account, created_by: user, feature_key: 'captain_integration', enabled: true,
+                                           reason: 'Certification')
           end
         end
         account.enable_features!('captain_integration') unless plan_kind == 'exception'

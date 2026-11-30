@@ -37,6 +37,10 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   let(:valid_message) { 'Summarize my inbox.' }
 
   before do
+    allow(RubyLLM).to receive(:chat).and_wrap_original do |original, **options|
+      context = RubyLLM.context { |config| config.openai_api_key = 'test-key' }
+      original.call(**options, context: context)
+    end
     account.enable_features!('captain_integration')
     put_account_on_plan(account, captain_copilot_responses: 10)
     stub_request(:get, %r{www\.gravatar\.com/avatar/}).to_return(status: 404)
@@ -48,7 +52,7 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   def workflow_service(conversation_id: nil)
     message = create(:captain_copilot_message, copilot_thread: thread)
     run = CopilotRun::Turn.create!(account: account, user: agent, copilot_thread: thread,
-                                  copilot_message: message, conversation_id: conversation_id)
+                                   copilot_message: message, conversation_id: conversation_id)
     Captain::Copilot::TurnService.new(run, run.claim)
   end
 
@@ -286,7 +290,9 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
       expect(prompt).not_to include('Private context')
       expect(history.size <= Captain::Copilot::Limits::HISTORY_MESSAGES &&
              history.sum { |item| item[:content].to_s.length } <= Captain::Copilot::Limits::HISTORY_CHARACTERS).to be(true)
-      expect(other_service.instance_variable_get(:@messages).map { |item| item[:content] }.join).not_to include("Conversation ID: #{other_conversation.display_id}")
+      expect(other_service.instance_variable_get(:@messages).map do |item|
+        item[:content]
+      end.join).not_to include("Conversation ID: #{other_conversation.display_id}")
     end
   end
 
