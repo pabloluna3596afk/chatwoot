@@ -444,7 +444,7 @@ watch(
 <template>
   <div class="flex flex-col h-full text-sm leading-6 tracking-tight w-full">
     <SidebarActionsHeader
-      class="!h-12"
+      class="!h-12 !bg-transparent [&_button]:!text-n-blue-11"
       :title="$t('CAPTAIN.COPILOT.TITLE')"
       :buttons="copilotButtons"
       @click="handleSidebarAction"
