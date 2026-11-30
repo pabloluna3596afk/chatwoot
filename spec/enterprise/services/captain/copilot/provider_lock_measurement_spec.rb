@@ -81,7 +81,7 @@ RSpec.describe 'Copilot provider lock measurements', :real_redis do # rubocop:di
   def verify_measurement
     wait = Timeout.timeout(5) { measurement.fetch(:stopper).value }
     data = { example: RSpec.current_example.description, provider_seconds: measurement.fetch(:provider_seconds), stop_seconds: wait }
-    puts "R02_LOCK_MEASUREMENT #{data.to_json}" # rubocop:disable Rails/Output -- Reproducible benchmark evidence.
+    puts "R02_LOCK_MEASUREMENT #{data.to_json}"
     expect(wait).to be >= provider_delay
     expect(turn.reload).to be_incomplete
     expect(account.current_usage_period.copilot_responses_consumed).to eq(0)
