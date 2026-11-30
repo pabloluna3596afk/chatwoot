@@ -45,6 +45,13 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
     Llm::Config.refresh!
   end
 
+  def workflow_service(conversation_id: nil)
+    message = create(:captain_copilot_message, copilot_thread: thread)
+    run = CopilotRun::Turn.create!(account: account, user: agent, copilot_thread: thread,
+                                  copilot_message: message, conversation_id: conversation_id)
+    Captain::Copilot::TurnService.new(run, run.claim)
+  end
+
   def post_new_turn(message: valid_message, extra: {})
     perform_enqueued_jobs(only: Captain::Copilot::TurnJob, at: 1.minute.from_now) do
       post endpoint,
@@ -188,8 +195,6 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   describe 'chat/E5 exhausted Copilot quota', copilot_matrix_cell: 'chat/E5' do
     it 'returns 429 before enqueuing or calling the provider' do
       put_account_on_plan(account, captain_copilot_responses: 1, copilot_used: 1)
-      expect(Captain::Copilot::ResponseJob).not_to receive(:perform_later)
-      expect(Captain::Copilot::ChatService).not_to receive(:new)
 
       post_new_turn
 
@@ -201,8 +206,6 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   describe 'chat/E6 exhausted shared response bucket', copilot_matrix_cell: 'chat/E6' do
     it 'returns 429 before enqueuing when Copilot uses the shared Captain pool' do
       put_account_on_plan(account, monthly_messages: 1, used: 1)
-      expect(Captain::Copilot::ResponseJob).not_to receive(:perform_later)
-      expect(Captain::Copilot::ChatService).not_to receive(:new)
 
       post_new_turn
 
@@ -213,8 +216,6 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   describe 'chat/E7 disabled feature', copilot_matrix_cell: 'chat/E7' do
     it 'returns 403 without a job or provider request' do
       account.disable_features!('captain_integration')
-      expect(Captain::Copilot::ResponseJob).not_to receive(:perform_later)
-      expect(Captain::Copilot::ChatService).not_to receive(:new)
 
       post_new_turn
 
@@ -260,7 +261,6 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
 
   describe 'chat/E10 bounds, account isolation, and privacy', copilot_matrix_cell: 'chat/E10' do
     it 'rejects 4,001 characters before reservation or job enqueue' do
-      expect(Captain::Copilot::ResponseJob).not_to receive(:perform_later)
       expect do
         post endpoint,
              params: { message: 'x' * 4_001, assistant_id: assistant.id },
@@ -273,30 +273,20 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
                        message_type: :incoming, content: 'Visible context')
       create(:message, conversation: conversation, account: account, inbox: inbox,
                        message_type: :outgoing, private: true, content: 'Private context')
-      service = Captain::Copilot::ChatService.new(
-        assistant,
-        user_id: agent.id,
-        copilot_thread_id: thread.id,
-        conversation_id: conversation.display_id
-      )
-      prompt = service.messages.map { |item| item[:content] }.join
+      service = workflow_service(conversation_id: conversation.display_id)
+      prompt = service.instance_variable_get(:@messages).map { |item| item[:content] }.join
       history = thread.previous_history
       other_account = create(:account)
       other_inbox = create(:inbox, account: other_account)
       create_list(:conversation, 2, account: other_account, inbox: other_inbox)
       other_conversation = other_account.conversations.order(:id).last
-      other_service = Captain::Copilot::ChatService.new(
-        assistant,
-        user_id: agent.id,
-        copilot_thread_id: thread.id,
-        conversation_id: other_conversation.display_id
-      )
+      other_service = workflow_service(conversation_id: other_conversation.display_id)
 
-      expect(prompt).to include('Visible context')
+      expect(prompt).to include("Conversation ID: #{conversation.display_id}")
       expect(prompt).not_to include('Private context')
       expect(history.size <= Captain::Copilot::Limits::HISTORY_MESSAGES &&
              history.sum { |item| item[:content].to_s.length } <= Captain::Copilot::Limits::HISTORY_CHARACTERS).to be(true)
-      expect(other_service.messages.map { |item| item[:content] }.join).not_to include('Visible context')
+      expect(other_service.instance_variable_get(:@messages).map { |item| item[:content] }.join).not_to include("Conversation ID: #{other_conversation.display_id}")
     end
   end
 
@@ -480,14 +470,12 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   end
 
   describe 'read_tools/E1 tool results', copilot_matrix_cell: 'read_tools/E1' do
-    it 'runs get, search, and summarize tools through the Copilot ChatService tool registry' do
+    it 'runs get, search, and summarize tools through the Copilot TurnService tool registry' do
       public_message = create(:message, conversation: conversation, account: account, inbox: inbox,
                                         message_type: :incoming, content: 'Public customer detail')
       create(:message, conversation: conversation, account: account, inbox: inbox,
                        message_type: :outgoing, private: true, content: 'Private staff note')
-      service = Captain::Copilot::ChatService.new(
-        assistant, user_id: agent.id, copilot_thread_id: thread.id
-      )
+      service = workflow_service
       tools = service.instance_variable_get(:@tools)
       get_result = tools.find { |tool| tool.name == 'get_conversation' }
                         .execute(conversation_id: conversation.display_id)
@@ -536,12 +524,10 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   end
 
   describe 'read_tools/E7 role without read permission', copilot_matrix_cell: 'read_tools/E7' do
-    it 'removes conversation read tools from the real ChatService registry for a role without access' do
+    it 'removes conversation read tools from the real TurnService registry for a role without access' do
       custom_role = create(:custom_role, account: account, permissions: [])
       account.account_users.find_by!(user: agent).update!(role: :agent, custom_role: custom_role)
-      service = Captain::Copilot::ChatService.new(
-        assistant, user_id: agent.id, copilot_thread_id: thread.id
-      )
+      service = workflow_service
 
       expect(service.instance_variable_get(:@tools).map(&:name))
         .not_to include('get_conversation', 'search_conversation', 'summarize_conversation')
@@ -572,9 +558,7 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
                        message_type: :incoming, content: 'Customer-visible text')
       create(:message, conversation: conversation, account: account, inbox: inbox,
                        message_type: :outgoing, private: true, content: 'Secret internal note')
-      service = Captain::Copilot::ChatService.new(
-        assistant, user_id: agent.id, copilot_thread_id: thread.id
-      )
+      service = workflow_service
       tools = service.instance_variable_get(:@tools)
       get_tool = tools.find { |tool| tool.name == 'get_conversation' }
       search_tool = tools.find { |tool| tool.name == 'search_conversation' }
@@ -590,31 +574,24 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   end
 
   describe 'action_proposals/E1 approve and reject', copilot_matrix_cell: 'action_proposals/E1' do
-    it 'creates a proposal through ChatService and applies approve/reject through the action item controller' do
+    it 'keeps legacy proposals readable and applies approve/reject through the action item controller' do
       contact = create(:contact, account: account)
       label = create(:label, account: account)
       thread.copilot_messages.create!(message_type: :user, message: { content: 'Please add this label.' })
-      service = Captain::Copilot::ChatService.new(
-        assistant, user_id: agent.id, copilot_thread_id: thread.id
-      )
-      tool = service.instance_variable_get(:@tools).find { |candidate| candidate.name == 'propose_action' }
-      proposal = tool.execute(
-        action: 'add_label', target: { 'type' => 'Contact', 'id' => contact.id },
-        payload: { 'label_id' => label.id }
-      )
+      service = Captain::Copilot::ActionItemService.new(thread: thread, user: agent)
+      proposal = service.propose(action_name: 'add_label', target_type: 'Contact', target_id: contact.id,
+                                 payload: { 'label_id' => label.id }, turn_count: 1)
 
-      post "/api/v1/accounts/#{account.id}/captain/copilot_action_items/#{proposal[:proposal_id]}/approve",
+      post "/api/v1/accounts/#{account.id}/captain/copilot_action_items/#{proposal.id}/approve",
            params: { copilot_thread_id: thread.id }, headers: agent.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body['status']).to eq('executed')
       expect(contact.reload.label_list).to include(label.title)
 
-      second_proposal = tool.execute(
-        action: 'add_label', target: { 'type' => 'Contact', 'id' => contact.id },
-        payload: { 'label_id' => create(:label, account: account).id }
-      )
-      post "/api/v1/accounts/#{account.id}/captain/copilot_action_items/#{second_proposal[:proposal_id]}/reject",
+      second_proposal = service.propose(action_name: 'add_label', target_type: 'Contact', target_id: contact.id,
+                                        payload: { 'label_id' => create(:label, account: account).id }, turn_count: 2)
+      post "/api/v1/accounts/#{account.id}/captain/copilot_action_items/#{second_proposal.id}/reject",
            params: { copilot_thread_id: thread.id }, headers: agent.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)

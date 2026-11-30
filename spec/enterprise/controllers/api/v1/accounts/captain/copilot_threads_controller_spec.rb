@@ -81,7 +81,6 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotThreads', type: :request do
 
           expect(response).to have_http_status(:unprocessable_entity)
           expect(CopilotMessage.count).to be_zero
-          expect(Captain::Copilot::ResponseJob).not_to have_been_enqueued
           expect(Captain::Copilot::ReplySuggestionJob).not_to have_been_enqueued
         end
 
@@ -265,7 +264,6 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotThreads', type: :request do
 
           expect(message.copilot_run).to have_attributes(user: agent, account: account, copilot_thread: thread)
           expect(Captain::Copilot::TurnJob).to have_been_enqueued.with(message.copilot_run.id)
-          expect(Captain::Copilot::ResponseJob).not_to have_been_enqueued
         end
 
         it 'truncates the thread title but stores the full message when the message exceeds 255 characters' do

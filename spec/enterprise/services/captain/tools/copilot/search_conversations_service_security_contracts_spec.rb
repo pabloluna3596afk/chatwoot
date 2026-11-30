@@ -12,17 +12,8 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
   end
 
   it 'does not expose account or user identifiers as model-controlled tool parameters' do
-    tool_classes = Captain::Copilot::TurnService::TOOLS + [Captain::Tools::Copilot::ProposeActionService]
-    tool_classes.each do |tool_class|
-      tool = if tool_class == Captain::Tools::Copilot::ProposeActionService
-               tool_class.new(
-                 assistant,
-                 copilot_thread: create(:captain_copilot_thread, account: account, user: user, assistant: assistant),
-                 user: user
-               )
-             else
-               tool_class.new(assistant, user: user)
-             end
+    Captain::Copilot::TurnService::TOOLS.each do |tool_class|
+      tool = tool_class.new(assistant, user: user)
       properties = tool.parameters_schema.fetch('properties', {})
       expect(properties.keys.map(&:to_s)).not_to include('account_id', 'user_id'), "#{tool_class.name} accepts a principal identifier"
       expect(tool.parameters_schema.fetch('additionalProperties')).to be(false)
