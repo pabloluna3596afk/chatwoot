@@ -1,4 +1,5 @@
 require 'rails_helper'
+require 'google/cloud/errors'
 
 RSpec.describe Captain::Conversation::TranslatorService do
   let(:account) { create(:account) }
