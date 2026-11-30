@@ -4141,3 +4141,10 @@ RSpec lo ejecuta el PM; no se verificó en navegador por restricción explícita
   exactos de Vitest UTC/Guayaquil, ESLint y tabla A1–A8 en el informe externo
   `docs-crm/codex/tabla-seguridad-1c.md`. Sin migraciones, schema, dependencias, Docker, navegador, push ni PR.
   Aprobación visual pendiente del dueño antes de cualquier PR. No se certifica cierre completo sin las pruebas pendientes.
+
+### B-NEW-327 - Banda decorativa de Super Admin (2026-11-30)
+
+- **Archivos:** `app/javascript/dashboard/assets/scss/super_admin/_utilities.scss`, `app/javascript/entrypoints/superadmin.scss` y vistas dashboard, `_hero`, `_standalone` de Super Admin.
+- **Problema:** el rediseño sustituyó el mosaico azul upstream por fondos planos en dashboard/hero y lo omitió en login/OTP.
+- **Cambio:** recupera `bg-pixel-band` con los tokens compartidos claro/oscuro, las máscaras y la opacidad de upstream, sin modificar formularios ni lógica.
+- **Cómo probar:** build Vite y controladores Super Admin sobre `git archive HEAD`; PM verifica dashboard, hero y login/OTP en ambos temas. Revisión visual pendiente; sin preview ni navegador por instrucción del brief.
