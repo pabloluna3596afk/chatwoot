@@ -121,7 +121,9 @@ class Captain::Scenario < ApplicationRecord
   def resolve_tool_instance(tool_metadata)
     tool_id = tool_metadata[:id]
 
-    if tool_metadata[:custom]
+    if tool_metadata[:mcp]
+      assistant.mcp_agent_tools.tool(tool_id)
+    elsif tool_metadata[:custom]
       custom_tool = assistant.custom_tools.enabled.find_by(slug: tool_id)
       custom_tool&.tool(assistant)
     else

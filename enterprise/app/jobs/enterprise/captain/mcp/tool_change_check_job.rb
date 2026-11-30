@@ -6,7 +6,6 @@
 # a Connection error ends the run. As the number of servers grows, this job should enqueue one job per server instead,
 # as Channels::Whatsapp::HealthSyncSchedulerJob does.
 module Enterprise::Captain::Mcp::ToolChangeCheckJob
-
   def perform
     Captain::McpServer.enabled.for_enabled_accounts.where(id: Captain::McpTool.select(:mcp_server_id)).find_each do |server|
       server.refresh_live_tools(Captain::Mcp::Connection.new(server))

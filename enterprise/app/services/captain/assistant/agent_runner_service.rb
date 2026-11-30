@@ -140,14 +140,13 @@ class Captain::Assistant::AgentRunnerService
   end
 
   def configure_custom_tools(agent)
-    return agent unless agent.tools.any?(Captain::Tools::HttpTool) || can_verify_email?
+    return agent if agent.tools.empty? && !can_verify_email?
 
-    tool_class = @source.present? ? Captain::Tools::CopilotHttpTool : Captain::Tools::PublicHttpTool
-    tools = agent.tools.map do |tool|
-      next tool unless tool.is_a?(Captain::Tools::HttpTool)
-
-      tool.custom_tool.tool(@assistant, base_class: tool_class)
-    end
+    tools = if @source.present?
+              agent.tools.map(&:for_copilot)
+            else
+              agent.tools.map { |tool| tool.is_a?(Captain::Tools::HttpTool) ? tool.custom_tool.tool(@assistant) : tool }
+            end
     agent.clone(tools: tools + email_verification_tools)
   end
 

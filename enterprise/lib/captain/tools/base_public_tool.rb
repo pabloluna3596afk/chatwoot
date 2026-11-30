@@ -1,6 +1,8 @@
 require 'agents'
 
 class Captain::Tools::BasePublicTool < Agents::Tool
+  NEWER_MESSAGE_ARRIVED = 'Tool skipped because a newer customer message arrived'.freeze
+
   def self.model_fills_verified_values? = false
 
   def initialize(assistant)
@@ -21,9 +23,7 @@ class Captain::Tools::BasePublicTool < Agents::Tool
     Captain::Assistant::TransientErrors.mark_side_effect!(tool_context.state.dig(:conversation, :id)) unless read_only?
     return super unless captain_v2_enabled?
     return super if read_only?
-    if newer_customer_message_arrived?(tool_context.state)
-      return failure_result('Tool skipped because a newer customer message arrived', tool_context.state)
-    end
+    return failure_result(NEWER_MESSAGE_ARRIVED, tool_context.state) if newer_customer_message_arrived?(tool_context.state)
 
     super
   end
