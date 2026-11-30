@@ -501,6 +501,7 @@ en:
         not_sent_due_to_messaging_window: 'Auto-resolve message not sent due to outgoing message restrictions'
       muted: '%{user_name} has muted the conversation'
       unmuted: '%{user_name} has unmuted the conversation'
+      via_copilot: '%{activity} via Copilot'
       auto_resolution_message: 'Resolving the conversation as it has been inactive for a while. Please start a new conversation if you need further assistance.'
     templates:
       greeting_message_body: '%{account_name} typically replies in a few hours.'
@@ -785,6 +786,11 @@ en:
       no_outstanding_questions: 'no outstanding questions'
       pending_clarification: 'pending clarification from customer'
     copilot:
+      approval_superseded: 'The agent sent a new message instead of approving this change.'
+      approval_rejected: 'The agent rejected this change.'
+      approval_already_decided: 'This change has already been approved or rejected.'
+      approval_expired: 'The agent did not approve this change within %{minutes} minutes.'
+      approval_expired_notice: 'This change expired. Ask Copilot to propose it again.'
       review_progress: "Processed %{done} of %{total} conversations"
       stopped: 'The agent stopped this before it finished.'
       working: 'Copilot is still working on your last message. Stop it or wait for the answer.'
@@ -810,6 +816,7 @@ en:
         continue_review: 'Continuing the review'
         get_data: 'Selecting records'
         display: 'Reading saved records'
+        act: 'Preparing a change'
         propose_action: 'Preparing a proposal'
       using_tool: 'Using tool %{function_name}'
       completed_tool_call: 'Completed %{function_name} tool call'

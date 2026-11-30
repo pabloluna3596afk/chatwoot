@@ -5,6 +5,7 @@ class Captain::Copilot::RecoverRunsJob < ApplicationJob
   STALE_AFTER = 5.minutes
 
   def perform
+    recover_actions
     recover_reviews
     CopilotRun::Turn.finished.where("context ->> 'usage_state' = ?", 'reserved').find_each do |run|
       Captain::Copilot::RunUsage.new(run).reconcile!
@@ -16,6 +17,22 @@ class Captain::Copilot::RecoverRunsJob < ApplicationJob
   end
 
   private
+
+  def recover_actions
+    CopilotRun::Action.unfinished.find_each do |run|
+      run.copilot_thread.with_lock do
+        run.turn.with_lock do
+          if run.turn.finished?
+            run.stop
+          elsif run.awaiting_approval?
+            run.expire if run.approval_expired?
+          elsif run.updated_at < STALE_AFTER.ago && (!run.lease_until || run.lease_until.past?)
+            Captain::Copilot::ActionJob.perform_later(run.id)
+          end
+        end
+      end
+    end
+  end
 
   def recover_reviews
     CopilotRun::Review.unfinished.where(updated_at: ...30.minutes.ago).find_each do |review|

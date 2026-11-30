@@ -81,6 +81,7 @@ class CopilotRun::Turn < CopilotRun
 
       release!(:incomplete, error: I18n.t('captain.copilot.stopped'))
       CopilotRun::Review.unfinished.where(copilot_tool_call: tool_calls).find_each(&:stop)
+      CopilotRun::Action.unfinished.where(copilot_tool_call: tool_calls).find_each(&:stop)
       Captain::Copilot::RunUsage.new(self).reconcile!
       copilot_message.update!(message: copilot_message.message.merge('status' => 'stopped'))
       stop_steps

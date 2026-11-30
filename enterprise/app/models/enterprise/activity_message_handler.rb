@@ -31,6 +31,10 @@ module Enterprise::ActivityMessageHandler
 
   def activity_message_params(content, content_attributes: nil, names: [])
     content_attributes = captain_control_activity_attributes(content_attributes)
+    if Current.executed_by.instance_of?(CopilotRun::Action)
+      attributes = (content_attributes || {}).deep_merge(activity: { source: { type: 'copilot', run_id: Current.executed_by.id } })
+      return super(I18n.t('conversations.activity.via_copilot', activity: content), content_attributes: attributes, names: names)
+    end
     return super unless Current.executed_by.instance_of?(Captain::Assistant)
 
     attributes = (content_attributes || {}).deep_merge(activity: { source: { type: 'captain', name: Current.executed_by.name } })

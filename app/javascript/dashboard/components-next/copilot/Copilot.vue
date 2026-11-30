@@ -12,6 +12,7 @@ import CopilotThinkingGroup from './CopilotThinkingGroup.vue';
 import ToggleCopilotAssistant from './ToggleCopilotAssistant.vue';
 import CopilotEmptyState from './CopilotEmptyState.vue';
 import CopilotActionCard from './CopilotActionCard.vue';
+import CopilotApprovalMessage from './CopilotApprovalMessage.vue';
 
 const props = defineProps({
   fullScreen: { type: Boolean, default: false },
@@ -111,7 +112,7 @@ const groupedMessages = computed(() => {
   return result;
 });
 const isLastMessageFromAssistant = computed(() =>
-  ['assistant', 'action_item'].includes(
+  ['assistant', 'action_item', 'assistant_approval'].includes(
     groupedMessages.value.at(-1)?.message_type
   )
 );
@@ -135,7 +136,11 @@ const isTyping = computed(() => {
   );
   if (!lastUser || lastUser.message?.status === 'stopped') return false;
   return !props.messages.some(
-    item => item.message_type === 'assistant' && item.id > lastUser.id
+    item =>
+      (item.message_type === 'assistant' ||
+        (item.message_type === 'assistant_approval' &&
+          item.message.approval.status === 'awaiting_approval')) &&
+      item.id > lastUser.id
   );
 });
 const toggleHistory = () => {
@@ -333,6 +338,10 @@ watch(
               @edit="emit('editAction', $event)"
             />
           </div>
+          <CopilotApprovalMessage
+            v-else-if="item.message_type === 'assistant_approval'"
+            :message="item.message"
+          />
           <CopilotThinkingGroup
             v-else
             :messages="item.messages"

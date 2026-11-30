@@ -12,7 +12,8 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
   TOOLS = (Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES - [Captain::Tools::SearchDocumentationService] +
            [Captain::Tools::Copilot::GetReportService, Captain::Tools::Copilot::GetAccountDirectoryService]).freeze
   WORKFLOW_TOOLS = [Captain::Tools::Copilot::GetDataService, Captain::Tools::Copilot::DisplayService,
-                    Captain::Tools::Copilot::ReviewConversationsService, Captain::Tools::Copilot::ContinueReviewService].freeze
+                    Captain::Tools::Copilot::ReviewConversationsService, Captain::Tools::Copilot::ContinueReviewService,
+                    Captain::Tools::Copilot::ActService].freeze
 
   def initialize(run, token)
     super(feature: 'copilot_workflows', account: run.account)
@@ -52,9 +53,7 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
   def build_tools
     @propose_action_tool = Captain::Tools::Copilot::ProposeActionService.new(@assistant, user: @user, copilot_thread: @run.copilot_thread)
     tools = TOOLS.map { |tool| tool.new(@assistant, user: @user) } + [@propose_action_tool]
-    tools += WORKFLOW_TOOLS.map do |tool|
-      tool.new(@assistant, user: @user, run: @run, lease_token: @token)
-    end
+    tools += WORKFLOW_TOOLS.map { |tool| tool.new(@assistant, user: @user, run: @run, lease_token: @token) }
     limiter = Captain::Copilot::ToolCallLimiter.new
     tools.each { |tool| tool.copilot_tool_call_limiter = limiter }
     tools.select(&:active?).each { |tool| wrap_tool(tool) }
@@ -172,6 +171,8 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
     # An assistant's own instructions may give links to share.
     response['content'] = Captain::Copilot::LinkCheck.new(known_texts + @messages.pluck(:content), run_id: @run.id).strip(response['content'].to_s)
     raise ArgumentError, 'Copilot returned an empty answer' if response['content'].blank?
+
+    return response if CopilotRun::Action.exists?(copilot_tool_call: @run.tool_calls)
 
     Captain::Copilot::ProposalClaimValidator.call(
       thread: @run.copilot_thread, proposal_tool: @propose_action_tool, result: response.merge('run_id' => @run.id)
