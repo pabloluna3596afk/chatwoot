@@ -25,7 +25,9 @@ const closeDropdowns = except => {
 document.addEventListener('click', event => {
   const { target } = event;
 
-  const secretButton = target.closest('[data-secret-toggle], [data-secret-copy]');
+  const secretButton = target.closest(
+    '[data-secret-toggle], [data-secret-copy]'
+  );
   if (secretButton) {
     event.preventDefault();
     const container = secretButton.closest('[data-secret]');
