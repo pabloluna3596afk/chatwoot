@@ -2,9 +2,9 @@ import { mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import AppointmentOriginLogo from '../AppointmentOriginLogo.vue';
 
-const mountLogo = origin =>
+const mountLogo = (origin, singleIcon = false) =>
   mount(AppointmentOriginLogo, {
-    props: { origin },
+    props: { origin, singleIcon },
     global: {
       plugins: [
         createStore({
@@ -68,3 +68,25 @@ describe('AppointmentOriginLogo', () => {
     expect(mountLogo(null).html()).toBe('<!--v-if-->');
   });
 });
+
+it.each(['conversation', 'crm', 'google'])(
+  'keeps only the %s origin icon and explains Captain',
+  async type => {
+    const wrapper = mountLogo({ type, by_captain: true }, true);
+    expect(
+      wrapper.find('[data-testid="appointment-origin-captain"]').exists()
+    ).toBe(false);
+    expect(
+      wrapper
+        .get(`[data-testid="appointment-origin-${type}"]`)
+        .attributes('aria-label')
+    ).toContain('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN');
+    await wrapper.setProps({ origin: { type, by_captain: false } });
+    expect(
+      wrapper
+        .get(`[data-testid="appointment-origin-${type}"]`)
+        .attributes('aria-label')
+    ).not.toContain('CAPTAIN');
+    wrapper.unmount();
+  }
+);

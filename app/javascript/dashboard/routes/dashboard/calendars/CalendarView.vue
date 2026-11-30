@@ -5,6 +5,7 @@ import {
   visibleCalendarEvents,
 } from 'dashboard/helper/appointmentStatus';
 import { computed, onMounted, ref, watch } from 'vue';
+import { useNow } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
@@ -13,14 +14,14 @@ import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useAlert } from 'dashboard/composables';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import Button from 'dashboard/components-next/button/Button.vue';
-import OutlinedAttributeField from 'dashboard/components-next/CustomAttributes/OutlinedAttributeField.vue';
-import OutlinedSelectField from 'dashboard/components-next/CustomAttributes/OutlinedSelectField.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import WeekGrid from './WeekGrid.vue';
 import AgendaSidebar from './AgendaSidebar.vue';
 import CalendarLegend from './CalendarLegend.vue';
+import { appointmentOriginLabel } from 'dashboard/helper/calendarLabels';
 import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
 import EventModal from './EventModal.vue';
 import googleLogo from 'dashboard/assets/images/integrations/google.svg';
@@ -40,6 +41,7 @@ import { useCalendarCancelledVisibility } from 'dashboard/helper/useCalendarCanc
 
 const {
   timezone,
+  todayKey,
   calendarEventTooltip,
   compareEventsByStart,
   eventDateKey,
@@ -64,55 +66,69 @@ const calendars = ref([]);
 const events = ref([]);
 const selectedConnectionId = ref('');
 const selectedCalendarId = ref('');
+const now = useNow({ interval: 60_000 });
 const weekStartKey = ref(startOfWeekKey());
 const modalRef = ref(null);
 const showMenu = ref(false);
-const showAccountMenu = ref(false);
+const calendarChoices = ref([]);
+const calendarChoiceErrors = ref([]);
 const { showCancelled } = useCalendarCancelledVisibility();
-const AGENDA_DAYS = 14;
+const AGENDA_DAYS = 7;
 
 const visibleEvents = computed(() =>
   visibleCalendarEvents(events.value, showCancelled.value)
 );
 
-const calendarOutlineOptions = computed(() =>
-  calendars.value.map(item => ({
-    id: item.id,
-    name: calendarDisplayName(item, t),
-  }))
-);
-
-const selectedCalendarItem = computed(
-  () =>
-    calendarOutlineOptions.value.find(
-      item => item.id === selectedCalendarId.value
-    ) || null
-);
-
-const onCalendarSelect = item => {
-  if (item?.id) selectedCalendarId.value = item.id;
-};
-
 const providerLogoFor = provider =>
   provider === 'microsoft' ? microsoftLogo : googleLogo;
-
 const selectedConnection = computed(() =>
   connections.value.find(item => String(item.id) === selectedConnectionId.value)
 );
-
-const selectedConnectionLabel = computed(() =>
-  connectionDisplayName(selectedConnection.value, t)
+const calendarOptions = computed(() =>
+  calendarChoices.value.map(item => ({
+    value: `${item.connection.id}:${item.id}`,
+    label: `${calendarDisplayName(item, t)} · ${item.connection.email || connectionDisplayName(item.connection, t)}`,
+    group: String(item.connection.id),
+  }))
 );
-
-const selectConnection = connectionId => {
-  selectedConnectionId.value = String(connectionId);
-  showAccountMenu.value = false;
+const calendarGroups = computed(() =>
+  connections.value.map(item => ({
+    key: String(item.id),
+    label: connectionDisplayName(item, t),
+    emptyState: calendarChoiceErrors.value.includes(String(item.id))
+      ? t('SIDEBAR.CALENDAR_PAGE.MODAL.CALENDAR_LOAD_ERROR')
+      : '',
+  }))
+);
+const selectedChoice = computed(
+  () => `${selectedConnectionId.value}:${selectedCalendarId.value}`
+);
+const selectedChoiceLabel = computed(
+  () =>
+    calendarOptions.value.find(item => item.value === selectedChoice.value)
+      ?.label || ''
+);
+const selectCalendar = value => {
+  const choice = calendarChoices.value.find(
+    item => `${item.connection.id}:${item.id}` === value
+  );
+  if (!choice) return;
+  selectedCalendarId.value = choice.id;
+  selectedConnectionId.value = String(choice.connection.id);
 };
 
 const weekLabel = computed(() => {
   const start = weekStartKey.value;
   const end = addDaysKey(start, 6);
-  return `${formatDayLabel(start, locale.value)} - ${formatDayLabel(end, locale.value)}`;
+  const date = key => new Date(`${key}T12:00:00Z`);
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  const sameYear = start.slice(0, 4) === end.slice(0, 4);
+  const format = (key, options) =>
+    new Intl.DateTimeFormat(locale.value, {
+      ...options,
+      timeZone: 'UTC',
+    }).format(date(key));
+  return `${format(start, { day: 'numeric', ...(!sameMonth && { month: 'short' }), ...(!sameYear && { year: 'numeric' }) })} – ${format(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
 });
 
 const groupsForDays = days =>
@@ -120,13 +136,31 @@ const groupsForDays = days =>
     addDaysKey(weekStartKey.value, index)
   ).map(dateKey => ({
     key: dateKey,
+    today: dateKey === todayKey(now.value),
     label: formatDayLabel(dateKey, locale.value),
     events: visibleEvents.value
       .filter(event => eventDateKey(event.start) === dateKey)
       .sort(compareEventsByStart),
   }));
 
-const weekGroups = computed(() => groupsForDays(7));
+const weekGroups = computed(() => {
+  const groups = [];
+  groupsForDays(7).forEach(day => {
+    const previous = groups.at(-1);
+    if (
+      !day.events.length &&
+      !day.today &&
+      previous &&
+      !previous.today &&
+      !previous.events.length
+    ) {
+      previous.endLabel = day.label;
+    } else {
+      groups.push({ ...day });
+    }
+  });
+  return groups;
+});
 const agendaGroups = computed(() => groupsForDays(AGENDA_DAYS));
 
 const hasConnections = computed(() => connections.value.length > 0);
@@ -181,14 +215,36 @@ const loadCalendars = async () => {
   }
   calendarsReady.value = false;
   try {
-    const response = await calendarRequest.run(signal =>
-      CalendarAPI.getCalendars(selectedConnectionId.value, { signal })
+    const responses = await calendarRequest.run(signal =>
+      Promise.allSettled(
+        connections.value.map(async connection => {
+          const { data } = await CalendarAPI.getCalendars(
+            String(connection.id),
+            { signal }
+          );
+          return (data.payload || [])
+            .filter(item => item.enabled !== false)
+            .map(item => ({ ...item, connection }));
+        })
+      )
     );
-    if (!response) return;
-    const { data } = response;
-    calendars.value = (data.payload || []).filter(
-      item => item.enabled !== false
-    );
+    if (!responses) return;
+    calendarChoiceErrors.value = connections.value
+      .filter((item, index) => responses[index].status === 'rejected')
+      .map(item => String(item.id));
+    const activeResponse =
+      responses[
+        connections.value.findIndex(
+          item => String(item.id) === selectedConnectionId.value
+        )
+      ];
+    if (activeResponse.status === 'rejected') throw activeResponse.reason;
+    calendarChoices.value = responses
+      .filter(response => response.status === 'fulfilled')
+      .flatMap(response => response.value);
+    calendars.value = calendarChoices.value
+      .filter(item => String(item.connection.id) === selectedConnectionId.value)
+      .map(({ connection, ...item }) => item);
     const current = calendars.value.find(
       item => item.id === selectedCalendarId.value
     );
@@ -314,135 +370,160 @@ onMounted(loadConnections);
 
 <template>
   <section class="flex flex-col w-full h-full min-w-0 bg-n-surface-1">
-    <header class="flex flex-wrap items-end gap-x-3 gap-y-2 px-4 py-3 min-w-0">
-      <h1 class="shrink-0 self-center text-heading-1 text-n-slate-12">
+    <header
+      class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 md:flex md:flex-wrap"
+    >
+      <h1 class="text-heading-1 text-n-slate-12">
         {{ $t('SIDEBAR.CALENDAR_PAGE.TITLE') }}
       </h1>
-      <template v-if="hasConnections">
-        <div class="w-40 xl:w-48 min-w-[6rem]">
-          <OutlinedAttributeField
-            :label="$t('SIDEBAR.CALENDAR_PAGE.ACCOUNT')"
-            filled
-            :focused="showAccountMenu"
-          >
-            <MenuPopover
-              v-model:open="showAccountMenu"
-              :label="$t('SIDEBAR.CALENDAR_PAGE.ACCOUNT')"
-              :menu-items="
-                connections.map(connection => ({
-                  label: connectionDisplayName(connection, t),
-                  value: connection.id,
-                  connection,
-                  isSelected: String(connection.id) === selectedConnectionId,
-                }))
-              "
-              @action="selectConnection($event.value)"
-            >
-              <template #trigger>
-                <button
-                  type="button"
-                  class="flex w-full items-center gap-1.5 min-w-0"
-                  :aria-expanded="showAccountMenu"
-                  :aria-label="$t('SIDEBAR.CALENDAR_PAGE.ACCOUNT')"
-                  @click="showAccountMenu = !showAccountMenu"
+      <div
+        v-if="hasConnections"
+        class="hidden min-w-0 max-w-xs items-center gap-2 md:flex"
+      >
+        <img
+          :src="providerLogoFor(selectedConnection?.provider)"
+          alt=""
+          class="size-4 shrink-0"
+        />
+        <span
+          v-if="calendarOptions.length === 1 && !calendarChoiceErrors.length"
+          class="truncate text-body-main text-n-slate-12"
+          >{{ selectedChoiceLabel }}</span
+        >
+        <ComboBox
+          v-else
+          :model-value="selectedChoice"
+          :options="calendarOptions"
+          :groups="calendarGroups"
+          :allow-deselect="false"
+          :aria-label="$t('SIDEBAR.CALENDAR_PAGE.CALENDAR')"
+          @update:model-value="selectCalendar"
+        />
+      </div>
+      <div
+        v-if="hasConnections"
+        class="col-span-2 row-start-2 flex min-w-0 items-center gap-1 md:ms-auto"
+      >
+        <Button
+          intent="tertiary"
+          size="sm"
+          class="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+          icon="i-lucide-chevron-left"
+          :aria-label="$t('SIDEBAR.CALENDAR_PAGE.PREV_WEEK')"
+          @click="weekStartKey = addDaysKey(weekStartKey, -7)"
+        />
+        <span class="min-w-0 text-body-main font-medium text-n-slate-12">{{
+          weekLabel
+        }}</span>
+        <Button
+          intent="tertiary"
+          size="sm"
+          class="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+          icon="i-lucide-chevron-right"
+          :aria-label="$t('SIDEBAR.CALENDAR_PAGE.NEXT_WEEK')"
+          @click="weekStartKey = addDaysKey(weekStartKey, 7)"
+        />
+        <Button
+          intent="secondary"
+          size="sm"
+          class="ms-auto min-h-11 md:min-h-8"
+          :label="$t('SIDEBAR.CALENDAR_PAGE.THIS_WEEK')"
+          :disabled="weekStartKey === startOfWeekKey()"
+          data-testid="calendar-today"
+          @click="weekStartKey = startOfWeekKey()"
+        />
+      </div>
+      <div
+        v-if="hasConnections"
+        class="col-start-2 row-start-1 flex items-center gap-1 md:ms-2"
+      >
+        <MenuPopover
+          v-model:open="showMenu"
+          :label="$t('SIDEBAR.CALENDAR_PAGE.MORE_OPTIONS')"
+          panel-class="w-80 max-w-[calc(100vw-2rem)]"
+        >
+          <template #trigger>
+            <Button
+              intent="tertiary"
+              size="sm"
+              class="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+              icon="i-lucide-ellipsis-vertical"
+              :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MORE_OPTIONS')"
+              :aria-expanded="showMenu"
+              @click="showMenu = !showMenu"
+            />
+          </template>
+          <template #content>
+            <div class="flex flex-col gap-3 p-3">
+              <div class="md:hidden">
+                <span
+                  v-if="
+                    calendarOptions.length === 1 && !calendarChoiceErrors.length
+                  "
+                  class="text-body-main text-n-slate-12"
+                  >{{ selectedChoiceLabel }}</span
                 >
-                  <img
-                    :src="providerLogoFor(selectedConnection?.provider)"
-                    alt=""
-                    class="size-4 shrink-0 rounded-sm"
-                  />
-                  <span
-                    class="flex-1 truncate text-left text-sm text-n-slate-12"
-                  >
-                    {{ selectedConnectionLabel }}
-                  </span>
-                  <span
-                    class="i-lucide-chevron-down size-3.5 shrink-0 text-n-slate-11"
-                    :class="{ 'rotate-180': showAccountMenu }"
-                  />
-                </button>
-              </template>
-              <template #thumbnail="{ item }">
-                <img
-                  :src="providerLogoFor(item.connection.provider)"
-                  alt=""
-                  class="size-4 shrink-0 rounded-sm"
+                <ComboBox
+                  v-else
+                  :model-value="selectedChoice"
+                  :options="calendarOptions"
+                  :groups="calendarGroups"
+                  :allow-deselect="false"
+                  :aria-label="$t('SIDEBAR.CALENDAR_PAGE.CALENDAR')"
+                  @update:model-value="selectCalendar"
                 />
-              </template>
-            </MenuPopover>
-          </OutlinedAttributeField>
-        </div>
-        <div class="w-40 xl:w-48 min-w-[6rem]">
-          <OutlinedSelectField
-            :label="$t('SIDEBAR.CALENDAR_PAGE.CALENDAR')"
-            :options="calendarOutlineOptions"
-            :selected-item="selectedCalendarItem"
-            :show-search="false"
-            :disabled="!calendars.length"
-            @select="onCalendarSelect"
-          />
-        </div>
-        <div class="ms-auto flex items-center gap-1 min-w-0">
-          <Button
-            icon="i-lucide-chevron-left"
-            faded
-            slate
-            sm
-            :title="$t('SIDEBAR.CALENDAR_PAGE.PREV_WEEK')"
-            @click="weekStartKey = addDaysKey(weekStartKey, -7)"
-          />
-          <span
-            class="min-w-0 truncate px-2 text-sm text-n-slate-12"
-            :title="weekLabel"
-          >
-            {{ weekLabel }}
-          </span>
-          <Button
-            icon="i-lucide-chevron-right"
-            faded
-            slate
-            sm
-            :title="$t('SIDEBAR.CALENDAR_PAGE.NEXT_WEEK')"
-            @click="weekStartKey = addDaysKey(weekStartKey, 7)"
-          />
-          <Button
-            faded
-            slate
-            sm
-            :label="$t('SIDEBAR.CALENDAR_PAGE.THIS_WEEK')"
-            @click="weekStartKey = startOfWeekKey()"
-          />
-        </div>
-        <div v-if="hasConnections" class="flex shrink-0 items-center gap-1">
-          <Button
-            v-if="isAdmin"
-            intent="tertiary"
-            sm
-            icon="i-lucide-settings"
-            :aria-label="$t('CITAS_SETTINGS.CONFIGURE')"
-            data-testid="calendar-settings"
-            @click="goToSettings"
-          />
-          <Button
-            blue
-            sm
-            icon="i-lucide-plus"
-            :label="$t('SIDEBAR.CALENDAR_PAGE.NEW_EVENT')"
-            :disabled="!selectedCalendarId"
-            @click="openCreate({ dateKey: weekStartKey, hours: 9, minutes: 0 })"
-          />
-          <Button
-            faded
-            slate
-            sm
-            icon="i-lucide-ellipsis-vertical"
-            :title="$t('SIDEBAR.CALENDAR_PAGE.SHOW_CANCELLED')"
-            :aria-expanded="showMenu"
-            aria-controls="calendar-cancelled-visibility"
-            @click="showMenu = !showMenu"
-          />
-        </div>
-      </template>
+                <Button
+                  v-if="isAdmin"
+                  intent="link"
+                  size="sm"
+                  class="min-h-11"
+                  :label="$t('CITAS_SETTINGS.CONFIGURE')"
+                  @click="goToSettings"
+                />
+              </div>
+              <label
+                id="calendar-cancelled-visibility"
+                class="flex min-h-11 items-center justify-between gap-3 text-body-main text-n-slate-12"
+              >
+                {{ $t('SIDEBAR.CALENDAR_PAGE.SHOW_CANCELLED') }}
+                <Switch
+                  v-model="showCancelled"
+                  :aria-label="$t('SIDEBAR.CALENDAR_PAGE.SHOW_CANCELLED')"
+                />
+              </label>
+              <CalendarLegend />
+            </div>
+          </template>
+        </MenuPopover>
+        <Button
+          v-if="isAdmin"
+          intent="tertiary"
+          size="sm"
+          class="hidden md:inline-flex"
+          icon="i-lucide-settings"
+          :aria-label="$t('CITAS_SETTINGS.CONFIGURE')"
+          data-testid="calendar-settings"
+          @click="goToSettings"
+        />
+        <Button
+          intent="primary"
+          size="sm"
+          icon="i-lucide-plus"
+          class="hidden md:inline-flex"
+          :label="$t('SIDEBAR.CALENDAR_PAGE.NEW_EVENT')"
+          :disabled="!selectedCalendarId"
+          @click="openCreate({ dateKey: weekStartKey, hours: 9, minutes: 0 })"
+        />
+        <Button
+          intent="primary"
+          size="sm"
+          icon="i-lucide-plus"
+          class="min-h-11 min-w-11 md:hidden"
+          :aria-label="$t('SIDEBAR.CALENDAR_PAGE.NEW_EVENT')"
+          :disabled="!selectedCalendarId"
+          @click="openCreate({ dateKey: weekStartKey, hours: 9, minutes: 0 })"
+        />
+      </div>
     </header>
 
     <div v-if="!showGrid" class="flex-1 bg-n-surface-1">
@@ -484,20 +565,6 @@ onMounted(loadConnections);
     </div>
 
     <div v-else class="flex flex-col flex-1 min-h-0">
-      <div
-        class="flex flex-wrap items-center gap-3 px-4 pb-2 text-xs text-n-slate-11"
-        :class="{ 'md:hidden': !showMenu }"
-      >
-        <CalendarLegend class="md:hidden flex-1 !flex-row flex-wrap gap-3" />
-        <label
-          v-if="showMenu"
-          id="calendar-cancelled-visibility"
-          class="ms-auto flex shrink-0 items-center gap-3 text-n-slate-12"
-        >
-          {{ $t('SIDEBAR.CALENDAR_PAGE.SHOW_CANCELLED') }}
-          <Switch v-model="showCancelled" />
-        </label>
-      </div>
       <div class="flex flex-1 min-h-0">
         <AgendaSidebar :groups="agendaGroups" @event-click="openEvent" />
         <div class="flex flex-col flex-1 min-h-0 min-w-0">
@@ -506,6 +573,7 @@ onMounted(loadConnections);
             :events="visibleEvents"
             :hour-start="hourStart"
             :hour-end="hourEnd"
+            :working-days="selectedCalendar?.working_days"
             @slot-click="openCreate"
             @event-click="openEvent"
           />
@@ -514,22 +582,45 @@ onMounted(loadConnections);
               <section
                 v-for="group in weekGroups"
                 :key="group.key"
-                class="rounded-xl border border-n-weak bg-n-card p-4"
+                class="min-w-0"
               >
-                <h2 class="text-sm font-medium text-n-slate-12 capitalize mb-3">
-                  {{ group.label }}
+                <h2
+                  class="sticky top-0 bg-n-surface-1 py-2 text-xs font-medium capitalize"
+                  :class="{
+                    'inline-block': !group.events.length,
+                    'text-n-blue-11': group.today,
+                    'text-n-slate-12': !group.today,
+                  }"
+                >
+                  {{ group.label
+                  }}<template v-if="group.endLabel">
+                    {{ `– ${group.endLabel}` }}
+                  </template>
                 </h2>
-                <p v-if="!group.events.length" class="text-sm text-n-slate-10">
-                  {{ $t('SIDEBAR.CALENDAR_PAGE.NO_EVENTS') }}
+                <p
+                  v-if="!group.events.length"
+                  class="ms-2 inline text-xs text-n-slate-10"
+                >
+                  {{ $t('SIDEBAR.CALENDAR_PAGE.NO_APPOINTMENTS') }}
                 </p>
                 <div v-else class="flex flex-col gap-0.5">
                   <button
                     v-for="event in group.events"
                     :key="event.id"
                     type="button"
-                    class="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left"
-                    :class="calendarEventStyle(event).surface"
+                    class="flex min-h-11 w-full items-start gap-2 rounded-md px-2 py-2 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
                     :title="calendarEventTooltip(event, t)"
+                    :aria-label="
+                      [
+                        calendarEventTooltip(event, t),
+                        appointmentOriginLabel(event.origin, t),
+                        event.origin?.by_captain
+                          ? t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN')
+                          : '',
+                      ]
+                        .filter(Boolean)
+                        .join('\n')
+                    "
                     @click="openEvent(event)"
                   >
                     <span
@@ -537,16 +628,24 @@ onMounted(loadConnections);
                       :class="calendarEventStyle(event).dot"
                       aria-hidden="true"
                     />
+                    <span
+                      class="w-12 shrink-0 text-xs tabular-nums text-n-slate-11"
+                      >{{
+                        event.all_day
+                          ? $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY')
+                          : formatTime(event.start)
+                      }}</span
+                    >
                     <span class="min-w-0 flex-1">
                       <span
                         v-if="isCancelledEvent(event)"
-                        class="block text-[10px] font-medium text-n-ruby-11"
+                        class="block text-xs font-medium text-n-ruby-11"
                       >
                         {{ $t('SIDEBAR.CALENDAR_PAGE.DELETED') }}
                       </span>
                       <span class="flex items-center gap-1.5">
                         <span
-                          class="flex-1 text-sm truncate"
+                          class="min-w-0 flex-1 text-sm truncate"
                           :class="
                             isCancelledEvent(event)
                               ? 'text-n-ruby-11 line-through'
@@ -556,6 +655,8 @@ onMounted(loadConnections);
                           {{ event.summary }}
                         </span>
                         <AppointmentOriginLogo
+                          single-icon
+                          class="ms-auto shrink-0"
                           :origin="event.origin"
                           :size="14"
                         />
@@ -568,11 +669,6 @@ onMounted(loadConnections);
                             : 'text-n-slate-11'
                         "
                       >
-                        {{
-                          event.all_day
-                            ? $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY')
-                            : formatTime(event.start)
-                        }}
                         <template
                           v-if="
                             event.deleted_by?.name || event.created_by?.name

@@ -176,12 +176,11 @@ it('loads the owner options on edit and allows a second connection on create', a
   await wrapper.vm.open({ defaults: { connectionId: '1' } });
   await flushPromises();
   const state = wrapper.vm.$.setupState;
-  const connection = wrapper
-    .findAllComponents({ name: 'OutlinedSelectField' })
-    .find(
-      field => field.attributes('data-testid') === 'appointment-connection'
-    );
-  expect(connection.props('disabled')).toBe(false);
+  const picker = wrapper.getComponent('[data-testid="appointment-calendar"]');
+  expect(picker.props('options').map(option => option.value)).toEqual([
+    '1:shared',
+    '2:shared',
+  ]);
   state.connectionId = '2';
   await flushPromises();
   expect(CalendarAPI.getCalendars.mock.lastCall[0]).toBe('2');
@@ -190,8 +189,15 @@ it('loads the owner options on edit and allows a second connection on create', a
     event: { id: 'owned', connection_id: 2, calendar_id: 'shared' },
   });
   await flushPromises();
-  expect(connection.props('disabled')).toBe(true);
-  expect(state.calendarOptions.map(option => option.value)).toEqual(['shared']);
+  expect(
+    wrapper.findComponent('[data-testid="appointment-calendar"]').exists()
+  ).toBe(false);
+  expect(
+    wrapper.get('[data-testid="appointment-calendar-text"]').exists()
+  ).toBe(true);
+  expect(state.calendarOptions.map(option => option.value)).toEqual([
+    '2:shared',
+  ]);
 });
 
 it('creates on the second connection and keeps that owner when editing', async () => {
@@ -235,7 +241,7 @@ it('creates on the second connection and keeps that owner when editing', async (
 });
 
 it('discards reverse modal calendar results, distinguishes errors and retries', async () => {
-  const wrapper = render(EventModal);
+  const wrapper = render(EventModal, { connections: [{ id: 1 }, { id: 2 }] });
   const old = deferred();
   CalendarAPI.getCalendars.mockReturnValueOnce(old.promise);
   await wrapper.vm.open({ defaults: { connectionId: '1' } });
@@ -247,6 +253,7 @@ it('discards reverse modal calendar results, distinguishes errors and retries', 
   await flushPromises();
   expect(signal.aborted).toBe(true);
   expect(wrapper.vm.$.setupState.calendars).toEqual([{ id: 'shared' }]);
+  CalendarAPI.getCalendars.mockResolvedValueOnce(response([{ id: 'shared' }]));
   CalendarAPI.getCalendars.mockRejectedValueOnce(
     new Error('provider unavailable')
   );

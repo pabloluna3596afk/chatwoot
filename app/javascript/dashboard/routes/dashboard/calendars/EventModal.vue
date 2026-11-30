@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -8,14 +8,18 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
 import DateField from 'next/date-field/DateField.vue';
 import TimeField from 'next/time-field/TimeField.vue';
-import OutlinedSelectField from 'dashboard/components-next/CustomAttributes/OutlinedSelectField.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
+import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
-import { isCancelledEvent } from 'dashboard/helper/appointmentStatus';
+import {
+  calendarEventStyle,
+  isCancelledEvent,
+} from 'dashboard/helper/appointmentStatus';
 import SearchAPI from 'dashboard/api/search';
 import ContactAPI from 'dashboard/api/contacts';
 import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
@@ -27,8 +31,8 @@ import {
   renderInvitation,
 } from 'dashboard/helper/invitationText';
 import {
-  calendarSelectOptions,
-  connectionSelectOptions,
+  calendarDisplayName,
+  connectionDisplayName,
 } from 'dashboard/helper/calendarLabels';
 
 const props = defineProps({
@@ -39,6 +43,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['saved']);
+const invitationId = useId();
 
 const { timezone, dateAndTimeParts, rangeFromStartEnd } = useCalendarTime();
 
@@ -51,6 +56,8 @@ const conversationRequest = useAbortableRequest();
 const invitationRequest = useAbortableRequest();
 const lockRequest = useAbortableRequest();
 const calendars = ref([]);
+const calendarChoices = ref([]);
+const calendarChoiceErrors = ref([]);
 const calendarLoadFailed = ref(false);
 const loadingCalendars = calendarRequest.isPending;
 const isOpen = ref(false);
@@ -69,14 +76,12 @@ const connectionId = ref('');
 const calendarId = ref('');
 const summary = ref('');
 const appointmentStatus = ref('confirmed');
+const initialAppointmentStatus = ref('confirmed');
 const statusOptions = computed(() =>
-  ['confirmed', 'pending_confirmation'].map(value => ({
+  ['confirmed', 'pending_confirmation', 'rescheduled', 'none'].map(value => ({
     value,
-    label: t(`CONVERSATION_SIDEBAR.CALENDAR.STATUS.${value.toUpperCase()}`),
+    label: t(`SIDEBAR.CALENDAR_PAGE.STATUS.${value.toUpperCase()}`),
   }))
-);
-const statusLabel = computed(() =>
-  t(`SIDEBAR.CALENDAR_PAGE.STATUS.${appointmentStatus.value.toUpperCase()}`)
 );
 const date = ref('');
 const time = ref('09:00');
@@ -107,6 +112,7 @@ const saveEmailOnContact = ref(true);
 const invitationAccount = ref({ template: '', location: '' });
 const invitationText = ref('');
 const showInvitationPreview = ref(false);
+const invitationExpanded = ref(false);
 const invitationOwn = ref(false);
 const invitationSaved = ref(false);
 const meetLink = ref('');
@@ -120,50 +126,85 @@ const resolveConversationId = (event, defaults) => {
   return '';
 };
 
-const connectionOptions = computed(() =>
-  connectionSelectOptions(props.connections, t)
-);
-
 const calendarOptions = computed(() =>
-  calendarSelectOptions(calendars.value, t)
+  calendarChoices.value.map(item => ({
+    value: `${item.connection.id}:${item.id}`,
+    label: `${calendarDisplayName(item, t)} · ${item.connection.email || connectionDisplayName(item.connection, t)}`,
+    group: String(item.connection.id),
+  }))
 );
-
-const toMenuOptions = options =>
-  options.map(({ value, label }) => ({ id: value, name: label }));
-const selectedMenuOption = (options, value) =>
-  toMenuOptions(options).find(option => String(option.id) === String(value)) ||
-  null;
-const statusMenuOptions = computed(() => toMenuOptions(statusOptions.value));
-const selectedStatus = computed(() => ({
-  id: appointmentStatus.value,
-  name: statusLabel.value,
-}));
-const connectionMenuOptions = computed(() =>
-  toMenuOptions(connectionOptions.value)
+const calendarGroups = computed(() =>
+  props.connections.map(item => ({
+    key: String(item.id),
+    label: connectionDisplayName(item, t),
+    emptyState: calendarChoiceErrors.value.includes(String(item.id))
+      ? t('SIDEBAR.CALENDAR_PAGE.MODAL.CALENDAR_LOAD_ERROR')
+      : '',
+  }))
 );
-const selectedConnection = computed(() =>
-  selectedMenuOption(connectionOptions.value, connectionId.value)
+const selectedChoice = computed(
+  () => `${connectionId.value}:${calendarId.value}`
 );
-const calendarMenuOptions = computed(() =>
-  toMenuOptions(calendarOptions.value)
+const calendarLabel = computed(
+  () =>
+    calendarOptions.value.find(item => item.value === selectedChoice.value)
+      ?.label || calendarId.value
 );
-const selectedCalendar = computed(() =>
-  selectedMenuOption(calendarOptions.value, calendarId.value)
-);
+const selectCalendar = value => {
+  const choice = calendarChoices.value.find(
+    item => `${item.connection.id}:${item.id}` === value
+  );
+  if (!choice) return;
+  connectionId.value = String(choice.connection.id);
+  calendarId.value = choice.id;
+};
 
 const loadCalendars = async () => {
   calendarRequest.abort();
   calendars.value = [];
   calendarLoadFailed.value = false;
   if (!isOpen.value || !connectionId.value) return;
+  const pickerConnections = isCreate.value
+    ? props.connections
+    : [
+        {
+          ...props.connections.find(
+            item => String(item.id) === connectionId.value
+          ),
+          id: connectionId.value,
+        },
+      ];
   try {
-    const response = await calendarRequest.run(signal =>
-      CalendarAPI.getCalendars(connectionId.value, { signal })
+    const responses = await calendarRequest.run(signal =>
+      Promise.allSettled(
+        pickerConnections.map(async connection => {
+          const { data } = await CalendarAPI.getCalendars(
+            String(connection.id),
+            { signal }
+          );
+          return (data.payload || [])
+            .filter(item => item.enabled !== false)
+            .map(item => ({ ...item, connection }));
+        })
+      )
     );
-    if (!response) return;
-    calendars.value = (response.data.payload || []).filter(
-      item => item.enabled !== false
-    );
+    if (!responses) return;
+    calendarChoiceErrors.value = pickerConnections
+      .filter((item, index) => responses[index].status === 'rejected')
+      .map(item => String(item.id));
+    const activeResponse =
+      responses[
+        pickerConnections.findIndex(
+          item => String(item.id) === connectionId.value
+        )
+      ];
+    if (activeResponse.status === 'rejected') throw activeResponse.reason;
+    calendarChoices.value = responses
+      .filter(response => response.status === 'fulfilled')
+      .flatMap(response => response.value);
+    calendars.value = calendarChoices.value
+      .filter(item => String(item.connection.id) === connectionId.value)
+      .map(({ connection, ...item }) => item);
     if (
       isCreate.value &&
       !calendars.value.some(item => item.id === calendarId.value)
@@ -279,9 +320,26 @@ const activityIcon = action =>
     moved_in_google: 'i-lucide-calendar',
   })[action] || 'i-lucide-dot';
 
+const activityColor = action =>
+  ({
+    created: 'bg-n-teal-3 text-n-teal-11',
+    moved_in_google: 'bg-n-iris-3 text-n-iris-11',
+    deleted: 'bg-n-ruby-3 text-n-ruby-11',
+    updated: 'bg-n-slate-3 text-n-slate-11',
+  })[action] || 'bg-n-slate-3 text-n-slate-11';
+
 const originalRange = ref({});
 const currentRange = computed(() =>
   rangeFromStartEnd(date.value, time.value, endTime.value, originalRange.value)
+);
+const canSelectRescheduled = computed(
+  () =>
+    !isCreate.value &&
+    (initialAppointmentStatus.value === 'rescheduled' ||
+      new Date(currentRange.value.start).getTime() !==
+        new Date(originalRange.value.start).getTime() ||
+      new Date(currentRange.value.end).getTime() !==
+        new Date(originalRange.value.end).getTime())
 );
 const invalidRange = computed(() =>
   Boolean(
@@ -445,6 +503,7 @@ const applyEvent = (event, defaults) => {
   meetLink.value = event?.meet_link || '';
   invitationText.value = event?.invitation_text || '';
   showInvitationPreview.value = false;
+  invitationExpanded.value = false;
   invitationOwn.value = Boolean(event?.invitation_text);
   invitationSaved.value = Boolean(event?.invitation_text);
   contactId.value = event?.contact?.id || defaults.contactId || null;
@@ -456,6 +515,7 @@ const applyEvent = (event, defaults) => {
     Boolean(defaults.hideConversation) && !defaults.conversationId;
   applyBotFollowupDefaults(event, defaults);
   appointmentStatus.value = event?.appointment_status || 'confirmed';
+  initialAppointmentStatus.value = appointmentStatus.value;
   contactEmail.value = event?.contact?.email || defaults.contactEmail || '';
   inviteEmail.value = contactEmail.value;
   saveEmailOnContact.value = !contactEmail.value;
@@ -708,9 +768,10 @@ defineExpose({ open, close });
     <div class="flex flex-col gap-4">
       <p
         v-if="isDeleted"
-        class="rounded-lg bg-n-ruby-3/80 px-3 py-2 text-sm text-n-ruby-11"
+        class="flex flex-wrap items-center gap-2 bg-n-ruby-3 px-3 py-2 text-sm text-n-ruby-11"
       >
-        <span class="block font-medium">
+        <Icon icon="i-lucide-circle-alert" class="size-4 shrink-0" />
+        <span class="font-medium">
           {{ $t('SIDEBAR.CALENDAR_PAGE.DELETED') }}
         </span>
         <span v-if="lockHolder" class="block text-xs mt-0.5">
@@ -724,8 +785,9 @@ defineExpose({ open, close });
       </p>
       <p
         v-else-if="readOnly"
-        class="rounded-lg bg-n-amber-3 px-3 py-2 text-sm text-n-amber-11"
+        class="flex items-center gap-2 bg-n-amber-3 px-3 py-2 text-sm text-n-amber-11"
       >
+        <Icon icon="i-lucide-lock" class="size-4 shrink-0" />
         {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.LOCKED', { name: lockHolder }) }}
       </p>
       <TabBar
@@ -737,39 +799,77 @@ defineExpose({ open, close });
       <template v-if="showEventTab">
         <Input
           v-model="summary"
+          class="sm:!grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center sm:gap-2 [&>label]:text-body-main [&>label]:font-normal [&>label]:text-n-slate-11"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE')"
           :placeholder="$t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE_PLACEHOLDER')"
           :disabled="readOnly"
         />
-        <OutlinedSelectField
-          :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS')"
-          :options="statusMenuOptions"
-          :selected-item="selectedStatus"
-          :show-search="false"
-          :disabled="readOnly"
-          data-testid="appointment-status"
-          @select="option => (appointmentStatus = option.id)"
-        />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <OutlinedSelectField
-            :label="$t('SIDEBAR.CALENDAR_PAGE.ACCOUNT')"
-            :options="connectionMenuOptions"
-            :selected-item="selectedConnection"
-            :show-search="false"
-            :disabled="readOnly || !isCreate"
-            data-testid="appointment-connection"
-            @select="option => (connectionId = String(option.id))"
-          />
-          <OutlinedSelectField
-            :label="$t('SIDEBAR.CALENDAR_PAGE.CALENDAR')"
-            :options="calendarMenuOptions"
-            :selected-item="selectedCalendar"
-            :show-search="false"
-            :disabled="
-              readOnly || !isCreate || loadingCalendars || calendarLoadFailed
+        <div
+          class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
+        >
+          <span class="text-body-main text-n-slate-11">{{
+            $t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS')
+          }}</span>
+          <div
+            class="flex flex-wrap gap-2"
+            data-testid="appointment-status"
+            role="group"
+            :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS')"
+          >
+            <button
+              v-for="option in statusOptions"
+              :key="option.value"
+              type="button"
+              :data-status="option.value"
+              :aria-pressed="appointmentStatus === option.value"
+              :disabled="
+                readOnly ||
+                (option.value === 'rescheduled' && !canSelectRescheduled)
+              "
+              class="flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-n-slate-12 ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-50"
+              :class="
+                appointmentStatus === option.value
+                  ? 'ring-n-brand bg-n-alpha-2'
+                  : 'ring-n-weak'
+              "
+              @click="appointmentStatus = option.value"
+            >
+              <span
+                class="size-2 rounded-full"
+                :class="
+                  calendarEventStyle({ appointment_status: option.value }).dot
+                "
+                aria-hidden="true"
+              />{{ option.label }}
+            </button>
+          </div>
+        </div>
+        <div
+          class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
+        >
+          <span class="text-body-main text-n-slate-11">{{
+            $t('SIDEBAR.CALENDAR_PAGE.CALENDAR')
+          }}</span>
+          <span
+            v-if="
+              !isCreate ||
+              (calendarOptions.length === 1 && !calendarChoiceErrors.length)
             "
+            class="text-body-main text-n-slate-12"
+            data-testid="appointment-calendar-text"
+            >{{ calendarLabel }}</span
+          >
+          <ComboBox
+            v-else
+            :model-value="selectedChoice"
+            :options="calendarOptions"
+            :groups="calendarGroups"
+            :allow-deselect="false"
+            :disabled="readOnly || loadingCalendars || calendarLoadFailed"
+            :aria-label="$t('SIDEBAR.CALENDAR_PAGE.CALENDAR')"
             data-testid="appointment-calendar"
-            @select="option => (calendarId = option.id)"
+            teleport
+            @update:model-value="selectCalendar"
           />
         </div>
         <p
@@ -795,58 +895,71 @@ defineExpose({ open, close });
             @click="loadCalendars"
           />
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <DateField
-            v-model="date"
-            :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DATE')"
-            :disabled="readOnly"
-          />
-          <TimeField
-            :model-value="time"
-            :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.START_TIME')"
-            :disabled="readOnly"
-            @update:model-value="onStartTimeInput"
-          />
-          <TimeField
-            v-model="endTime"
-            :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.END_TIME')"
-            :disabled="readOnly"
-            :message="
-              invalidRange
-                ? $t('SIDEBAR.CALENDAR_PAGE.MODAL.INVALID_RANGE')
-                : ''
-            "
-            :message-type="invalidRange ? 'error' : 'info'"
-          />
-        </div>
-        <div class="relative">
-          <Input
-            :model-value="contactQuery"
-            :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT')"
-            :placeholder="$t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT_PLACEHOLDER')"
-            :disabled="readOnly"
-            @update:model-value="onSearchContacts"
-          />
-          <ul
-            v-if="contactResults.length"
-            class="absolute z-20 mt-1 w-full list-none m-0 p-0 rounded-lg border border-n-weak bg-n-solid-2 max-h-40 overflow-auto"
+        <div
+          class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
+        >
+          <span class="text-body-main text-n-slate-11">{{
+            $t('SIDEBAR.CALENDAR_PAGE.MODAL.WHEN')
+          }}</span>
+          <div
+            class="grid grid-cols-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2"
           >
-            <li v-for="contact in contactResults" :key="contact.id">
-              <button
-                type="button"
-                class="w-full px-3 py-2 text-left text-sm hover:bg-n-alpha-2"
-                @click="selectContact(contact)"
-              >
-                <span class="block truncate">{{ contact.name }}</span>
-                <span
-                  v-if="contact.email"
-                  class="block text-xs text-n-slate-11 truncate"
-                >
-                  {{ contact.email }}
-                </span>
-              </button>
-            </li>
-          </ul>
+            <DateField
+              v-model="date"
+              class="col-span-2 sm:col-span-1"
+              :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DATE')"
+              :disabled="readOnly"
+            />
+            <TimeField
+              :model-value="time"
+              :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.START_TIME')"
+              :disabled="readOnly"
+              @update:model-value="onStartTimeInput"
+            />
+            <TimeField
+              v-model="endTime"
+              :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.END_TIME')"
+              :disabled="readOnly"
+              :message="
+                invalidRange
+                  ? $t('SIDEBAR.CALENDAR_PAGE.MODAL.INVALID_RANGE')
+                  : ''
+              "
+              :message-type="invalidRange ? 'error' : 'info'"
+            />
+          </div>
+        </div>
+        <div
+          class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
+        >
+          <span class="text-body-main text-n-slate-11">{{
+            $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT')
+          }}</span>
+          <ComboBox
+            :model-value="contactId || ''"
+            :display-label="contactLabel"
+            :options="
+              contactResults.map(contact => ({
+                value: contact.id,
+                label: [contact.name, contact.email]
+                  .filter(Boolean)
+                  .join(' · '),
+              }))
+            "
+            :placeholder="$t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT_PLACEHOLDER')"
+            :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT')"
+            :disabled="readOnly"
+            :allow-deselect="false"
+            use-api-results
+            show-search
+            teleport
+            data-testid="appointment-contact"
+            @search="onSearchContacts"
+            @update:model-value="
+              id =>
+                selectContact(contactResults.find(contact => contact.id === id))
+            "
+          />
         </div>
         <div v-if="!contactId" class="flex flex-col gap-1">
           <Input
@@ -861,14 +974,14 @@ defineExpose({ open, close });
         </div>
         <p
           v-if="contactId && hasContactEmail"
-          class="rounded-lg bg-n-teal-3/50 px-3 py-2 text-sm text-n-teal-11"
+          class="text-sm text-n-slate-11 sm:ms-[7.5rem]"
         >
           {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT_EMAIL') }}
           {{ contactEmail }}
         </p>
         <div
           v-else-if="contactId && !hasContactEmail"
-          class="flex flex-col gap-2 rounded-lg border border-n-amber-6 bg-n-amber-3/40 px-3 py-3"
+          class="flex flex-col gap-2 sm:ms-[7.5rem]"
         >
           <p class="text-sm text-n-amber-11">
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.NO_EMAIL') }}
@@ -887,143 +1000,194 @@ defineExpose({ open, close });
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.SAVE_EMAIL_ON_CONTACT') }}
           </label>
         </div>
-        <div v-if="showConversationField" class="relative">
-          <Input
-            :model-value="
-              conversationQuery || (conversationId ? `#${conversationId}` : '')
+        <div
+          v-if="showConversationField"
+          class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
+        >
+          <span class="text-body-main text-n-slate-11">{{
+            $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONVERSATION')
+          }}</span>
+          <ComboBox
+            :model-value="conversationId"
+            :display-label="conversationId ? `#${conversationId}` : ''"
+            :options="
+              conversationResults.map(conversation => ({
+                value: String(conversation.id),
+                label: `#${conversation.id} ${conversation.contact?.name || ''}`,
+              }))
             "
-            :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.CONVERSATION')"
             :placeholder="
               $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONVERSATION_PLACEHOLDER')
             "
+            :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.CONVERSATION')"
             :disabled="readOnly"
-            @update:model-value="onSearchConversations"
+            :allow-deselect="false"
+            use-api-results
+            show-search
+            teleport
+            data-testid="appointment-conversation"
+            @search="onSearchConversations"
+            @update:model-value="
+              id =>
+                selectConversation(
+                  conversationResults.find(
+                    conversation => String(conversation.id) === id
+                  )
+                )
+            "
           />
-          <ul
-            v-if="conversationResults.length"
-            class="absolute z-20 mt-1 w-full list-none m-0 p-0 rounded-lg border border-n-weak bg-n-solid-2 max-h-40 overflow-auto"
-          >
-            <li
-              v-for="conversation in conversationResults"
-              :key="conversation.id"
-            >
-              <button
-                type="button"
-                class="w-full px-3 py-2 text-left text-sm hover:bg-n-alpha-2"
-                @click="selectConversation(conversation)"
-              >
-                #{{ conversation.id }}
-                {{ conversation.contact?.name }}
-              </button>
-            </li>
-          </ul>
         </div>
-        <label class="flex items-center gap-2 text-sm text-n-slate-12">
-          <Checkbox
+        <div
+          class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
+        >
+          <span class="text-body-main text-n-slate-11">{{
+            $t('SIDEBAR.CALENDAR_PAGE.MODAL.MEET')
+          }}</span>
+          <Switch
             v-model="includeMeet"
             :disabled="readOnly || existingMeet"
+            :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.MEET')"
           />
-          {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.MEET') }}
-        </label>
-        <div class="flex flex-col gap-1.5" data-testid="invitation-section">
-          <span class="text-sm font-medium text-n-slate-12">
-            {{ $t('CALENDAR_INVITATION.MODAL.LABEL') }}
+        </div>
+        <div
+          v-if="conversationId"
+          role="group"
+          :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_TITLE')"
+          class="grid gap-2 m-0 p-0 border-0 sm:grid-cols-[7rem_minmax(0,1fr)]"
+        >
+          <span class="text-body-main text-n-slate-11">
+            {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_TITLE') }}
           </span>
-          <p class="m-0 text-xs text-n-slate-11">
-            {{ $t('CALENDAR_INVITATION.MODAL.HELP') }}
+          <div class="flex flex-wrap gap-2 sm:col-start-2 sm:row-start-1">
+            <button
+              v-for="mode in ['none', 'notice_only']"
+              :key="mode"
+              type="button"
+              :value="mode"
+              :data-followup="mode"
+              :aria-pressed="botFollowupMode === mode"
+              :disabled="readOnly"
+              class="min-h-11 rounded-md px-3 py-2 text-sm ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-50"
+              :class="
+                botFollowupMode === mode
+                  ? 'bg-n-alpha-2 ring-n-brand text-n-slate-12'
+                  : 'ring-n-weak text-n-slate-11'
+              "
+              @click="botFollowupMode = mode"
+            >
+              {{
+                $t(
+                  `SIDEBAR.CALENDAR_PAGE.MODAL.${mode === 'none' ? 'FOLLOWUP_NONE' : 'FOLLOWUP_NOTICE'}`
+                )
+              }}
+            </button>
+          </div>
+          <p class="m-0 text-xs text-n-slate-11 sm:col-start-2">
+            {{
+              $t(
+                `SIDEBAR.CALENDAR_PAGE.MODAL.${botFollowupMode === 'none' ? 'FOLLOWUP_NONE_HELP' : 'FOLLOWUP_NOTICE_HELP'}`
+              )
+            }}
           </p>
-          <TextArea
-            auto-height
-            resize
-            min-height="8rem"
-            max-height="24rem"
-            :model-value="invitationShown"
-            :disabled="readOnly"
-            :max-length="4000"
-            @update:model-value="onInvitationInput"
-          />
-          <div v-if="invitationOwn" class="flex items-center gap-2">
-            <span class="text-xs text-n-slate-11">
-              {{ $t('CALENDAR_INVITATION.MODAL.CUSTOM') }}
-            </span>
+          <p class="m-0 text-xs text-n-slate-11 sm:col-start-2">
+            {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_CAPTAIN_NOTE') }}
+          </p>
+        </div>
+        <div class="flex flex-col gap-1.5" data-testid="invitation-section">
+          <div
+            class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
+          >
+            <span
+              v-if="!invitationExpanded"
+              class="text-body-main text-n-slate-11"
+              >{{ $t('CALENDAR_INVITATION.MODAL.LABEL') }}</span
+            >
+            <div
+              class="flex items-center gap-2"
+              :class="{ 'sm:col-span-2': invitationExpanded }"
+            >
+              <span class="text-body-main text-n-slate-12">{{
+                $t(
+                  invitationOwn
+                    ? 'CALENDAR_INVITATION.MODAL.CUSTOM'
+                    : 'SIDEBAR.CALENDAR_PAGE.MODAL.ACCOUNT_MESSAGE'
+                )
+              }}</span>
+              <Button
+                intent="link"
+                size="sm"
+                :label="
+                  invitationExpanded
+                    ? $t('CITAS_SCREEN.CLOSE')
+                    : $t('CITAS_SCREEN.EDIT')
+                "
+                :aria-expanded="invitationExpanded"
+                data-testid="invitation-expand"
+                @click="invitationExpanded = !invitationExpanded"
+              />
+            </div>
+          </div>
+
+          <div v-show="invitationExpanded" class="flex flex-col gap-2">
+            <TextArea
+              :id="invitationId"
+              :label="$t('CALENDAR_INVITATION.MODAL.LABEL')"
+              auto-height
+              resize
+              min-height="8rem"
+              max-height="24rem"
+              :model-value="invitationShown"
+              :disabled="readOnly"
+              :max-length="4000"
+              @update:model-value="onInvitationInput"
+            />
+            <div v-if="invitationOwn" class="flex items-center gap-2">
+              <span class="text-xs text-n-slate-11">
+                {{ $t('CALENDAR_INVITATION.MODAL.CUSTOM') }}
+              </span>
+              <Button
+                type="button"
+                ghost
+                slate
+                xs
+                :label="$t('CALENDAR_INVITATION.MODAL.USE_ACCOUNT')"
+                :disabled="readOnly"
+                data-testid="invitation-use-account"
+                @click="useAccountInvitation"
+              />
+            </div>
             <Button
               type="button"
               ghost
               slate
               xs
-              :label="$t('CALENDAR_INVITATION.MODAL.USE_ACCOUNT')"
-              :disabled="readOnly"
-              data-testid="invitation-use-account"
-              @click="useAccountInvitation"
+              :icon="
+                showInvitationPreview ? 'i-lucide-eye-off' : 'i-lucide-eye'
+              "
+              :label="
+                showInvitationPreview
+                  ? $t('CALENDAR_INVITATION.MODAL.HIDE_PREVIEW')
+                  : $t('CALENDAR_INVITATION.MODAL.SHOW_PREVIEW')
+              "
+              :aria-expanded="showInvitationPreview"
+              data-testid="invitation-preview-toggle"
+              @click="showInvitationPreview = !showInvitationPreview"
             />
+            <p
+              v-if="showInvitationPreview"
+              class="p-2.5 m-0 text-sm whitespace-pre-wrap border rounded-lg font-sans border-n-weak bg-n-alpha-2 text-n-slate-12"
+              data-testid="invitation-preview"
+            >
+              {{ invitationPreview }}
+            </p>
+            <span
+              v-if="includeMeet && !meetLink"
+              class="text-xs text-n-slate-11"
+            >
+              {{ $t('CALENDAR_INVITATION.MODAL.MEET_NOTE') }}
+            </span>
           </div>
-          <Button
-            type="button"
-            ghost
-            slate
-            xs
-            :icon="showInvitationPreview ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-            :label="
-              showInvitationPreview
-                ? $t('CALENDAR_INVITATION.MODAL.HIDE_PREVIEW')
-                : $t('CALENDAR_INVITATION.MODAL.SHOW_PREVIEW')
-            "
-            :aria-expanded="showInvitationPreview"
-            data-testid="invitation-preview-toggle"
-            @click="showInvitationPreview = !showInvitationPreview"
-          />
-          <p
-            v-if="showInvitationPreview"
-            class="p-2.5 m-0 text-sm whitespace-pre-wrap border rounded-lg font-sans border-n-weak bg-n-alpha-2 text-n-slate-12"
-            data-testid="invitation-preview"
-          >
-            {{ invitationPreview }}
-          </p>
-          <span v-if="includeMeet && !meetLink" class="text-xs text-n-slate-11">
-            {{ $t('CALENDAR_INVITATION.MODAL.MEET_NOTE') }}
-          </span>
         </div>
-        <fieldset
-          v-if="conversationId"
-          class="flex flex-col gap-2 m-0 p-0 border-0"
-        >
-          <legend class="mb-0.5 text-sm font-medium text-n-slate-12">
-            {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_TITLE') }}
-          </legend>
-          <p class="m-0 text-xs text-n-slate-11">
-            {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_CAPTAIN_NOTE') }}
-          </p>
-          <label class="flex items-start gap-2 text-sm text-n-slate-12">
-            <input
-              v-model="botFollowupMode"
-              type="radio"
-              value="none"
-              class="mt-1 accent-n-brand"
-              :disabled="readOnly"
-            />
-            <span class="flex flex-col">
-              {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NONE') }}
-              <span class="text-xs text-n-slate-11">
-                {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NONE_HELP') }}
-              </span>
-            </span>
-          </label>
-          <label class="flex items-start gap-2 text-sm text-n-slate-12">
-            <input
-              v-model="botFollowupMode"
-              type="radio"
-              value="notice_only"
-              class="mt-1 accent-n-brand"
-              :disabled="readOnly"
-            />
-            <span class="flex flex-col">
-              {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NOTICE') }}
-              <span class="text-xs text-n-slate-11">
-                {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NOTICE_HELP') }}
-              </span>
-            </span>
-          </label>
-        </fieldset>
       </template>
       <div v-else class="min-h-64 pt-1">
         <p
@@ -1032,7 +1196,7 @@ defineExpose({ open, close });
         >
           <span
             v-if="bookingSource === 'ai'"
-            class="mb-1 inline-flex items-center gap-1 rounded-full bg-n-teal-3 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-n-teal-11"
+            class="mb-1 inline-flex items-center gap-1 rounded-full bg-n-teal-3 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-n-teal-11"
           >
             <span class="i-lucide-sparkles size-2.5" />
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.AI_BOOKED') }}
@@ -1062,12 +1226,10 @@ defineExpose({ open, close });
           >
             <div class="flex flex-col items-center">
               <span
-                class="flex size-8 shrink-0 items-center justify-center rounded-full bg-n-blue-3"
+                class="flex size-6 shrink-0 items-center justify-center rounded-full"
+                :class="activityColor(item.action)"
               >
-                <Icon
-                  :icon="activityIcon(item.action)"
-                  class="size-3.5 text-n-blue-11"
-                />
+                <Icon :icon="activityIcon(item.action)" class="size-3" />
               </span>
               <span
                 v-if="index < activities.length - 1"
@@ -1104,7 +1266,7 @@ defineExpose({ open, close });
             $t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_NOTE_PLACEHOLDER')
           "
         />
-        <div class="flex items-center justify-between w-full gap-3">
+        <div class="flex flex-wrap items-center justify-end w-full gap-3">
           <Button
             faded
             slate
@@ -1126,27 +1288,25 @@ defineExpose({ open, close });
       </div>
     </template>
     <template v-else-if="!isCreate && !readOnly && showEventTab" #footer>
-      <div class="flex items-center justify-between w-full gap-3">
+      <div class="flex flex-wrap items-center justify-end w-full gap-3">
         <Button
-          faded
-          ruby
-          class="w-full"
+          intent="destructive"
+          variant="link"
+          color="ruby"
+          class="me-auto basis-full sm:basis-auto"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE')"
           :is-loading="deleting"
           type="button"
           @click="remove"
         />
         <Button
-          faded
-          slate
-          class="w-full"
-          :label="$t('DIALOG.BUTTONS.CANCEL')"
+          intent="secondary"
+          :label="$t('CITAS_SCREEN.CLOSE')"
           type="button"
           @click="close"
         />
         <Button
-          blue
-          class="w-full"
+          intent="primary"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.SAVE')"
           :is-loading="saving"
           :disabled="confirmDisabled"

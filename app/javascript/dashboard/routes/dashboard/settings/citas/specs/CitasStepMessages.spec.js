@@ -116,6 +116,24 @@ const render = ({ templateData = data, refresh = vi.fn() } = {}) =>
   });
 
 describe('CitasStepMessages', () => {
+  it('shows the approved summary when all three message functions are approved', async () => {
+    CalendarAPI.getActivationKit.mockResolvedValue({ data: {} });
+    const templateData = {
+      ...data,
+      results: Object.fromEntries(
+        Object.keys(data.results).map(key => [
+          key,
+          { draft_exists: true, destinations: [destination('approved')] },
+        ])
+      ),
+    };
+    const wrapper = render({ templateData });
+    await flushPromises();
+    expect(wrapper.get('[data-testid="settings-section-status"]').text()).toBe(
+      '3 of 3 approved'
+    );
+    wrapper.unmount();
+  });
   beforeEach(() => {
     CalendarAPI.getActivationKit.mockResolvedValue({
       data: { reminder_enabled: false },

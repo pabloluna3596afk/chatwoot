@@ -5,7 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import CitasStepRow from './CitasStepRow.vue';
+import CitasSettingsSection from './CitasSettingsSection.vue';
 
 const props = defineProps({
   attributes: { type: Object, default: null },
@@ -98,20 +98,15 @@ const copy = async key => {
 </script>
 
 <template>
-  <CitasStepRow
-    icon="plain"
+  <CitasSettingsSection
     :title="$t('CITAS_SCREEN.CONTACT_DATA')"
-    :value="
-      loading
-        ? ''
-        : $t('CITAS_SCREEN.CONTACT_VALUE', keys.length, { n: keys.length })
-    "
+    :description="$t('CITAS_SCREEN.CONTACT_HELP')"
     :expanded="expanded"
     data-testid="citas-contact-data"
   >
     <template #actions="{ contentId }">
       <Button
-        intent="tertiary"
+        intent="secondary"
         size="sm"
         :label="
           expanded ? $t('CITAS_SCREEN.HIDE_DATA') : $t('CITAS_SCREEN.VIEW_DATA')
@@ -122,10 +117,15 @@ const copy = async key => {
       />
     </template>
     <Spinner v-if="loading" />
-    <div v-else-if="error" role="alert" class="text-body-main text-n-ruby-11">
+    <div
+      v-else-if="error"
+      role="alert"
+      class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
+    >
       {{ $t('CITAS_PANEL.SECTION_ERROR') }}
       <Button
-        intent="secondary"
+        intent="link"
+        size="sm"
         :label="$t('CALENDAR_ACTIVATION_KIT.RELOAD')"
         @click="emit('retry')"
       />
@@ -147,10 +147,17 @@ const copy = async key => {
           })
         }}
         <RouterLink
+          v-slot="{ navigate }"
           :to="accountScopedRoute('attributes_list')"
-          class="underline"
+          custom
         >
-          {{ $t('CITAS_PANEL.ATTRIBUTES.MANAGE') }}
+          <Button
+            intent="link"
+            size="sm"
+            class="!no-underline hover:!underline"
+            :label="$t('CITAS_PANEL.ATTRIBUTES.MANAGE')"
+            @click="navigate"
+          />
         </RouterLink>
       </p>
       <ul class="m-0 flex list-none flex-col gap-2 p-0">
@@ -180,5 +187,5 @@ const copy = async key => {
         {{ $t('CITAS_SCREEN.CONTACT_GROUP') }}
       </p>
     </template>
-  </CitasStepRow>
+  </CitasSettingsSection>
 </template>

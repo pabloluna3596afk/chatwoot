@@ -31,7 +31,7 @@ const modelValue = defineModel({ type: Boolean, default: false });
     <div class="flex flex-col gap-1 items-start w-full py-3">
       <div class="flex items-center gap-3 w-full justify-between px-4">
         <span class="text-heading-3 text-n-slate-12">
-          <AssistantNameText :text="header" />
+          <slot name="header"><AssistantNameText :text="header" /></slot>
         </span>
         <template v-if="hideToggle">
           <slot name="hiddenToggle">

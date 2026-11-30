@@ -26,6 +26,7 @@ const props = defineProps({
   events: { type: Array, default: () => [] },
   hourStart: { type: Number, default: HOUR_START },
   hourEnd: { type: Number, default: HOUR_END },
+  workingDays: { type: Array, default: () => [0, 1, 2, 3, 4, 5, 6] },
 });
 
 const emit = defineEmits(['slotClick', 'event-click']);
@@ -35,7 +36,6 @@ const {
   calendarEventTooltip,
   eventDateKey,
   formatTime,
-  formatWeekdayMonth,
   nowLinePercent,
   todayKey,
 } = useCalendarTime();
@@ -58,7 +58,17 @@ const nowLineTop = computed(() =>
 const days = computed(() =>
   weekDays(props.weekStartKey).map(dateKey => ({
     dateKey,
-    label: formatWeekdayMonth(dateKey, locale.value),
+    working: props.workingDays.includes(
+      new Date(`${dateKey}T12:00:00Z`).getUTCDay()
+    ),
+    label: new Intl.DateTimeFormat(locale.value, {
+      weekday: 'short',
+      timeZone: 'UTC',
+    }).format(new Date(`${dateKey}T12:00:00Z`)),
+    fullLabel: new Intl.DateTimeFormat(locale.value, {
+      dateStyle: 'full',
+      timeZone: 'UTC',
+    }).format(new Date(`${dateKey}T12:00:00Z`)),
     dayNumber: dayNumberFromKey(dateKey),
     allDay: props.events.filter(
       event => event.all_day && eventDateKey(event.start) === dateKey
@@ -95,27 +105,35 @@ const onColumnClick = (event, dateKey) => {
         v-for="day in days"
         :key="day.dateKey"
         class="px-2 py-2"
-        :class="{ 'bg-n-blue-2/25': day.dateKey === today }"
+        :aria-label="day.fullLabel"
+        :class="{ 'text-n-slate-10': !day.working }"
       >
         <div class="flex items-center gap-1.5 capitalize">
           <span
             class="inline-flex items-center justify-center size-7 shrink-0 rounded-full text-xs font-medium"
             :class="
               day.dateKey === today
-                ? 'bg-n-blue-9 text-n-blue-1'
-                : 'text-n-slate-12'
+                ? 'bg-n-blue-9 text-white'
+                : day.working
+                  ? 'text-n-slate-12'
+                  : 'text-n-slate-10'
             "
           >
             {{ day.dayNumber }}
           </span>
-          <span class="text-xs truncate font-medium text-n-slate-12">{{
-            day.label
-          }}</span>
+          <span
+            class="text-xs truncate font-medium"
+            :class="day.working ? 'text-n-slate-12' : 'text-n-slate-10'"
+            >{{ day.label }}</span
+          >
         </div>
       </div>
     </div>
-    <div class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] min-h-[2.5rem]">
-      <div class="text-[10px] text-n-slate-10 px-1 py-1">
+    <div
+      v-if="days.some(day => day.allDay.length)"
+      class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] min-h-10"
+    >
+      <div class="text-xs text-n-slate-11 px-1 py-1">
         {{ $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY') }}
       </div>
       <div
@@ -127,15 +145,16 @@ const onColumnClick = (event, dateKey) => {
           v-for="event in day.allDay"
           :key="event.id"
           type="button"
-          class="truncate rounded px-1 text-[11px] text-start"
+          class="flex items-center gap-1 truncate rounded px-1 text-xs text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           :title="calendarEventTooltip(event, t)"
-          :class="[
-            calendarEventStyle(event).surface,
-            { 'line-through': isCancelledEvent(event) },
-          ]"
+          :class="[{ 'line-through': isCancelledEvent(event) }]"
           @click="emit('event-click', event)"
         >
-          {{ event.summary }}
+          <span
+            class="size-2 shrink-0 rounded-full"
+            :class="calendarEventStyle(event).dot"
+            aria-hidden="true"
+          /><span class="truncate">{{ event.summary }}</span>
         </button>
       </div>
     </div>
@@ -143,16 +162,11 @@ const onColumnClick = (event, dateKey) => {
       <div>
         <div v-for="hour in hours" :key="hour" class="relative h-16">
           <span
-            class="absolute end-1 -top-2 text-[10px] leading-none text-n-slate-10"
+            class="absolute end-1 text-xs leading-none tabular-nums text-n-slate-11"
+            :class="hour === hourStart ? 'top-0' : '-top-[0.4375rem]'"
           >
             <!-- eslint-disable-next-line vue/no-bare-strings-in-template -->
             {{ `${String(hour).padStart(2, '0')}:00` }}
-          </span>
-          <span
-            class="absolute end-1 top-6 text-[10px] leading-none text-n-slate-10"
-          >
-            <!-- eslint-disable-next-line vue/no-bare-strings-in-template -->
-            {{ `${String(hour).padStart(2, '0')}:30` }}
           </span>
         </div>
       </div>
@@ -161,14 +175,21 @@ const onColumnClick = (event, dateKey) => {
         :key="day.dateKey"
         class="relative grid min-w-0 cursor-pointer border-s border-n-weak px-1"
         :style="gridStyle"
+        :class="{ 'bg-n-alpha-1': !day.working }"
         @click="onColumnClick($event, day.dateKey)"
       >
+        <div
+          aria-hidden="true"
+          class="absolute inset-x-0 top-0 border-t border-n-weak/80 pointer-events-none"
+        />
         <div class="absolute inset-0 flex flex-col pointer-events-none">
           <div
             v-for="hour in hours"
             :key="hour"
             class="h-16 shrink-0 border-b border-n-weak/80"
-          />
+          >
+            <div class="h-8 border-b border-dashed border-n-weak/40" />
+          </div>
         </div>
         <div
           v-for="group in day.groups"
@@ -193,9 +214,13 @@ const onColumnClick = (event, dateKey) => {
         </div>
         <div
           v-if="day.dateKey === today && nowLineTop !== null"
-          class="absolute inset-x-0 border-t-2 border-n-ruby-9 pointer-events-none z-20"
+          class="absolute inset-x-0 h-[0.09375rem] bg-n-ruby-9 pointer-events-none z-[2]"
           :style="{ top: `${nowLineTop}%` }"
-        />
+        >
+          <span
+            class="absolute -start-1 -top-[0.1875rem] size-2 rounded-full bg-n-ruby-9"
+          />
+        </div>
       </div>
     </div>
   </div>
