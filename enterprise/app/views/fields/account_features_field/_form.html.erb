@@ -1,4 +1,5 @@
 <%= render "field", f: f, field: field, wide: true do %>
+  <%= hidden_field_tag 'enabled_features[_present]', '1', id: nil %>
   <div data-filter-scope>
     <%= render "filter_bar", states: { all: t("super_admin.filters.all"), on: t("super_admin.features.selected"), off: t("super_admin.features.not_selected") }, bulk: true %>
     <% SuperAdmin::AccountFeaturesHelper.grouped_features(field.data).each do |section| %>

@@ -204,6 +204,29 @@ RSpec.describe 'Super Admin accounts API', type: :request do
         expect(account.feature_flags_ext_1 & reserved_mask).to eq(reserved_mask)
       end
 
+      it 'clears the visible flags while preserving hidden flags when every tile is unchecked' do
+        account.update!(feature_labels: true, feature_automations: true, feature_unread_count_for_filters: true,
+                        feature_whatsapp_reconfigure: false)
+        reserved_before = account.feature_flags_ext_1 & (1 << 16)
+        sign_in(super_admin, scope: :super_admin)
+        get "/super_admin/accounts/#{account.id}/edit"
+        document = Nokogiri::HTML(response.body)
+        marker = document.at_css('input[type="hidden"][name="enabled_features[_present]"]')
+        expect(marker).to be_present
+
+        patch "/super_admin/accounts/#{account.id}", params: {
+          account: { name: account.name, locale: account.locale, status: account.status },
+          enabled_features: { _present: marker['value'] }
+        }
+
+        expect(response).to have_http_status(:redirect)
+        expect(account.reload).not_to be_feature_labels
+        expect(account).not_to be_feature_automations
+        expect(account).to be_feature_unread_count_for_filters
+        expect(account).not_to be_feature_whatsapp_reconfigure
+        expect(account.feature_flags_ext_1 & (1 << 16)).to eq(reserved_before)
+      end
+
       it 'rejects invalid Captain model overrides' do
         sign_in(super_admin, scope: :super_admin)
         existing_captain_models = account.captain_models
