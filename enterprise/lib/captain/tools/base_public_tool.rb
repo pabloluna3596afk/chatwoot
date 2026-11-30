@@ -8,10 +8,19 @@ class Captain::Tools::BasePublicTool < Agents::Tool
     super()
   end
 
+  def read_only? = false
+
+  def for_copilot = self
+
+  def self.register_generated(namespace, class_name, tool_class)
+    namespace.send(:remove_const, class_name) if namespace.const_defined?(class_name, false)
+    namespace.const_set(class_name, tool_class)
+  end
+
   def execute(tool_context, **params)
-    Captain::Assistant::TransientErrors.mark_side_effect!(tool_context.state.dig(:conversation, :id)) unless safe_to_run_after_new_customer_message?
+    Captain::Assistant::TransientErrors.mark_side_effect!(tool_context.state.dig(:conversation, :id)) unless read_only?
     return super unless captain_v2_enabled?
-    return super if safe_to_run_after_new_customer_message?
+    return super if read_only?
     if newer_customer_message_arrived?(tool_context.state)
       return failure_result('Tool skipped because a newer customer message arrived', tool_context.state)
     end
@@ -52,10 +61,6 @@ class Captain::Tools::BasePublicTool < Agents::Tool
     return nil unless contact_id
 
     account_scoped(::Contact).find_by(id: contact_id)
-  end
-
-  def safe_to_run_after_new_customer_message?
-    false
   end
 
   def captain_v2_enabled?

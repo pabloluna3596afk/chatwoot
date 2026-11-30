@@ -90,17 +90,17 @@ RSpec.describe Captain::Tools::HttpTool, type: :model do
     end
   end
 
-  describe '#available_in_reply_suggestion?' do
+  describe '#read_only?' do
     it 'allows GET tools' do
       custom_tool.update!(http_method: 'GET')
 
-      expect(tool.available_in_reply_suggestion?).to be true
+      expect(tool.read_only?).to be true
     end
 
     it 'rejects POST tools' do
       custom_tool.update!(http_method: 'POST')
 
-      expect(tool.available_in_reply_suggestion?).to be false
+      expect(tool.read_only?).to be false
     end
   end
 
@@ -539,7 +539,7 @@ RSpec.describe Captain::Tools::HttpTool, type: :model do
       custom_tool.update!(settings: { 'requires_email_verification' => true })
       public_tool = Captain::Tools::PublicHttpTool.new(assistant, custom_tool)
 
-      expect(public_tool.perform(tool_context)).to eq(I18n.t('captain.custom_tool.email_verification_required'))
+      expect(public_tool.perform(tool_context)).to eq(Captain::ParamSources::UNVERIFIED)
     end
 
     it 'keeps the verification gate opt-in for existing tools' do
@@ -571,6 +571,7 @@ RSpec.describe Captain::Tools::HttpTool, type: :model do
       context = Struct.new(:state).new({ conversation: { id: conversation.id }, verified_email: 'trusted@example.com' })
       allow(public_tool).to receive(:execute_http_request).and_return('ok')
 
+      allow(Captain::ParamSources).to receive(:stored_verified_email).with(conversation).and_return('trusted@example.com')
       public_tool.perform(context, email: 'attacker@example.com')
 
       expect(public_tool).to have_received(:execute_http_request).with('https://example.com/orders/trusted@example.com', nil, context)
@@ -583,6 +584,36 @@ RSpec.describe Captain::Tools::HttpTool, type: :model do
       allow(copilot_tool).to receive(:execute_http_request).and_return('ok')
 
       expect(copilot_tool.perform(tool_context)).to eq('ok')
+    end
+  end
+
+  describe 'stored proof isolation' do
+    it 'ignores a verified address injected in run state' do
+      custom_tool.update!(settings: { 'requires_email_verification' => true })
+      context = Struct.new(:state).new({ verified_email: 'forged@example.com' })
+      expect(tool).not_to receive(:execute_http_request)
+
+      expect(tool.perform(context)).to eq(Captain::ParamSources::UNVERIFIED)
+    end
+
+    it 'annotates a model supplied email that the customer did not verify' do
+      custom_tool.update!(param_schema: [
+                            { 'name' => 'email', 'type' => 'string', 'description' => 'Email', 'source' => 'verified.email' }
+                          ])
+      copilot_tool = custom_tool.tool(assistant).for_copilot
+      allow(copilot_tool).to receive(:execute_http_request).and_return('Orders')
+
+      expect(copilot_tool.perform(tool_context, email: 'unproven@example.com'))
+        .to eq("Orders\n\n#{Captain::ParamSources::UNVERIFIED_VALUE_NOTE}")
+    end
+
+    it 'does not disguise an annotation failure as a failed request after a write' do
+      copilot_tool = custom_tool.tool(assistant).for_copilot
+      allow(copilot_tool).to receive(:execute_http_request).and_return('Applied')
+      allow(copilot_tool).to receive(:annotate).and_raise('proof lookup failed')
+
+      expect { copilot_tool.perform(tool_context) }.to raise_error('proof lookup failed')
+      expect(copilot_tool).to have_received(:execute_http_request).once
     end
   end
 end

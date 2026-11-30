@@ -180,17 +180,10 @@ class Captain::Assistant::AgentRunnerService
 
   def reply_suggestion_agent
     agent = @assistant.agent
-    agent = configure_custom_tools(agent)
     agent.clone(
       instructions: ->(context) { @assistant.agent_instructions(context, prompt_template: 'copilot_reply_suggestion') },
-      tools: agent.tools.select { |tool| available_in_reply_suggestion?(tool) }
+      tools: agent.tools.select(&:read_only?).map(&:for_copilot)
     )
-  end
-
-  def available_in_reply_suggestion?(tool)
-    return true if tool.is_a?(Captain::Tools::FaqLookupTool)
-
-    tool.is_a?(Captain::Tools::HttpTool) && tool.available_in_reply_suggestion?
   end
 
   def reply_suggestion? = @source == REPLY_SUGGESTION_SOURCE

@@ -5,7 +5,7 @@ module Concerns::Toolable
   # Keeps them separate from built-in classes in Captain::Tools (e.g., HttpTool, CustomHttpTool).
   module CustomTools; end
 
-  def tool(assistant, base_class: Captain::Tools::HttpTool, **)
+  def tool(assistant, base_class: Captain::Tools::PublicHttpTool, **)
     custom_tool_record = self
     class_name = custom_tool_record.slug.underscore.camelize
 
@@ -30,8 +30,7 @@ module Concerns::Toolable
     # Anonymous classes return nil for #name, which causes "Invalid 'tools[].function.name':
     # empty string" errors from the LLM API. We use CustomTools as the namespace to avoid
     # collisions with real classes in Captain::Tools.
-    CustomTools.send(:remove_const, class_name) if CustomTools.const_defined?(class_name, false)
-    CustomTools.const_set(class_name, tool_class)
+    Captain::Tools::BasePublicTool.register_generated(CustomTools, class_name, tool_class)
 
     tool_class.new(assistant, self, **)
   end
