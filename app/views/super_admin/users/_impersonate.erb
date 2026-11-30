@@ -1,4 +1,0 @@
-<section class="mt-6 space-y-3 rounded-xl border border-n-weak bg-n-solid-1 p-4">
-  <p class="text-body-main text-n-ruby-11"><%= t("super_admin.users.impersonation_warning", name: page.resource.name) %></p>
-  <%= render "button", label: t("super_admin.users.impersonate"), url: page.resource.generate_sso_link_with_impersonation, target: "_blank", rel: "noopener noreferrer", intent: :secondary %>
-</section>

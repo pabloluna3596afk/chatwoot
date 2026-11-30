@@ -1769,6 +1769,14 @@ en:
         one: "Deleted %{count} subscription. The user's device will re-register on next app launch."
         other: "Deleted %{count} subscriptions. The users' devices will re-register on next app launch."
     users:
+      copy_impersonation_link: 'Copy link'
+      impersonation_link_copied: 'Copied'
+      impersonation_link_failed: 'Copy failed'
+      support: 'Support'
+      impersonate_dialog:
+        title: 'Impersonate %{name}?'
+        private_window_hint: 'This signs your browser in to the dashboard as this user and replaces your own session. To keep yours, copy the link and open it in a private window.'
+      impersonate_caution: 'Any actions you take while impersonating will appear as if performed by %{name}.'
       impersonation_warning: 'Caution: actions will appear as performed by %{name}.'
       impersonate: 'Impersonate user'
       accounts: Accounts

@@ -1,0 +1,28 @@
+<%= render "button", label: t("super_admin.users.impersonate"), intent: :secondary, data: { dialog_open: "impersonate-dialog" } %>
+
+<dialog id="impersonate-dialog" aria-labelledby="impersonate-dialog-title" data-backdrop-close class="rounded-xl border border-n-weak bg-n-solid-1 w-[calc(100%-2rem)] max-w-md p-0 text-n-slate-12 shadow-xl backdrop:bg-modal-backdrop-light dark:backdrop:bg-modal-backdrop-dark">
+  <div class="p-5">
+    <div class="flex items-start justify-between gap-3">
+      <h2 class="text-heading-2" id="impersonate-dialog-title"><%= t("super_admin.users.impersonate_dialog.title", name: user.name) %></h2>
+      <form method="dialog">
+        <%= render "button", size: :icon, icon: "i-lucide-x size-4", intent: :tertiary, extra: "-me-2 -mt-1.5", type: "submit", aria: { label: t("super_admin.actions.close") } %>
+      </form>
+    </div>
+    <%= render "alert", extra: "mt-3 flex items-start gap-2" do %>
+      <span class="i-lucide-triangle-alert mt-0.5 size-4 shrink-0"></span>
+      <%= t("super_admin.users.impersonate_caution", name: user.name) %>
+    <% end %>
+    <p class="mt-3 text-body-main text-n-slate-11"><%= t("super_admin.users.impersonate_dialog.private_window_hint") %></p>
+    <div class="mt-6 flex flex-wrap justify-end gap-2">
+      <%= render "button",
+                 label: t("super_admin.users.copy_impersonation_link"),
+                 post_to: impersonation_link_super_admin_user_path(user),
+                 intent: :secondary,
+                 form: { data: { copy_link: true, copied_label: t("super_admin.users.impersonation_link_copied"), failed_label: t("super_admin.users.impersonation_link_failed") } } %>
+      <%= render "button",
+                 label: t("super_admin.users.impersonate"),
+                 post_to: impersonate_super_admin_user_path(user),
+                 form: { target: "_blank", rel: "noopener" } %>
+    </div>
+  </div>
+</dialog>

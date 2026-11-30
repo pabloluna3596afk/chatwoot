@@ -15,6 +15,8 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
 const props = defineProps({
+  email: { type: String, default: undefined },
+  ssoAuthToken: { type: String, default: undefined },
   mfaToken: {
     type: String,
     required: true,
@@ -81,6 +83,10 @@ const handleVerification = async () => {
     const payload = {
       mfa_token: props.mfaToken,
     };
+    if (props.ssoAuthToken) {
+      payload.email = props.email;
+      payload.sso_auth_token = props.ssoAuthToken;
+    }
 
     if (verificationMethod.value === OTP) {
       payload.otp_code = otpCode.value;

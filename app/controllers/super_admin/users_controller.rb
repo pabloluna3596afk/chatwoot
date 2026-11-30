@@ -62,6 +62,14 @@ class SuperAdmin::UsersController < SuperAdmin::ApplicationController
     end
   end
 
+  def impersonate
+    redirect_to impersonation_url('open'), status: :see_other, allow_other_host: true
+  end
+
+  def impersonation_link
+    render json: { url: impersonation_url('copy') }
+  end
+
   def scoped_resource
     resource_class.with_attached_avatar
   end
@@ -76,5 +84,13 @@ class SuperAdmin::UsersController < SuperAdmin::ApplicationController
   # for more information
   def find_resource(param)
     super.becomes(User)
+  end
+
+  private
+
+  def impersonation_url(via)
+    url = requested_resource.generate_sso_link_with_impersonation(current_super_admin)
+    ImpersonationLogger.log('link_created', user: requested_resource, super_admin_id: current_super_admin.id, ip: request.remote_ip, via: via)
+    url
   end
 end

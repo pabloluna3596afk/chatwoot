@@ -646,6 +646,8 @@ Rails.application.routes.draw do
           post :availability
           post :auto_offline
           put :set_active_account
+          post :impersonate
+          post :impersonation_link
           post :resend_confirmation
           post :reset_access_token
         end

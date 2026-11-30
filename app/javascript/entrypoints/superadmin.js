@@ -314,3 +314,55 @@ const initializeToasts = () => {
 };
 
 initializeToasts();
+
+const copyLinkFromForm = form => {
+  const button = form.querySelector('button');
+  if (button.disabled) return;
+  button.disabled = true;
+  const label = button.textContent;
+  const link = fetch(form.action, {
+    method: 'POST',
+    body: new FormData(form),
+    headers: { Accept: 'application/json' },
+  })
+    .then(response => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    })
+    .then(data => data.url);
+  const writeText = () => link.then(url => navigator.clipboard.writeText(url));
+  let copy;
+  try {
+    copy = window.ClipboardItem
+      ? navigator.clipboard.write([
+          new ClipboardItem({
+            'text/plain': link.then(
+              url => new Blob([url], { type: 'text/plain' })
+            ),
+          }),
+        ])
+      : writeText();
+  } catch {
+    copy = writeText();
+  }
+  const showResult = text => {
+    button.textContent = text;
+    setTimeout(() => {
+      button.textContent = label;
+      button.disabled = false;
+    }, 2000);
+  };
+  copy
+    .then(() => showResult(form.dataset.copiedLabel))
+    .catch(() => showResult(form.dataset.failedLabel));
+};
+
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (form.matches('[data-copy-link]')) {
+    event.preventDefault();
+    copyLinkFromForm(form);
+    return;
+  }
+  if (form.target === '_blank') form.closest('dialog')?.close();
+});
