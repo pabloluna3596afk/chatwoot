@@ -856,6 +856,7 @@ en:
       chunk_generated: 'Chunk generated %{chunk_faqs} FAQs. Total so far: %{total_faqs}'
       page_processing_error: 'Error processing pages %{start}-%{end}: %{error}'
     mcp_server:
+      invalid_configuration: "MCP configuration values have an invalid type."
       encryption_required: 'Configure Active Record encryption keys before saving MCP credentials or connecting OAuth.'
       token_rejected: 'The server rejected the token. Check the token and the header name.'
       not_oauth: 'This server does not use OAuth sign-in'
