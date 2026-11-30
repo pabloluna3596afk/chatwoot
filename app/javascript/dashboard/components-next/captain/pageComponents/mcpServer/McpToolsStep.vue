@@ -235,7 +235,7 @@ const toggle = tool => {
                 @click="reviewing = null"
               />
               <Button
-            intent="primary"
+                intent="primary"
                 size="sm"
                 :label="t('CAPTAIN.MCP_SERVERS.DIALOG.APPROVE_CHANGE')"
                 :is-loading="isBusy"

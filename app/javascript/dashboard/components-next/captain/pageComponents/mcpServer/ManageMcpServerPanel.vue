@@ -289,7 +289,6 @@ defineExpose({ open });
     <template #footer>
       <div class="flex items-center justify-between w-full gap-3">
         <Button
-            intent="primary"
           v-if="currentStepIndex > 0"
           intent="tertiary"
           icon="i-lucide-arrow-left"
@@ -299,7 +298,7 @@ defineExpose({ open });
         />
         <span v-else />
         <Button
-            intent="primary"
+          intent="primary"
           :label="primaryAction.label"
           :is-loading="isBusy && step !== 'TOOLS'"
           :disabled="primaryAction.disabled || isBusy"
