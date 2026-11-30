@@ -61,6 +61,35 @@ RSpec.describe 'Copilot action concurrency' do # rubocop:disable RSpec/DescribeC
     workers&.each { |worker| worker.kill if worker.alive? }
   end
 
+  it 'creates a single public reply and mutation receipt with duplicate workers on real PostgreSQL' do
+    action.update!(context: action.context.merge('action' => 'send_reply', 'arguments' => { 'content' => 'Approved reply' }))
+    action.update!(context: action.context.merge('proposal_values' => action.action.proposal_values(action.target_ids)))
+    action.approve
+    ready = Queue.new
+    start = Queue.new
+    workers = Array.new(2) do
+      Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection do
+          ready << true
+          start.pop
+          Captain::Copilot::ActionJob.perform_now(action.id)
+        end
+      end
+    end
+    2.times { ready.pop }
+    2.times { start << true }
+    workers.each(&:value)
+    Captain::Copilot::ActionJob.perform_now(action.id)
+    expect(conversation.messages.outgoing.sole).to have_attributes(content: 'Approved reply', sender: user)
+    expect(action.action_items.sole).to be_applied
+    expect(action.reload).to be_completed
+    turn.stop
+    expect(turn.reload.context['usage_state']).to eq('finalized')
+    expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
+  ensure
+    workers&.each { |worker| worker.kill if worker.alive? }
+  end
+
   it 'puts exactly one approval job in real Redis and never enqueues before commit' do
     require 'sidekiq/api'
     previous_adapter = Captain::Copilot::ActionJob.queue_adapter

@@ -210,6 +210,24 @@ const decide = async choice => {
     >
       {{ approval.content }}
     </p>
+    <div v-if="isReply && approval.recipients" class="flex flex-col gap-1">
+      <p class="m-0 font-medium">
+        {{ t('CAPTAIN.COPILOT.APPROVAL.RECIPIENTS') }}
+      </p>
+      <ul class="flex flex-col gap-1 max-h-48 overflow-y-auto m-0 ps-4">
+        <li v-for="recipient in approval.recipients" :key="recipient.url">
+          <router-link
+            :to="recipient.url"
+            class="text-n-blue-11 hover:underline"
+          >
+            {{ recipient.label }}
+          </router-link>
+          <span v-if="recipient.destination" class="text-n-slate-11">
+            {{ recipient.destination }}
+          </span>
+        </li>
+      </ul>
+    </div>
     <!-- Links get a shorter line height from the global link style, so the row lines up text by its baseline. -->
     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <span v-if="linkRow.notChanged" class="text-n-amber-11">

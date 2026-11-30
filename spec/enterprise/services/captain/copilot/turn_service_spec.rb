@@ -85,7 +85,8 @@ RSpec.describe Captain::Copilot::TurnService do
     expect(tools).to include('act')
     expect(Captain::Copilot::Actions.all.map { |action| action::NAME }).to contain_exactly(
       'add_labels', 'assign_agent', 'assign_team', 'set_status', 'set_priority', 'add_private_note', 'add_participants', 'mute', 'unmute',
-      'set_custom_attributes', 'set_contact_attributes', 'apply_sla', 'add_contact_labels', 'block_contacts', 'unblock_contacts', 'add_contact_note'
+      'set_custom_attributes', 'set_contact_attributes', 'apply_sla', 'add_contact_labels', 'block_contacts', 'unblock_contacts', 'add_contact_note',
+      'send_reply'
     )
     tools.each { |name| expect(prompt).to include("- #{name}:") }
   end

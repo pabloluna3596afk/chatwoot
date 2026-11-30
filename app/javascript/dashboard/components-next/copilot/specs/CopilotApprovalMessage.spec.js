@@ -102,4 +102,37 @@ describe('CopilotApprovalMessage', () => {
       wrapper.unmount();
     }
   );
+
+  it('shows the full reply and all recipients before the explicit Send reply button', () => {
+    const content =
+      'Your request is ready.\nThank you. <script>literal text</script>';
+    const recipients = Array.from({ length: 12 }, (_, index) => ({
+      label: `Customer ${index}`,
+      destination: `customer${index}@example.com`,
+      url: `/accounts/1/conversations/${index}`,
+    }));
+    const wrapper = shallowMount(CopilotApprovalMessage, {
+      props: {
+        message: {
+          ...message,
+          approval: {
+            ...message.approval,
+            action: 'send_reply',
+            content,
+            recipients,
+          },
+        },
+      },
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    });
+    expect(wrapper.text()).toContain(content);
+    expect(wrapper.findAll('li')).toHaveLength(12);
+    expect(wrapper.text()).toContain('customer11@example.com');
+    expect(wrapper.find('script').exists()).toBe(false);
+    expect(
+      wrapper.findAllComponents({ name: 'Button' })[0].props('label')
+    ).toBe('CAPTAIN.COPILOT.APPROVAL.CONFIRM.SEND_REPLY');
+    expect(CopilotRunsAPI.approve).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
 });

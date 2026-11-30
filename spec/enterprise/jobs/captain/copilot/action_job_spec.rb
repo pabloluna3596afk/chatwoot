@@ -137,4 +137,92 @@ RSpec.describe Captain::Copilot::ActionJob do
       expect(action.reload.summary).to include(applied: 1, failed: 1)
     end
   end
+
+  context 'with approved public replies' do
+    before do
+      action.update!(context: action.context.merge('action' => 'send_reply', 'arguments' => { 'content' => 'Your request is ready.' }))
+      action.update!(context: action.context.merge('proposal_values' => action.action.proposal_values(action.target_ids)))
+    end
+
+    it 'saves the exact reply with its item once, authored by the approving agent' do
+      2.times { described_class.perform_now(action.id) }
+      expect(conversation.messages.outgoing.sole).to have_attributes(content: 'Your request is ready.', private: false, sender: user)
+      expect(action.action_items.sole).to have_attributes(status: 'applied', attempts: 1)
+      expect(turn.reload.context['mutation_applied']).to be(true)
+    end
+
+    it 'never creates a reply before the explicit approval decision' do
+      action.update!(status: :awaiting_approval)
+      described_class.perform_now(action.id)
+      expect(conversation.messages.outgoing).to be_empty
+      expect(action.approve).to be(true)
+      described_class.perform_now(action.id)
+      expect(conversation.messages.outgoing.count).to eq(1)
+    end
+
+    it 'never duplicates a saved reply when its after-commit delivery callback fails' do
+      allow(SendReplyJob).to receive(:perform_later).and_raise('queue unavailable')
+      described_class.perform_now(action.id)
+      expect(action.action_items.sole).to be_applied
+      expect(conversation.messages.outgoing.count).to eq(1)
+      allow(SendReplyJob).to receive(:perform_later).and_call_original
+      described_class.perform_now(action.id)
+      expect(conversation.messages.outgoing.count).to eq(1)
+      expect(action.reload).to be_completed
+    end
+
+    it 'detects a status that changed away and back after the card was created' do
+      travel 1.second do
+        conversation.resolved!
+        conversation.open!
+      end
+      described_class.perform_now(action.id)
+      expect(conversation.messages.outgoing).to be_empty
+      expect(action.action_items.sole).to have_attributes(status: 'failed', error: /status or recipient has changed/)
+    end
+
+    it 'refuses a changed recipient after approval' do
+      conversation.contact.update!(email: 'different@example.com')
+      described_class.perform_now(action.id)
+      expect(conversation.messages.outgoing).to be_empty
+      expect(action.action_items.sole).to be_failed
+    end
+
+    it 'reports a real partial result when stopped after the first reply' do
+      second = create(:conversation, account: account)
+      action.update!(context: action.context.merge('target_ids' => [conversation.id, second.id]))
+      action.update!(context: action.context.merge('proposal_values' => action.action.proposal_values(action.target_ids)))
+      allow_any_instance_of(described_class).to receive(:apply).and_wrap_original do |original, *arguments| # rubocop:disable RSpec/AnyInstance
+        original.call(*arguments).tap { turn.stop }
+      end
+      described_class.perform_now(action.id)
+      expect(conversation.messages.outgoing.count).to eq(1)
+      expect(second.messages.outgoing).to be_empty
+      expect(action.reload.summary).to include(applied: 1, not_processed: 1)
+      expect(turn.reload.context['usage_state']).to eq('finalized')
+    end
+
+    context 'with a WhatsApp inbox' do
+      let(:channel) { create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false) }
+      let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
+
+      it 'preserves the real channel window and never creates an out-of-window reply' do
+        create(:message, account: account, conversation: conversation, inbox: channel.inbox, created_at: 25.hours.ago)
+        described_class.perform_now(action.id)
+        expect(conversation.messages.outgoing).to be_empty
+        expect(action.action_items.sole).to have_attributes(status: 'failed', error: /reply window has closed/)
+      end
+
+      it 'uses normal channel delivery with a fake provider after approval' do
+        create(:message, account: account, conversation: conversation, inbox: channel.inbox)
+        described_class.perform_now(action.id)
+        reply = conversation.messages.outgoing.sole
+        expect(reply.additional_attributes).not_to have_key('template_params')
+        allow_any_instance_of(Channel::Whatsapp).to receive(:send_message).with(conversation.contact_inbox.source_id, reply) # rubocop:disable RSpec/AnyInstance
+                                                                          .and_return('fake-provider-reply')
+        SendReplyJob.perform_now(reply.id)
+        expect(reply.reload.source_id).to eq('fake-provider-reply')
+      end
+    end
+  end
 end

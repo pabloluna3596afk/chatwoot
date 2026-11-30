@@ -53,4 +53,28 @@ RSpec.describe Captain::Tools::Copilot::ActService do
     expect { tool.execute(saved_set_id: collection.id, action: 'add_labels', arguments: { labels: [label.title] }) }
       .to raise_error(ArgumentError, /source holds contacts/)
   end
+
+  it 'shows the full public reply and every recipient before approval without creating a message' do
+    tool.execute(saved_set_id: collection.id, action: 'send_reply', arguments: { content: "Hello, your request is ready.\nThank you." })
+    action = tool.tool_call.reload.background_run
+    approval = action.approval_card.message.fetch('approval')
+    expect(approval).to include('content' => "Hello, your request is ready.\nThank you.", 'warning' => 'SEND_REPLY')
+    expect(approval.fetch('recipients').sole).to include(
+      'label' => "##{conversation.display_id}: #{conversation.contact.name} (#{conversation.inbox.name})",
+      'destination' => conversation.contact.email
+    )
+    expect(conversation.messages.outgoing).to be_empty
+    expect(action.context.fetch('proposal_values').fetch(conversation.id.to_s)).to include(
+      'status' => conversation.status, 'status_changed_at' => conversation.status_changed_at.iso8601(6)
+    )
+  end
+
+  it 'rejects Liquid that could alter the approved text and automatic translation that uses another provider receipt' do
+    expect { tool.execute(saved_set_id: collection.id, action: 'send_reply', arguments: { content: 'Hello {{ contact.name }}' }) }
+      .to raise_error(ArgumentError, /without Liquid/)
+    allow_any_instance_of(Conversation).to receive(:auto_translate_enabled?).and_return(true) # rubocop:disable RSpec/AnyInstance
+    expect { tool.execute(saved_set_id: collection.id, action: 'send_reply', arguments: { content: 'Hello' }) }
+      .to raise_error(ArgumentError, /Turn off automatic translation/)
+    expect(CopilotRun::Action.count).to eq(0)
+  end
 end

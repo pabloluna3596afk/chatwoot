@@ -836,6 +836,7 @@
         }
       },
       "APPROVAL": {
+        "RECIPIENTS": "Recipients",
         "APPROVE": "Approve",
         "CONFIRM": {
           "SEND_REPLY": "Send reply",

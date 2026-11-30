@@ -16,7 +16,8 @@ module Captain::Copilot::Actions
      Captain::Copilot::Actions::AddContactLabels,
      Captain::Copilot::Actions::BlockContacts,
      Captain::Copilot::Actions::UnblockContacts,
-     Captain::Copilot::Actions::AddContactNote]
+     Captain::Copilot::Actions::AddContactNote,
+     Captain::Copilot::Actions::SendReply]
   end
 
   def self.find(name)
