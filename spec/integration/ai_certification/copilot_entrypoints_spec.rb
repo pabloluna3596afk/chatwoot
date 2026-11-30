@@ -292,7 +292,6 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
              history.sum { |item| item[:content].to_s.length } <= Captain::Copilot::Limits::HISTORY_CHARACTERS).to be(true)
       other_prompt = other_service.instance_variable_get(:@messages).pluck(:content).join
       expect(other_prompt).not_to include("Conversation ID: #{other_conversation.display_id}")
-    end.join).not_to include("Conversation ID: #{other_conversation.display_id}")
     end
   end
 
