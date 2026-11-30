@@ -1,6 +1,11 @@
 require 'rails_helper'
 
 describe '/app/login', type: :request do
+  before do
+    allow(ViteRuby.instance.manifest).to receive(:vite_client_src).and_return(nil)
+    allow(ViteRuby.instance.manifest).to receive(:resolve_entries).and_return(scripts: [], imports: [], stylesheets: [])
+  end
+
   context 'with help center configuration' do
     let(:configured_url) { 'https://help.example.com/hc/help-center/es_EC' }
 
