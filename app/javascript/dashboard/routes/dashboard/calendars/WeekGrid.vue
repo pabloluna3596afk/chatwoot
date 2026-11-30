@@ -36,7 +36,6 @@ const {
   calendarEventTooltip,
   eventDateKey,
   formatTime,
-  formatWeekdayMonth,
   nowLinePercent,
   todayKey,
 } = useCalendarTime();
@@ -62,7 +61,14 @@ const days = computed(() =>
     working: props.workingDays.includes(
       new Date(`${dateKey}T12:00:00Z`).getUTCDay()
     ),
-    label: formatWeekdayMonth(dateKey, locale.value),
+    label: new Intl.DateTimeFormat(locale.value, {
+      weekday: 'short',
+      timeZone: 'UTC',
+    }).format(new Date(`${dateKey}T12:00:00Z`)),
+    fullLabel: new Intl.DateTimeFormat(locale.value, {
+      dateStyle: 'full',
+      timeZone: 'UTC',
+    }).format(new Date(`${dateKey}T12:00:00Z`)),
     dayNumber: dayNumberFromKey(dateKey),
     allDay: props.events.filter(
       event => event.all_day && eventDateKey(event.start) === dateKey
@@ -99,6 +105,7 @@ const onColumnClick = (event, dateKey) => {
         v-for="day in days"
         :key="day.dateKey"
         class="px-2 py-2"
+        :aria-label="day.fullLabel"
         :class="{ 'text-n-slate-10': !day.working }"
       >
         <div class="flex items-center gap-1.5 capitalize">
@@ -114,9 +121,11 @@ const onColumnClick = (event, dateKey) => {
           >
             {{ day.dayNumber }}
           </span>
-          <span class="text-xs truncate font-medium text-n-slate-12">{{
-            day.label
-          }}</span>
+          <span
+            class="text-xs truncate font-medium"
+            :class="day.working ? 'text-n-slate-12' : 'text-n-slate-10'"
+            >{{ day.label }}</span
+          >
         </div>
       </div>
     </div>
@@ -153,7 +162,8 @@ const onColumnClick = (event, dateKey) => {
       <div>
         <div v-for="hour in hours" :key="hour" class="relative h-16">
           <span
-            class="absolute end-1 -top-[0.4375rem] text-xs leading-none text-n-slate-11"
+            class="absolute end-1 text-xs leading-none tabular-nums text-n-slate-11"
+            :class="hour === hourStart ? 'top-0' : '-top-[0.4375rem]'"
           >
             <!-- eslint-disable-next-line vue/no-bare-strings-in-template -->
             {{ `${String(hour).padStart(2, '0')}:00` }}
@@ -168,6 +178,10 @@ const onColumnClick = (event, dateKey) => {
         :class="{ 'bg-n-alpha-1': !day.working }"
         @click="onColumnClick($event, day.dateKey)"
       >
+        <div
+          aria-hidden="true"
+          class="absolute inset-x-0 top-0 border-t border-n-weak/80 pointer-events-none"
+        />
         <div class="absolute inset-0 flex flex-col pointer-events-none">
           <div
             v-for="hour in hours"
@@ -200,7 +214,7 @@ const onColumnClick = (event, dateKey) => {
         </div>
         <div
           v-if="day.dateKey === today && nowLineTop !== null"
-          class="absolute inset-x-0 h-[0.09375rem] bg-n-ruby-9 pointer-events-none z-20"
+          class="absolute inset-x-0 h-[0.09375rem] bg-n-ruby-9 pointer-events-none z-[2]"
           :style="{ top: `${nowLineTop}%` }"
         >
           <span

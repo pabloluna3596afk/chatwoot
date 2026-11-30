@@ -107,3 +107,23 @@ it('omits the empty all-day row and marks only non-working columns', () => {
   expect(wrapper.findAll('.border-dashed')).toHaveLength(84);
   wrapper.unmount();
 });
+
+it('keeps the first hour below the header and draws the opening boundary', () => {
+  const wrapper = mountGrid({ hourStart: 8, hourEnd: 10 });
+  const labels = wrapper.findAll('.tabular-nums');
+  expect(labels[0].classes()).toContain('top-0');
+  expect(labels[1].classes()).toContain('-top-[0.4375rem]');
+  expect(wrapper.findAll('[aria-hidden="true"].border-t')).toHaveLength(7);
+  wrapper.unmount();
+});
+
+it('uses short weekdays with full accessible dates across the year boundary', () => {
+  const wrapper = mountGrid({ weekStartKey: '2030-12-30', workingDays: [1] });
+  const headers = wrapper.findAll('[aria-label]');
+  expect(headers).toHaveLength(7);
+  expect(headers[0].attributes('aria-label')).toContain('2030');
+  expect(headers[2].attributes('aria-label')).toContain('2031');
+  expect(headers[0].get('.truncate').text()).not.toContain('Dec');
+  expect(headers[1].get('.truncate').classes()).toContain('text-n-slate-10');
+  wrapper.unmount();
+});

@@ -31,13 +31,14 @@ const displayTitle = computed(() =>
 <template>
   <button
     type="button"
-    class="relative col-start-1 z-[1] flex min-w-0 overflow-hidden rounded-md bg-n-surface-1/60 ps-2 pe-1 py-0.5 text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+    class="relative col-start-1 z-[1] flex min-w-0 overflow-hidden rounded-md bg-n-surface-1/60 ps-2 pe-1 text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
     :class="
       event.rowSpan > SHORT_APPOINTMENT_MINUTES
-        ? 'flex-col'
-        : 'items-center gap-1'
+        ? 'flex-col gap-0.5 py-0.5'
+        : 'items-center gap-1 py-0'
     "
     :title="calendarEventTooltip(event, t)"
+    :aria-label="calendarEventTooltip(event, t)"
     @click.stop="emit('select', event)"
   >
     <span
@@ -47,21 +48,28 @@ const displayTitle = computed(() =>
     />
     <span
       v-if="
-        !compact &&
-        (!event.rowSpan || event.rowSpan >= SHORT_APPOINTMENT_MINUTES)
+        event.rowSpan > SHORT_APPOINTMENT_MINUTES ||
+        (!compact &&
+          (!event.rowSpan || event.rowSpan === SHORT_APPOINTMENT_MINUTES))
       "
-      class="flex min-w-0 items-center gap-1 text-xs leading-tight"
+      class="order-2 flex min-w-0 shrink-0 items-center gap-1 text-xs leading-tight"
     >
       <span class="shrink-0 font-medium">{{ event.timeLabel }}</span>
       <AppointmentOriginLogo
+        v-if="!compact && event.rowSpan > SHORT_APPOINTMENT_MINUTES"
         :origin="event.origin"
         :size="12"
         class="ms-auto"
       />
     </span>
     <span
-      class="min-w-0 break-words text-xs leading-none line-clamp-3"
-      :class="{ 'line-through': isCancelledEvent(event) }"
+      class="min-w-0 text-xs leading-tight"
+      :class="[
+        event.rowSpan > SHORT_APPOINTMENT_MINUTES
+          ? 'line-clamp-2 break-words'
+          : 'flex-1 truncate',
+        { 'line-through': isCancelledEvent(event) },
+      ]"
     >
       {{ displayTitle }}
     </span>
