@@ -894,8 +894,8 @@
         }
       },
       "CREDITS": "Usa tu bolsa de Copilot",
-      "CREDITS_REMAINING": "Bolsa de Copilot · {count} disponibles",
-      "CREDITS_UNLIMITED": "Bolsa de Copilot · Sin límite",
+      "CREDITS_REMAINING": "{count} restantes",
+      "CREDITS_UNLIMITED": "Sin límite",
       "STOP": "Detener",
       "STOPPED": "Detenido",
       "AVATAR_LABEL": "Captain",
