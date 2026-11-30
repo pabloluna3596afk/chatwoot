@@ -24,6 +24,25 @@ const mountGroup = (messages, props = {}) =>
   });
 
 describe('CopilotThinkingGroup', () => {
+  it.each(['completed', 'stopped', 'failed'])(
+    'ends the spinner for a durable %s step',
+    status => {
+      const wrapper = mountGroup([
+        {
+          id: 1,
+          message: {
+            content: 'Searching',
+            function_name: 'search_conversation',
+            status,
+          },
+        },
+      ]);
+      expect(wrapper.find('[role="status"]').exists()).toBe(false);
+      expect(
+        wrapper.findAll('icon-stub[icon="i-lucide-loader-circle"]')
+      ).toHaveLength(0);
+    }
+  );
   it('humanizes tool names and combines starting and completion events', () => {
     const wrapper = mountGroup([
       {

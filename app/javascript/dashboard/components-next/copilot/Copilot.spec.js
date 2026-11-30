@@ -54,6 +54,34 @@ describe('Copilot', () => {
       },
     });
 
+  it('shows stop during a turn even when a proposal card exists and clears it on stop', async () => {
+    const messages = [
+      { id: 1, message_type: 'user', message: { content: 'Help' } },
+    ];
+    const onStop = vi.fn();
+    const wrapper = mountWith({
+      messages,
+      onStop,
+      actionItems: [{ id: 2, created_at: 1 }],
+    });
+    expect(
+      wrapper.findComponent({ name: 'CopilotInput' }).props('isWorking')
+    ).toBe(true);
+    await wrapper.findComponent({ name: 'CopilotInput' }).props('onStop')();
+    expect(onStop).toHaveBeenCalledOnce();
+    await wrapper.setProps({
+      messages: [
+        { ...messages[0], message: { content: 'Help', status: 'stopped' } },
+      ],
+    });
+    expect(
+      wrapper.findComponent({ name: 'CopilotInput' }).props('isWorking')
+    ).toBe(false);
+    expect(wrapper.findComponent({ name: 'CopilotLoader' }).exists()).toBe(
+      false
+    );
+  });
+
   it('does not show the typing state when the last item is an action card', () => {
     const wrapper = mountWith({
       messages: [

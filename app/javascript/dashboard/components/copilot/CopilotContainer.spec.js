@@ -6,6 +6,8 @@ import {
 } from '@vue/test-utils';
 import { useAlert } from 'dashboard/composables';
 import CopilotActionItemsAPI from 'dashboard/api/captain/copilotActionItems';
+import CopilotThreadsAPI from 'dashboard/api/captain/copilotThreads';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
 import CopilotContainer from './CopilotContainer.vue';
 
@@ -35,6 +37,9 @@ vi.mock('dashboard/api/captain/copilotActionItems', () => ({
     reject: vi.fn().mockResolvedValue({ data: { id: 8, status: 'rejected' } }),
     update: vi.fn().mockResolvedValue({ data: { id: 7, status: 'pending' } }),
   },
+}));
+vi.mock('dashboard/api/captain/copilotThreads', () => ({
+  default: { stop: vi.fn().mockResolvedValue({}) },
 }));
 vi.mock('dashboard/composables/useConfig', () => ({
   useConfig: () => ({ isEnterprise: true }),
@@ -87,7 +92,7 @@ const mountComponent = () =>
         Transition: { template: '<div><slot /></div>' },
         Copilot: {
           name: 'Copilot',
-          props: ['messages', 'onSendMessage'],
+          props: ['messages', 'onSendMessage', 'onStop'],
           template: '<div />',
         },
       },
@@ -95,6 +100,35 @@ const mountComponent = () =>
   });
 
 describe('CopilotContainer', () => {
+  it('stops the selected thread and refreshes its durable state', async () => {
+    const wrapper = mountComponent();
+    await flushPromises();
+    wrapper
+      .findComponent({ name: 'Copilot' })
+      .vm.$emit('selectThread', { id: 42 });
+    await flushPromises();
+    await wrapper.findComponent({ name: 'Copilot' }).props('onStop')();
+    expect(CopilotThreadsAPI.stop).toHaveBeenCalledWith(42);
+    expect(testState.dispatch).toHaveBeenCalledWith('copilotMessages/get', 42);
+  });
+
+  it('refreshes the selected thread after reconnect and removes its listener on unmount', async () => {
+    const wrapper = mountComponent();
+    await flushPromises();
+    wrapper
+      .findComponent({ name: 'Copilot' })
+      .vm.$emit('selectThread', { id: 42 });
+    await flushPromises();
+    testState.dispatch.mockClear();
+    emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT_COMPLETED);
+    await flushPromises();
+    expect(testState.dispatch).toHaveBeenCalledWith('copilotMessages/get', 42);
+    wrapper.unmount();
+    testState.dispatch.mockClear();
+    emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT_COMPLETED);
+    await flushPromises();
+    expect(testState.dispatch).not.toHaveBeenCalled();
+  });
   beforeEach(() => {
     testState.route = reactive({
       name: 'home',

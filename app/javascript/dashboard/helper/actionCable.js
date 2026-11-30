@@ -67,6 +67,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'account.enrichment_completed': this.onEnrichmentCompleted,
       'export.completed': this.onExportCompleted,
       'copilot.message.created': this.onCopilotMessageCreated,
+      'copilot.message.updated': this.onCopilotMessageCreated,
       'copilot.action_item.changed': this.onCopilotActionItemChanged,
       'internal_task.created': this.onInternalTaskCreated,
       'internal_task.updated': this.onInternalTaskUpdated,
