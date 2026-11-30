@@ -7,7 +7,9 @@ class Api::V1::Accounts::Captain::McpServersController < Api::V1::Accounts::Base
         'type' => 'object',
         'properties' => {
           'url' => { 'type' => 'string' }, 'name' => { 'type' => 'string' }, 'auth_type' => { 'type' => 'string' },
-          'auth_header' => { 'type' => %w[string null] }, 'enabled' => { 'type' => 'boolean' }, 'tools' => { 'type' => 'array' },
+          'auth_header' => { 'type' => %w[string null] }, 'enabled' => { 'type' => 'boolean' },
+          'tools' => { 'type' => 'array', 'items' => { 'type' => 'object', 'properties' => { 'enabled' => { 'type' => 'boolean' },
+                                                                                             'digest' => { 'type' => 'string' } } } },
           'auth_config' => { 'type' => 'object', 'properties' => { 'token' => { 'type' => 'string' } }, 'required' => ['token'] }
         }
       }

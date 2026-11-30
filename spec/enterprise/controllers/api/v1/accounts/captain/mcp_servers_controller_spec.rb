@@ -81,6 +81,15 @@ RSpec.describe 'Api::V1::Accounts::Captain::McpServers', type: :request do
     expect(Captain::McpServer.count).to eq(0)
   end
 
+  it 'rejects a string tool toggle before Rails can coerce it to a boolean' do
+    expect(Captain::Mcp::Connection).not_to receive(:new)
+    patch "#{base_url}/#{server.id}", params: { assistant_id: assistant.id,
+                                                mcp_server: { tools: [{ name: 'get_customer', enabled: 'false' }] } },
+                                      headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(server.tools).to be_empty
+  end
+
   describe 'PATCH update' do
     it 'keeps the stored token when the edit sends none' do
       patch "#{base_url}/#{server.id}", params: { assistant_id: assistant.id, mcp_server: { name: 'Renamed', auth_config: { token: '' } } },
