@@ -9,6 +9,8 @@ RSpec.describe Captain::Mcp::CredentialStore do
   let(:store) { described_class.new(server) }
 
   it 'persists credentials encrypted and reads them in a new process context' do
+    skip('Skipping since Active Record encryption is not configured in this environment') if Captain::McpServer.encrypted_attributes.blank?
+
     store.write('oauth', { 'access_token' => 'private-token' })
     expect(described_class.new(server).read('oauth')).to eq('access_token' => 'private-token')
     raw = Captain::McpServer.connection.select_value("SELECT oauth_credentials FROM captain_mcp_servers WHERE id = #{server.id}")
