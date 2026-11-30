@@ -46,5 +46,4 @@ module SuperAdmin::CommandBarHelper
       { label: t('super_admin.navigation.logout'), url: super_admin_logout_path, icon: 'i-lucide-log-out' }
     ]
   end
-
 end

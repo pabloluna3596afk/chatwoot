@@ -286,3 +286,31 @@ document.addEventListener('change', event => {
 });
 
 initializeCommandBar();
+
+const TOAST_DURATION = 8000;
+const TOAST_FADE_DURATION = 300;
+const initializeToasts = () => {
+  document.querySelectorAll('[data-toast]').forEach(toast => {
+    let timer;
+    const hide = () => {
+      clearTimeout(timer);
+      toast.classList.add('opacity-0');
+      setTimeout(() => toast.remove(), TOAST_FADE_DURATION);
+    };
+    toast.querySelector('[data-toast-close]').addEventListener('click', hide);
+    if ('toastSticky' in toast.dataset) return;
+
+    const schedule = () => {
+      timer = setTimeout(hide, TOAST_DURATION);
+    };
+    ['mouseenter', 'focusin'].forEach(type =>
+      toast.addEventListener(type, () => clearTimeout(timer))
+    );
+    ['mouseleave', 'focusout'].forEach(type =>
+      toast.addEventListener(type, schedule)
+    );
+    schedule();
+  });
+};
+
+initializeToasts();

@@ -1,10 +1,8 @@
-<div class="flex h-14 shrink-0 items-center gap-3">
+<div class="flex h-14 min-w-0 shrink-0 items-center gap-2">
   <%= link_to image_tag('/brand-assets/logo_thumbnail.svg', alt: '', class: 'size-8'), super_admin_root_path, class: 'shrink-0', tabindex: -1, aria: { hidden: true } %>
-  <div class="min-w-0">
-    <%= link_to GlobalConfigService.load('INSTALLATION_NAME', 'InboxHub'), super_admin_root_path, class: 'text-label text-n-slate-12' %>
-    <div class="text-label-small text-n-slate-10"><%= t('super_admin.navigation.suffix') %></div>
+  <div class="min-w-0 flex-1">
+    <%= link_to GlobalConfigService.load('INSTALLATION_NAME', 'InboxHub'), super_admin_root_path, class: 'block truncate text-label text-n-slate-12' %>
+    <div class="truncate text-label-small text-n-slate-10"><%= t('super_admin.navigation.suffix') %></div>
   </div>
-</div>
-<div class="py-2">
-  <%= render "button", intent: :secondary, label: t("super_admin.command_bar.label"), icon: "i-lucide-search size-4", extra: "w-full", data: { dialog_open: "command-bar" }, aria: { haspopup: "dialog" } %>
+  <%= render "button", intent: :tertiary, size: :icon, icon: "i-lucide-search size-4", data: { dialog_open: "command-bar" }, aria: { label: t("super_admin.command_bar.label"), haspopup: "dialog" } %>
 </div>
