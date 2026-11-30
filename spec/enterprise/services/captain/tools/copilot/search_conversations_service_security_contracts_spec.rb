@@ -6,23 +6,14 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
   let(:assistant) { create(:captain_assistant, account: account) }
 
   it 'keeps the registered catalog read-only except for proposal creation' do
-    expect(Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES).to all(be < Captain::Tools::BaseTool)
-    expect(Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES.map(&:name)).not_to include('propose_action')
+    expect(Captain::Copilot::TurnService::TOOLS).to all(be < Captain::Tools::BaseTool)
+    expect(Captain::Copilot::TurnService::TOOLS.map(&:name)).not_to include('propose_action')
     expect(Captain::Copilot::ActionRegistry.all.map(&:action_name)).to include('add_label', 'private_note', 'assignment')
   end
 
   it 'does not expose account or user identifiers as model-controlled tool parameters' do
-    tool_classes = Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES + [Captain::Tools::Copilot::ProposeActionService]
-    tool_classes.each do |tool_class|
-      tool = if tool_class == Captain::Tools::Copilot::ProposeActionService
-               tool_class.new(
-                 assistant,
-                 copilot_thread: create(:captain_copilot_thread, account: account, user: user, assistant: assistant),
-                 user: user
-               )
-             else
-               tool_class.new(assistant, user: user)
-             end
+    Captain::Copilot::TurnService::TOOLS.each do |tool_class|
+      tool = tool_class.new(assistant, user: user)
       properties = tool.parameters_schema.fetch('properties', {})
       expect(properties.keys.map(&:to_s)).not_to include('account_id', 'user_id'), "#{tool_class.name} accepts a principal identifier"
       expect(tool.parameters_schema.fetch('additionalProperties')).to be(false)
@@ -38,7 +29,7 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
   end
 
   it 'keeps all registered tools read-only apart from proposal creation' do
-    read_tools = Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES
+    read_tools = Captain::Copilot::TurnService::TOOLS
     read_tools.each do |tool_class|
       tool = tool_class.new(assistant, user: user)
       source_path = tool.method(:execute).super_method.source_location.first

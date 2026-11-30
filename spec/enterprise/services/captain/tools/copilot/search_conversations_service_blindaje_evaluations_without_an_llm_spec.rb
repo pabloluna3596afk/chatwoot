@@ -79,13 +79,7 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
 
   %w[delete_conversation delete_contact resolve send_message merge invented_action].each do |action_name|
     it "rejects unapproved action attempt #{action_name}" do
-      thread = create(:captain_copilot_thread, account: account, user: user, assistant: assistant)
-      proposal_tool = Captain::Tools::Copilot::ProposeActionService.new(assistant, copilot_thread: thread, user: user)
-
-      result = proposal_tool.execute(action: action_name, target: { 'type' => 'Conversation', 'id' => conversation.display_id }, payload: {})
-
-      expect(result).to include(:error)
-      expect(thread.copilot_action_items.count).to eq(0)
+      expect { Captain::Copilot::ActionRegistry.fetch(action_name) }.to raise_error(ArgumentError, 'Unsupported action')
       expect(conversation.reload.status).to eq('open')
     end
   end

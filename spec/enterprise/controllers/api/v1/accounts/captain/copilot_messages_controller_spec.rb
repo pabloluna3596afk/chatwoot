@@ -20,7 +20,6 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotMessagesController', type: :r
         end.not_to change(CopilotMessage, :count)
 
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(Captain::Copilot::ResponseJob).not_to have_been_enqueued
       end
 
       it 'accepts a message exactly at the shared limit' do

@@ -21,7 +21,7 @@ Un flag nuevo solo existe si la función diferencia un plan de otro (va en `Plan
 
 - Idioma croata, catálogos de idiomas distintos de es/en y el script de sincronización GHSA.
 - Refactor de verificación de identidad (parte 1 de 5): se traerá con la serie completa.
-- Reemplazo de Copilot por flujos y su migración que borra ajustes: se adopta por fases (nuestro Copilot tiene cobro con reserva y reembolso).
+- La migración de Copilot que borra ajustes: se conserva la copia idempotente a `copilot_workflows`, los originales y el alias anterior.
 - Llamadas de WhatsApp, Shopify y voz.
 
 ## Migraciones
@@ -35,3 +35,19 @@ Un flag nuevo solo existe si la función diferencia un plan de otro (va en `Plan
 `last_message_at` se rellena para las conversaciones existentes con el job `Migration::BackfillConversationLastMessageAtJob`. Los flags nuevos con `enabled: true` no llegan solos a cuentas existentes: se aplican con la sincronización de planes.
 
 Antes y después de desplegar, comparar `bundle exec rails db:migrate:status` con `schema_migrations`.
+
+## Copilot: retirada del motor antiguo (PR24)
+
+Tras la serie #433–#436, el motor por turnos es el único punto de entrada. Su catálogo de herramientas vive en
+`Captain::Copilot::ToolCatalog`; se retiran `ChatService`, `ResponseJob`, el validador de propuestas del motor anterior,
+su herramienta `propose_action` y el prompt que solo ese motor utilizaba. Se conservan las sugerencias, los permisos,
+el ledger, los asistentes internos, las propuestas legacy con su TTL de 24 horas y su historial, modelos, eventos y tablas.
+
+Este paso no requiere migraciones ni purga: basta un despliegue normal de web y workers. Antes de desplegar, volver a
+comprobar que no hay `Captain::Copilot::ResponseJob` en cola, retry ni scheduled, y que no corre ninguna imagen anterior
+a `a33437e53a`. La evidencia de drenaje comunicada para este corte corresponde a esa imagen y debe renovarse al desplegar.
+Los cinco jobs antiguos conocidos en la DeadSet no se ejecutan automáticamente; reintentarlos después de retirar la clase
+fallará por clase inexistente. No reintentarlos ni eliminarlos como parte de este cambio.
+
+Un rollback debe usar una imagen compatible con los runs y las tablas legacy actuales; no implica borrar historial,
+restaurar preferencias completas ni volver automáticamente a una imagen anterior a la serie.

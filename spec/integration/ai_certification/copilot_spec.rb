@@ -2,7 +2,7 @@ require 'rails_helper'
 
 # This integration spec covers several Copilot services, so it does not follow a unit spec filename.
 # rubocop:disable RSpec/SpecFilePathFormat
-RSpec.describe Captain::Copilot::ChatService, :copilot_certification, type: :integration do
+RSpec.describe Captain::Copilot::TurnService, :copilot_certification, type: :integration do
   let(:account) { create(:account, custom_attributes: { plan_name: 'startups' }) }
   let(:user) { create(:user, account: account) }
   let(:assistant) { create(:captain_assistant, account: account) }
@@ -17,119 +17,11 @@ RSpec.describe Captain::Copilot::ChatService, :copilot_certification, type: :int
     allow(account).to receive(:feature_enabled?).with('captain_integration').and_return(true)
   end
 
-  shared_examples 'a Copilot turn reservation' do |result|
-    it 'charges one Copilot call only after a successful response' do
-      usage = account.current_usage_period
-      service = described_class.new(
-        assistant, user_id: user.id, copilot_thread_id: thread.id
-      )
-      allow(service).to receive(:request_chat_completion_with_usage_context) do
-        Llm::UsageContext.record_operation(
-          model: 'gpt-6-luna', provider: 'openai', status: result['error'].present? ? 'error' : 'ok'
-        )
-        result
-      end
+  it 'enforces the shared tool call budget' do
+    limiter = Captain::Copilot::ToolCallLimiter.new
 
-      response = service.generate_response(nil)
-
-      expect(response).to eq(result)
-      successful = result['content'].present?
-      expect(usage.reload.copilot_responses_consumed).to eq(successful ? 1 : 0)
-      reservations = AiUsageReservation.joins(:account_plan_usage).where(
-        account_plan_usages: { account_id: account.id }, bucket: 'copilot', released_at: nil
-      )
-      expect(reservations).to be_empty
-      expect(AiUsageReservation.joins(:account_plan_usage).where(
-        account_plan_usages: { account_id: account.id }, bucket: 'copilot'
-      ).count).to eq(successful ? 0 : 1)
-      expect(AiUsageEvent.where(account: account, feature: 'copilot').pluck(:status)).to eq(
-        [result['error'].present? ? 'error' : 'ok']
-      )
-    end
-  end
-
-  describe 'chat turn reservation' do
-    it_behaves_like 'a Copilot turn reservation', { 'content' => 'A helpful answer' }
-    it_behaves_like 'a Copilot turn reservation', { 'content' => '' }
-
-    context 'when the provider returns an error' do
-      it_behaves_like 'a Copilot turn reservation', { 'error' => 'provider unavailable' }
-    end
-
-    it 'returns the disabled feature status before making a provider request' do
-      allow(account).to receive(:feature_enabled?).with('captain_integration').and_return(false)
-      service = described_class.new(
-        assistant, user_id: user.id, copilot_thread_id: thread.id
-      )
-      expect(service).not_to receive(:request_chat_completion)
-
-      expect(service.generate_response(nil)).to include(error_code: 403)
-      expect(AiUsageEvent.where(account: account, feature: 'copilot')).to be_empty
-    end
-
-    it 'releases the reservation and records an error when the provider raises' do
-      usage = account.current_usage_period
-      service = described_class.new(assistant, user_id: user.id, copilot_thread_id: thread.id)
-      allow(service).to receive(:request_chat_completion_with_usage_context) do
-        Llm::UsageContext.record_operation(model: 'gpt-6-luna', provider: 'openai', status: 'error')
-        raise Timeout::Error, 'provider timeout'
-      end
-
-      expect { service.generate_response(nil) }.to raise_error(Timeout::Error, 'provider timeout')
-      expect(usage.reload.copilot_responses_consumed).to eq(0)
-      expect(AiUsageReservation.joins(:account_plan_usage).where(
-               account_plan_usages: { account_id: account.id }, bucket: 'copilot', released_at: nil
-             )).to be_empty
-      expect(AiUsageEvent.where(account: account, feature: 'copilot').pluck(:status)).to eq(['error'])
-    end
-
-    it 'keeps the first and subsequent persisted user messages in one turn each' do
-      usage = account.current_usage_period
-      results = [{ 'content' => 'First response' }, { 'content' => 'Second response' }]
-      services = []
-      2.times do |index|
-        thread.copilot_messages.create!(message_type: 'user', message: { content: "Question #{index + 1}" })
-        service_result = results[index]
-        allow(described_class).to receive(:new).and_wrap_original do |original, *args|
-          original.call(*args).tap do |service|
-            services << service
-            allow(service).to receive(:request_chat_completion_with_usage_context) do
-              Llm::UsageContext.record_operation(model: 'gpt-6-luna', provider: 'openai', status: 'ok')
-              service_result
-            end
-          end
-        end
-        Captain::Copilot::ResponseJob.perform_now(
-          assistant: assistant, conversation_id: nil, user_id: user.id,
-          copilot_thread_id: thread.id, message: { content: "Question #{index + 1}" }
-        )
-      end
-
-      expect(usage.reload.copilot_responses_consumed).to eq(2)
-      expect(services.map { |service| service.previous_history.last[:content] }).to eq(
-        ['Question 1', 'Question 2']
-      )
-      expect(AiUsageEvent.where(account: account, feature: 'copilot', status: 'ok').count).to eq(2)
-    end
-  end
-
-  describe 'tool calls and proposals' do
-    it 'allows twenty tool calls and rejects the twenty-first within one turn' do
-      limiter = Captain::Copilot::ToolCallLimiter.new
-
-      expect(Array.new(20) { limiter.consume! }).to eq((1..20).to_a)
-      expect { limiter.consume! }.to raise_error(ArgumentError, 'Copilot allows at most 20 tool calls per turn')
-    end
-
-    it 'limits proposals and returns actionable errors without executing an action' do
-      tool = Captain::Tools::Copilot::ProposeActionService.new(
-        assistant, user: user, copilot_thread: thread
-      )
-
-      expect(tool.execute(action: 'missing_action', target: { 'type' => 'Contact', 'id' => 1 }, payload: {}))
-        .to include(error: 'Unsupported action')
-      expect(thread.copilot_action_items).to be_empty
-    end
+    expect(Array.new(20) { limiter.consume! }).to eq((1..20).to_a)
+    expect { limiter.consume! }.to raise_error(ArgumentError, 'Copilot allows at most 20 tool calls per turn')
   end
 
   describe 'reply suggestion billing' do

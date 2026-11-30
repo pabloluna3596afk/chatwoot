@@ -9,9 +9,7 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
 
   MAX_MODEL_CALLS = 20
   # Documentation search still uses a separate knowledge reservation; saved queries make no provider calls.
-  TOOLS = (Captain::Copilot::ChatService::COPILOT_TOOL_CLASSES - [Captain::Tools::SearchDocumentationService] +
-           [Captain::Tools::Copilot::GetReportService, Captain::Tools::Copilot::GetAccountDirectoryService,
-            Captain::Tools::Copilot::SearchChatwootDocsService]).freeze
+  TOOLS = Captain::Copilot::ToolCatalog::READ_TOOLS
   WORKFLOW_TOOLS = [Captain::Tools::Copilot::GetDataService, Captain::Tools::Copilot::DisplayService,
                     Captain::Tools::Copilot::ReviewConversationsService, Captain::Tools::Copilot::ContinueReviewService,
                     Captain::Tools::Copilot::ActService].freeze

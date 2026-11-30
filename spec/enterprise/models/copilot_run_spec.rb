@@ -47,7 +47,6 @@ RSpec.describe CopilotRun do
     end.to have_enqueued_job(Captain::Copilot::TurnJob)
     expect(message.reload.copilot_run).to have_attributes(copilot_thread: thread, copilot_message: message)
     expect(historical.reload.copilot_run).to be_nil
-    expect(Captain::Copilot::ResponseJob).not_to have_been_enqueued
   end
 
   it 'scopes saved sets to their account, user and thread' do
