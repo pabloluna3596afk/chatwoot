@@ -832,7 +832,10 @@
           "PRIVATE_NOTE_ADDED": "Nota privada añadida",
           "ASSIGNMENT_UPDATED": "Asignación actualizada"
         }
-      }
+      },
+      "CREDITS": "Usa tu bolsa de Copilot",
+      "CREDITS_REMAINING": "Bolsa de Copilot · {count} disponibles",
+      "CREDITS_UNLIMITED": "Bolsa de Copilot · Sin límite"
     },
     "PLAYGROUND": {
       "USER": "Tú",

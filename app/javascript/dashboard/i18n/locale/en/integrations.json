@@ -968,8 +968,8 @@
         "FAILED": "{count} couldn't be reviewed"
       },
       "CREDITS": "Uses your Copilot allowance",
-      "CREDITS_REMAINING": "Uses your Copilot allowance ? {count} remaining",
-      "CREDITS_UNLIMITED": "Uses your Copilot allowance ? Unlimited"
+      "CREDITS_REMAINING": "Copilot allowance · {count} remaining",
+      "CREDITS_UNLIMITED": "Copilot allowance · Unlimited"
     },
     "PLAYGROUND": {
       "USER": "You",
