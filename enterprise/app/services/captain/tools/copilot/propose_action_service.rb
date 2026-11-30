@@ -1,6 +1,7 @@
 class Captain::Tools::Copilot::ProposeActionService < Captain::Tools::BaseTool
-  def initialize(assistant, copilot_thread:, user: nil)
+  def initialize(assistant, copilot_thread:, user: nil, workflow_turn: false)
     @copilot_thread = copilot_thread
+    @workflow_turn = workflow_turn
     @propose_action_calls = 0
     super(assistant, user: user)
   end
@@ -31,13 +32,14 @@ class Captain::Tools::Copilot::ProposeActionService < Captain::Tools::BaseTool
              }
 
   def execute(action:, target:, payload:)
+    raise ArgumentError, 'Use act with a saved collection for this action' if @workflow_turn && action != 'add_label'
+
     @propose_action_calls += 1
     if @propose_action_calls > Captain::Copilot::ActionItemService::MAX_PROPOSALS_PER_TURN
       raise ArgumentError, 'At most three proposals are allowed per turn'
     end
 
-    raise ArgumentError, 'Target must be an object' unless target.is_a?(Hash)
-    raise ArgumentError, 'Target only accepts type and id' if (target.keys.map(&:to_s) - %w[type id]).any?
+    validate_target!(target)
 
     item = Captain::Copilot::ActionItemService.new(thread: @copilot_thread, user: @user).propose(
       action_name: action, target_type: target.fetch('type'), target_id: target.fetch('id'),
@@ -57,5 +59,18 @@ class Captain::Tools::Copilot::ProposeActionService < Captain::Tools::BaseTool
     @copilot_thread.present? && @user.present? &&
       (user_has_permission('conversation_manage') || user_has_permission('conversation_unassigned_manage') ||
        user_has_permission('conversation_participating_manage') || user_has_permission('contact_manage'))
+  end
+
+  private
+
+  def validate_target!(target)
+    raise ArgumentError, 'Target must be an object' unless target.is_a?(Hash)
+    raise ArgumentError, 'Target only accepts type and id' if (target.keys.map(&:to_s) - %w[type id]).any?
+  end
+
+  def validate_workflow_action!(action)
+    return unless @workflow_turn && action != 'add_label'
+
+    raise ArgumentError, 'Use act with a saved collection for this action'
   end
 end

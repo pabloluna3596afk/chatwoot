@@ -51,7 +51,8 @@ class Captain::Copilot::TurnService < Llm::BaseAiService
   private
 
   def build_tools
-    @propose_action_tool = Captain::Tools::Copilot::ProposeActionService.new(@assistant, user: @user, copilot_thread: @run.copilot_thread)
+    @propose_action_tool = Captain::Tools::Copilot::ProposeActionService.new(@assistant, user: @user, copilot_thread: @run.copilot_thread,
+                                                                                         workflow_turn: true)
     tools = TOOLS.map { |tool| tool.new(@assistant, user: @user) } + [@propose_action_tool]
     tools += WORKFLOW_TOOLS.map { |tool| tool.new(@assistant, user: @user, run: @run, lease_token: @token) }
     limiter = Captain::Copilot::ToolCallLimiter.new

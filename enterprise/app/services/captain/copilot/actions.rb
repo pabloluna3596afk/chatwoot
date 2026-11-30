@@ -1,7 +1,15 @@
 # The changes Copilot can propose. Each one runs only after the agent approves it in the Copilot panel.
 module Captain::Copilot::Actions
   def self.all
-    [Captain::Copilot::Actions::AddLabels]
+    [Captain::Copilot::Actions::AddLabels,
+     Captain::Copilot::Actions::AssignAgent,
+     Captain::Copilot::Actions::AssignTeam,
+     Captain::Copilot::Actions::SetStatus,
+     Captain::Copilot::Actions::SetPriority,
+     Captain::Copilot::Actions::AddPrivateNote,
+     Captain::Copilot::Actions::AddParticipants,
+     Captain::Copilot::Actions::Mute,
+     Captain::Copilot::Actions::Unmute]
   end
 
   def self.find(name)

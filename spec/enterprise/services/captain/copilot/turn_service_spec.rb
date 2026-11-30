@@ -83,8 +83,17 @@ RSpec.describe Captain::Copilot::TurnService do
     expect(tools).to include('get_conversation', 'propose_action', 'get_data', 'display')
     expect(tools).to include('review_conversations', 'continue_review', 'get_report', 'get_account_directory')
     expect(tools).to include('act')
-    expect(Captain::Copilot::Actions.all).to eq([Captain::Copilot::Actions::AddLabels])
+    expect(Captain::Copilot::Actions.all.map { |action| action::NAME }).to contain_exactly(
+      'add_labels', 'assign_agent', 'assign_team', 'set_status', 'set_priority', 'add_private_note', 'add_participants', 'mute', 'unmute'
+    )
     tools.each { |name| expect(prompt).to include("- #{name}:") }
+  end
+
+  it 'stops creating legacy assignment and note proposals while preserving the legacy tool' do
+    tool = service.instance_variable_get(:@propose_action_tool)
+    expect(tool.execute(action: 'assignment', target: { 'type' => 'Conversation', 'id' => 1 }, payload: { 'assignee_id' => user.id }))
+      .to include(error: 'Use act with a saved collection for this action')
+    expect(LegacyCopilotActionItem.count).to eq(0)
   end
 
   it 'saves completed and failed tool steps without leaving a running spinner' do

@@ -51,17 +51,17 @@ class Captain::Copilot::ActionJob < ApplicationJob
     end
   end
 
-  def apply(run, token, action, id, record)
+  def apply(run, token, _action, id, record)
     CopilotActionItem.transaction(requires_new: true) do
       run.with_lease(token) do
         next if run.action_items.finished.exists?(record_id: id)
 
-        status = record ? record.with_lock { action.perform(record) } : :failed
+        status = record ? record.with_lock { run.action.perform(record) } : :failed
         save_item(run, id, status, record ? nil : 'Record is no longer accessible')
         Captain::Copilot::RunUsage.new(run).mark_mutation_applied!(lease_token: token) if status == :applied
       end
     end
-  rescue Captain::Copilot::ActionNotApplicableError => e
+  rescue Captain::Copilot::ActionNotApplicableError, ArgumentError, ActiveRecord::RecordInvalid => e
     run.with_lease(token) { save_item(run, id, :failed, e.message) }
   rescue Captain::Copilot::LeaseLostError
     raise
