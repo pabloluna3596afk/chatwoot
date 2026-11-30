@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { emitter } from 'shared/helpers/mitt';
 import { useAlert, useTrack } from 'dashboard/composables';
@@ -21,6 +22,7 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  canUseReply: { type: Boolean, default: true },
   timeLabel: {
     type: String,
     default: '',
@@ -28,6 +30,11 @@ const props = defineProps({
 });
 const emit = defineEmits(['retry']);
 const { t } = useI18n();
+const CONVERSATION_PATH_PATTERN =
+  /^\/app\/accounts\/(\d+)\/conversations\/(\d+)$/;
+
+const route = useRoute();
+const router = useRouter();
 const hasEmptyMessageContent = computed(() => !props.message?.content);
 const copied = ref(false);
 let copiedTimeout;
@@ -36,7 +43,8 @@ const showUseButton = computed(() => {
   return (
     !hasEmptyMessageContent.value &&
     props.message.reply_suggestion &&
-    props.isLastMessage
+    props.isLastMessage &&
+    props.canUseReply
   );
 });
 const copyResponse = async () => {
@@ -73,6 +81,25 @@ const contentParts = computed(() =>
     })
     .filter(part => part.charts?.length || part.html?.trim())
 );
+
+const openConversation = event => {
+  if (
+    event.button ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+
+  const href = event.target.closest('a')?.getAttribute('href');
+  const conversation = href?.match(CONVERSATION_PATH_PATTERN);
+  if (!conversation || conversation[1] !== String(route.params.accountId))
+    return;
+
+  event.preventDefault();
+  router.push(href);
+};
 
 const useCopilotResponse = () => {
   // Always insert through the rich editor so the markdown is parsed into proper
@@ -112,6 +139,7 @@ const useCopilotResponse = () => {
           v-else
           v-dompurify-html="part.html"
           class="prose prose-bubble !max-w-none break-words prose-a:text-n-blue-11 prose-a:underline"
+          @click="openConversation"
         />
       </template>
     </div>

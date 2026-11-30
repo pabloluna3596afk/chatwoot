@@ -29,6 +29,8 @@ const { hasCopilotPage } = useCopilotAskBar();
 const isFullScreen = computed(() => route.name === 'copilot_index');
 const previousRoute = ref(null);
 const isAsking = ref(false);
+const draft = ref('');
+const isLoadingSelectedThread = ref(false);
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
 const { isEnterprise } = useConfig();
@@ -317,6 +319,7 @@ const selectThread = async thread => {
   const accountId = currentAccountId.value;
   const requestedPath = route.fullPath;
   try {
+    isLoadingSelectedThread.value = true;
     await store.dispatch('copilotMessages/get', thread.id);
     if (
       accountId !== currentAccountId.value ||
@@ -338,6 +341,8 @@ const selectThread = async thread => {
       clearInvalidThread(thread.id, currentAccountId.value);
       syncThreadRoute(selectedCopilotThreadId.value);
     } else useAlert(t('CAPTAIN.COPILOT.ERROR'));
+  } finally {
+    isLoadingSelectedThread.value = false;
   }
 };
 const createThread = async (message, requestType) => {
@@ -522,12 +527,16 @@ onBeforeUnmount(() => {
       :class="
         isFullScreen
           ? 'relative h-full min-w-0 flex-1'
-          : 'fixed z-[60] border border-n-weak shadow-2xl end-4 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] h-[min(37.5rem,calc(100dvh-6rem))] w-[min(23.75rem,calc(100vw-2rem))] rounded-2xl ltr:origin-bottom-right rtl:origin-bottom-left'
+          : 'h-full fixed top-0 end-0 z-40 w-full max-w-sm md:static md:w-80 md:min-w-80 2xl:w-[22.5rem] 2xl:min-w-[22.5rem] border-s border-n-weak shadow-lg md:shadow-none'
       "
     >
       <Copilot
+        v-model:draft="draft"
         :messages="messages"
-        :full-screen="isFullScreen"
+        :selected-thread-id="Number(selectedCopilotThreadId) || null"
+        :is-loading-selected-thread="isLoadingSelectedThread"
+        :is-expanded="isFullScreen"
+        :can-use-reply="!isFullScreen && !!conversationId"
         :can-expand="hasCopilotPage"
         :support-agent="currentUser"
         :assistants="assistants"
@@ -536,17 +545,15 @@ onBeforeUnmount(() => {
         :on-send-message="sendMessage"
         :on-stop="stop"
         :threads="threads"
-        :is-history-open="isHistoryOpen"
-        :is-loading-history="isLoadingHistory"
-        :has-more-history="hasMoreHistory"
+        :is-loading-threads="isLoadingHistory"
+        :has-more-threads="hasMoreHistory"
         :context-id="conversationId"
         :context-name="isFullScreen ? '' : contextName"
         :action-items="actionItems"
         :action-labels="labels"
         :action-agents="agents"
         :action-teams="teams"
-        @expand="expand"
-        @shrink="shrink"
+        @toggle-expand="isFullScreen ? shrink() : expand()"
         @approve-action="decideActionItem($event, 'approve')"
         @reject-action="decideActionItem($event, 'reject')"
         @edit-action="updateActionItem"
@@ -554,10 +561,10 @@ onBeforeUnmount(() => {
         @reset="newChat"
         @new-chat="newChat"
         @open-history="loadHistory"
-        @load-more-history="loadMoreHistory"
+        @load-more-threads="loadMoreHistory"
         @close-history="isHistoryOpen = false"
         @select-thread="selectThread"
-        @minimize="minimize"
+        @close="minimize"
       />
     </section>
   </Transition>

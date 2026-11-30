@@ -168,7 +168,7 @@ describe('CopilotContainer', () => {
     const wrapper = mountComponent();
     const copilot = wrapper.findComponent({ name: 'Copilot' });
 
-    await copilot.vm.$emit('minimize');
+    await copilot.vm.$emit('close');
     await nextTick();
 
     expect(testState.uiSettings.value).toMatchObject({
@@ -500,7 +500,7 @@ describe('Copilot page navigation', () => {
     });
     expect(testState.route.params.threadId).toBe(42);
     expect(
-      wrapper.findComponent({ name: 'Copilot' }).attributes('full-screen')
+      wrapper.findComponent({ name: 'Copilot' }).attributes('is-expanded')
     ).toBe('true');
   });
 
@@ -509,10 +509,10 @@ describe('Copilot page navigation', () => {
     const wrapper = mountComponent();
     await flushPromises();
     const copilot = wrapper.findComponent({ name: 'Copilot' });
-    await copilot.vm.$emit('expand');
+    await copilot.vm.$emit('toggleExpand');
     await flushPromises();
     expect(testState.route.params.threadId).toBe(23);
-    await copilot.vm.$emit('shrink');
+    await copilot.vm.$emit('toggleExpand');
     await flushPromises();
     expect(testState.route.name).toBe('home');
     expect(testState.uiSettings.value.copilot_active_thread_id).toBe(23);
