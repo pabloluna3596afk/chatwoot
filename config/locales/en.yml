@@ -1714,7 +1714,6 @@ en:
         button: 'Resend confirmation email'
         sent: 'Confirmation email sent.'
         already_confirmed: 'User is already confirmed.'
-  whatsapp_templates:
       email_suppression:
         menu: 'Email'
         check_button: 'Check email delivery'
@@ -1746,6 +1745,7 @@ en:
         test_email:
           queued: 'Test email on its way to %{email}. Ask the user to check their inbox and spam folder.'
           subject: 'Test email from %{brand_name} support'
+  whatsapp_templates:
     errors:
       destination_required: 'Choose a connected WhatsApp Cloud account before submitting the draft.'
       archived: 'Create a copy of this archived draft before submitting it.'
