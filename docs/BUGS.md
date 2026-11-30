@@ -1,3 +1,11 @@
+### B-NEW-327 - Calendario y Citas: legibilidad, horario compartido y accesibilidad (2026-11-30)
+
+- **Hallazgos:** H01-H08, H10, H11 y H13 de la revision visual de Citas.
+- **Archivos:** `calendars/{EventBlock,WeekGrid,AgendaSidebar,CalendarView,EventModal}.vue`, `settings/citas/{CalendarHours,CalendarResources}.vue`, `AppointmentOriginLogo.vue`, `helper/calendarLabels.js` y specs asociados.
+- **Cambio:** titulos cortos truncados sin alterar minutos/carriles, primera hora completa y limite superior, cabecera abreviada y capas de ahora; un icono de origen en agenda/movil con Captain en tooltip y nombre accesible; agenda lateral desde xl; un horario comun antes de seleccionar dias; carga neutra; invitacion con label/id y modal adaptable. El panel de conversacion conserva sus indicadores. Sin backend, API, migraciones ni cambios de bloqueo/guardado/seguimiento.
+- **Como probar:** suites de calendario, ajustes Citas, AppointmentOriginLogo y helpers temporales en UTC y America/Guayaquil; ESLint de archivos tocados y build Vite. Revisar con navegador citas de 15/30/60 minutos, dos/tres solapadas, primer horario, dias no laborables y cambio de mes; modal a 320/390 px y agenda a 768/1024/1280 px.
+- **Pendiente del PM:** capturas reales y aprobacion visual antes de PR. H09 (fondo) y H12 (scroll) aplazados; no se inicia preview ni navegador por instruccion del brief.
+
 ### B-NEW-326 - Rendimiento de upstream 4.20: caché de miembros, compresión JSON y borrado de SLA (2026-11-28)
 
 - **Archivos:** `app/models/{inbox,team,conversation}.rb`, `config/application.rb`, `enterprise/app/jobs/enterprise/delete_object_job.rb` y sus specs.

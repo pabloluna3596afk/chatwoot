@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -43,6 +43,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['saved']);
+const invitationId = useId();
 
 const { timezone, dateAndTimeParts, rangeFromStartEnd } = useCalendarTime();
 
@@ -901,10 +902,11 @@ defineExpose({ open, close });
             $t('SIDEBAR.CALENDAR_PAGE.MODAL.WHEN')
           }}</span>
           <div
-            class="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2"
+            class="grid grid-cols-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2"
           >
             <DateField
               v-model="date"
+              class="col-span-2 sm:col-span-1"
               :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DATE')"
               :disabled="readOnly"
             />
@@ -1095,10 +1097,15 @@ defineExpose({ open, close });
           <div
             class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
           >
-            <span class="text-body-main text-n-slate-11">{{
-              $t('CALENDAR_INVITATION.MODAL.LABEL')
-            }}</span>
-            <div class="flex items-center gap-2">
+            <span
+              v-if="!invitationExpanded"
+              class="text-body-main text-n-slate-11"
+              >{{ $t('CALENDAR_INVITATION.MODAL.LABEL') }}</span
+            >
+            <div
+              class="flex items-center gap-2"
+              :class="{ 'sm:col-span-2': invitationExpanded }"
+            >
               <span class="text-body-main text-n-slate-12">{{
                 $t(
                   invitationOwn
@@ -1123,6 +1130,8 @@ defineExpose({ open, close });
 
           <div v-show="invitationExpanded" class="flex flex-col gap-2">
             <TextArea
+              :id="invitationId"
+              :label="$t('CALENDAR_INVITATION.MODAL.LABEL')"
               auto-height
               resize
               min-height="8rem"
@@ -1187,7 +1196,7 @@ defineExpose({ open, close });
         >
           <span
             v-if="bookingSource === 'ai'"
-            class="mb-1 inline-flex items-center gap-1 rounded-full bg-n-teal-3 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-n-teal-11"
+            class="mb-1 inline-flex items-center gap-1 rounded-full bg-n-teal-3 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-n-teal-11"
           >
             <span class="i-lucide-sparkles size-2.5" />
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.AI_BOOKED') }}
@@ -1257,7 +1266,7 @@ defineExpose({ open, close });
             $t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_NOTE_PLACEHOLDER')
           "
         />
-        <div class="flex items-center justify-between w-full gap-3">
+        <div class="flex flex-wrap items-center justify-end w-full gap-3">
           <Button
             faded
             slate
@@ -1279,12 +1288,12 @@ defineExpose({ open, close });
       </div>
     </template>
     <template v-else-if="!isCreate && !readOnly && showEventTab" #footer>
-      <div class="flex items-center justify-between w-full gap-3">
+      <div class="flex flex-wrap items-center justify-end w-full gap-3">
         <Button
           intent="destructive"
           variant="link"
           color="ruby"
-          class="me-auto"
+          class="me-auto basis-full sm:basis-auto"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE')"
           :is-loading="deleting"
           type="button"

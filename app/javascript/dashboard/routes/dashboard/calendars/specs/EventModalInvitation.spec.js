@@ -31,12 +31,12 @@ const DialogStub = {
   methods: { open() {}, close() {} },
 };
 
-const mountModal = () =>
+const mountModal = (stubs = {}) =>
   shallowMount(EventModal, {
     props: { connections: [{ id: 1, email: 'a@b.c' }], calendars: [] },
     global: {
       mocks: { $t: key => key },
-      stubs: { Dialog: DialogStub, TabBar: true },
+      stubs: { Dialog: DialogStub, TabBar: true, ...stubs },
     },
   });
 
@@ -103,6 +103,19 @@ describe('EventModal invitation text', () => {
     });
     CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
     CalendarAPI.updateEvent.mockResolvedValue({ data: { payload: {} } });
+  });
+
+  it('associates the invitation label with the real textarea', async () => {
+    const wrapper = mountModal({ TextArea: false });
+    await wrapper.vm.open(newAppointment);
+    await flushPromises();
+    await wrapper.get('[data-testid="invitation-expand"]').trigger('click');
+    const field = wrapper.get('textarea');
+    expect(field.attributes('id')).toBeTruthy();
+    expect(wrapper.get(`label[for="${field.attributes('id')}"]`).text()).toBe(
+      'CALENDAR_INVITATION.MODAL.LABEL'
+    );
+    wrapper.unmount();
   });
 
   it('opens with preview hidden and hides it again when reopened', async () => {
