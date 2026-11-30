@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
-import CitasStepRow from './CitasStepRow.vue';
+import CitasSettingsSection from './CitasSettingsSection.vue';
 import CalendarInvitationSettings from './CalendarInvitationSettings.vue';
 
 const props = defineProps({ expanded: Boolean, disabled: Boolean });
@@ -23,17 +23,17 @@ const onState = state => {
 </script>
 
 <template>
-  <CitasStepRow
-    icon="3"
+  <CitasSettingsSection
     :title="$t('CITAS_SCREEN.STEP_INVITATION')"
-    :value="value"
+    :status="value"
+    :description="$t('CITAS_SCREEN.INVITATION_HELP')"
     :expanded="expanded"
     :disabled="disabled"
     data-testid="citas-invitation-step"
   >
     <template #actions="{ contentId }">
       <Button
-        intent="tertiary"
+        intent="secondary"
         size="sm"
         :disabled="disabled"
         :label="expanded ? $t('CITAS_SCREEN.CLOSE') : $t('CITAS_SCREEN.EDIT')"
@@ -50,5 +50,5 @@ const onState = state => {
       @dirty="emit('dirty', $event)"
       @state="onState"
     />
-  </CitasStepRow>
+  </CitasSettingsSection>
 </template>

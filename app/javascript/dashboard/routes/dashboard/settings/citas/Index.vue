@@ -137,7 +137,7 @@ const description = t('CITAS_SCREEN.DESCRIPTION');
       <p v-if="!isAdmin" class="text-body-main text-n-slate-11">
         {{ $t('CALENDAR_TEMPLATES.ADMIN_ONLY') }}
       </p>
-      <div v-else class="w-full min-w-0 max-w-[58rem] pb-8">
+      <div v-else class="flex w-full min-w-0 max-w-[58rem] flex-col gap-4 pb-8">
         <p
           v-if="dirtyWarning"
           role="alert"

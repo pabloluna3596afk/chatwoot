@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAccount } from 'dashboard/composables/useAccount';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import CitasStepRow from './CitasStepRow.vue';
+import CitasSettingsSection from './CitasSettingsSection.vue';
 import CalendarResources from './CalendarResources.vue';
 import { connectionDisplayName } from 'dashboard/helper/calendarLabels';
 
@@ -42,10 +42,10 @@ const value = computed(() => {
 </script>
 
 <template>
-  <CitasStepRow
-    :icon="connected ? 'done' : '1'"
+  <CitasSettingsSection
     :title="$t('CITAS_SCREEN.STEP_CALENDAR')"
-    :value="value"
+    :status="connected ? $t('CITAS_SCREEN.CONNECTED') : ''"
+    :description="value || $t('CITAS_SCREEN.CALENDAR_HELP')"
     :expanded="expanded"
     :disabled="!connected && !loading.connections"
     data-testid="citas-calendar-step"
@@ -53,7 +53,7 @@ const value = computed(() => {
     <template #actions="{ contentId }">
       <Button
         v-if="connected"
-        intent="tertiary"
+        intent="secondary"
         size="sm"
         :label="expanded ? $t('CITAS_SCREEN.CLOSE') : $t('CITAS_SCREEN.MANAGE')"
         :aria-expanded="expanded"
@@ -62,10 +62,17 @@ const value = computed(() => {
       />
       <RouterLink
         v-else-if="!loading.connections"
+        v-slot="{ navigate }"
         :to="accountScopedRoute('settings_integrations_calendars')"
-        class="text-body-main text-n-blue-11 underline"
+        custom
       >
-        {{ $t('CITAS_SCREEN.CONNECT') }}
+        <Button
+          intent="link"
+          size="sm"
+          class="!no-underline hover:!underline"
+          :label="$t('CITAS_SCREEN.CONNECT')"
+          @click="navigate"
+        />
       </RouterLink>
     </template>
     <Spinner v-if="loading.connections || loading.calendars" />
@@ -74,6 +81,10 @@ const value = computed(() => {
       role="alert"
       class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
     >
+      <span
+        class="i-lucide-triangle-alert size-4 shrink-0"
+        aria-hidden="true"
+      />
       {{ $t('INTEGRATION_SETTINGS.CALENDARS.LOAD_ERROR') }}
       <Button
         intent="link"
@@ -103,12 +114,19 @@ const value = computed(() => {
       <p class="m-0 text-body-main text-n-slate-11">
         {{ $t('CITAS_SCREEN.CALENDAR_HELP') }}
         <RouterLink
+          v-slot="{ navigate }"
           :to="accountScopedRoute('settings_integrations_calendars')"
-          class="text-n-blue-11 underline"
+          custom
         >
-          {{ $t('CITAS_SETTINGS.MANAGE_CONNECTION') }}
+          <Button
+            intent="link"
+            size="sm"
+            class="!no-underline hover:!underline"
+            :label="$t('CITAS_SETTINGS.MANAGE_CONNECTION')"
+            @click="navigate"
+          />
         </RouterLink>
       </p>
     </template>
-  </CitasStepRow>
+  </CitasSettingsSection>
 </template>

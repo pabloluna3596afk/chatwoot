@@ -8,7 +8,7 @@ import CalendarAPI from 'dashboard/api/integrations/calendar';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
-import CitasStepRow from './CitasStepRow.vue';
+import CitasSettingsSection from './CitasSettingsSection.vue';
 import TemplateSubmissionDialog from './TemplateSubmissionDialog.vue';
 import TemplatePreviewDrawer from './TemplatePreviewDrawer.vue';
 
@@ -334,10 +334,10 @@ onMounted(loadKit);
 </script>
 
 <template>
-  <CitasStepRow
-    icon="2"
+  <CitasSettingsSection
     :title="$t('CITAS_SCREEN.STEP_MESSAGES')"
-    :value="value"
+    :status="value"
+    :description="$t('CITAS_SCREEN.MESSAGES_HELP')"
     :expanded="expanded"
     :disabled="disabled"
     data-testid="citas-messages-step"
@@ -345,7 +345,7 @@ onMounted(loadKit);
     <template #actions="{ contentId }">
       <Button
         ref="toggleButton"
-        intent="tertiary"
+        intent="secondary"
         size="sm"
         :disabled="disabled"
         :label="
@@ -372,6 +372,10 @@ onMounted(loadKit);
       role="alert"
       class="flex flex-wrap items-center gap-2 text-body-main text-n-ruby-11"
     >
+      <span
+        class="i-lucide-triangle-alert size-4 shrink-0"
+        aria-hidden="true"
+      />
       {{ $t('CALENDAR_TEMPLATES.LOAD_ERROR') }}
       <Button
         intent="link"
@@ -391,10 +395,17 @@ onMounted(loadKit);
         >
           {{ $t('CITAS_SCREEN.NO_WHATSAPP') }}
           <RouterLink
+            v-slot="{ navigate }"
             :to="accountScopedRoute('settings_inboxes')"
-            class="text-n-blue-11 underline"
+            custom
           >
-            {{ $t('CITAS_SCREEN.CONNECT') }}
+            <Button
+              intent="link"
+              size="sm"
+              class="!no-underline hover:!underline"
+              :label="$t('CITAS_SCREEN.CONNECT')"
+              @click="navigate"
+            />
           </RouterLink>
         </p>
         <p
@@ -403,7 +414,8 @@ onMounted(loadKit);
         >
           <Spinner /> {{ $t('CITAS_SCREEN.NOT_PREPARED') }}
           <Button
-            intent="secondary"
+            size="sm"
+            intent="link"
             :label="$t('CALENDAR_TEMPLATES.RETRY')"
             :disabled="preparing"
             :is-loading="preparing"
@@ -420,7 +432,8 @@ onMounted(loadKit);
             })
           }}
           <Button
-            intent="secondary"
+            size="sm"
+            intent="link"
             :label="$t('CALENDAR_TEMPLATES.RETRY')"
             @click="prepare"
           />
@@ -441,9 +454,11 @@ onMounted(loadKit);
           :data-testid="`citas-template-${row.key}`"
         >
           <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <button
+            <Button
+              intent="link"
+              size="sm"
               type="button"
-              class="text-start text-body-main text-n-blue-11 underline"
+              class="!no-underline hover:!underline"
               :aria-label="$t('CITAS_SCREEN.PREVIEW_ARIA', { name: row.title })"
               @click="
                 previewTemplate(
@@ -456,7 +471,7 @@ onMounted(loadKit);
               "
             >
               {{ row.title }}
-            </button>
+            </Button>
             <span
               class="flex items-center gap-2 text-body-main text-n-slate-11"
             >
@@ -514,5 +529,5 @@ onMounted(loadKit);
       />
       <TemplatePreviewDrawer ref="preview" @correct="openCorrection" />
     </template>
-  </CitasStepRow>
+  </CitasSettingsSection>
 </template>

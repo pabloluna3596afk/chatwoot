@@ -107,6 +107,14 @@
     }
   },
   "CITAS_SCREEN": {
+    "SHARED_HOURS": "These hours apply to all enabled days.",
+    "CAPTAIN": "Captain",
+    "TIME_TO": "to",
+    "AVAILABLE": "Available",
+    "SAVED": "Saved",
+    "INVITATION_HELP": "The text the customer receives in the calendar invitation.",
+    "MESSAGES_HELP": "Confirmation, cancellation and reminder messages sent to the customer.",
+    "CONNECTED": "Connected",
     "DESCRIPTION": "Set up your calendar and WhatsApp notices.",
     "STEP_CALENDAR": "Google Calendar",
     "STEP_MESSAGES": "WhatsApp messages",

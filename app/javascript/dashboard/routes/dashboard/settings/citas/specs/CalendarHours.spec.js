@@ -21,22 +21,43 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 describe('Calendar booking hours', () => {
-  it('labels the compact start and end fields', () => {
+  it('shows a weekly availability table and labels each time picker by day', () => {
     const wrapper = shallowMount(CalendarHours, {
       props: { calendar },
       global: { mocks: { $t: key => key } },
     });
-    const fields = wrapper.findAllComponents(ComboBox);
-    expect(fields.map(field => field.props('label'))).toEqual([
-      'CITAS_PANEL.START',
-      'CITAS_PANEL.END',
-    ]);
-    expect(
-      fields[0].element.parentElement.classList.contains('sm:grid-cols-2')
-    ).toBe(true);
-    expect(fields[0].element.parentElement.classList.contains('max-w-xs')).toBe(
-      true
+    expect(wrapper.findAll('tbody tr')).toHaveLength(7);
+    expect(wrapper.findAllComponents(ComboBox)).toHaveLength(10);
+    expect(wrapper.findAllComponents(Checkbox)).toHaveLength(7);
+    expect(wrapper.findAllComponents(ComboBox)[0].props('ariaLabel')).toContain(
+      'CITAS_PANEL.START'
     );
+    expect(wrapper.text()).toContain('CITAS_SCREEN.SHARED_HOURS');
+  });
+  it('announces a successful save for two seconds and clears it on a new save', async () => {
+    vi.useFakeTimers();
+    CalendarAPI.updateCalendars.mockResolvedValue({
+      data: { payload: [calendar] },
+    });
+    const wrapper = shallowMount(CalendarHours, {
+      props: { calendar },
+      global: { mocks: { $t: key => key } },
+    });
+    try {
+      const live = wrapper.get('[data-testid="calendar-hours-saved"]');
+      expect(live.attributes('aria-live')).toBe('polite');
+      expect(live.text()).toBe('');
+      wrapper.findAllComponents(ComboBox)[1].vm.$emit('update:modelValue', 18);
+      await flushPromises();
+      expect(live.text()).toBe('CITAS_SCREEN.SAVED');
+      await vi.advanceTimersByTimeAsync(1999);
+      expect(live.text()).toBe('CITAS_SCREEN.SAVED');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(live.text()).toBe('');
+    } finally {
+      wrapper.unmount();
+      vi.useRealTimers();
+    }
   });
   it('saves only the selected calendar and adjusts end time when start moves later', async () => {
     CalendarAPI.updateCalendars.mockResolvedValue({

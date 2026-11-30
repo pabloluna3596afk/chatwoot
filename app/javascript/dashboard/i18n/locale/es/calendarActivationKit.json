@@ -107,6 +107,14 @@
     }
   },
   "CITAS_SCREEN": {
+    "SHARED_HOURS": "Este horario se aplica a todos los días activos.",
+    "CAPTAIN": "Captain",
+    "TIME_TO": "a",
+    "AVAILABLE": "Atiende",
+    "SAVED": "Guardado",
+    "INVITATION_HELP": "El texto que recibe el cliente en la invitación del calendario.",
+    "MESSAGES_HELP": "Confirmación, cancelación y recordatorio que se envían al cliente.",
+    "CONNECTED": "Conectado",
     "DESCRIPTION": "Configura tu agenda y los avisos por WhatsApp.",
     "STEP_CALENDAR": "Calendario de Google",
     "STEP_MESSAGES": "Mensajes de WhatsApp",
