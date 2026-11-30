@@ -71,6 +71,12 @@ RSpec.describe Captain::McpServer do
     end
   end
 
+  it 'does not schedule an orphan server while account deletion jobs are still pending' do
+    server = described_class.create!(attributes)
+    account.delete
+    expect(described_class.for_enabled_accounts).not_to include(server)
+  end
+
   describe 'credential encryption' do
     it 'rejects secrets and OAuth when the installation has no keys' do
       with_modified_env ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: nil do

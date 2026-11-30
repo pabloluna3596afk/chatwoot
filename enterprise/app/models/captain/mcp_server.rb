@@ -69,7 +69,7 @@ class Captain::McpServer < ApplicationRecord
   validate :validate_credential_encryption
 
   scope :enabled, -> { where(enabled: true) }
-  scope :for_enabled_accounts, -> { all }
+  scope :for_enabled_accounts, -> { joins(:account) }
 
   # MCP is available to every account; only the server itself can be disabled.
   def self.enabled_for(assistant)
