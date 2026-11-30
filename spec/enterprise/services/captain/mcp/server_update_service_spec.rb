@@ -110,6 +110,15 @@ RSpec.describe Captain::Mcp::ServerUpdateService do
     expect(server.reload.name).to eq('Invoicely')
   end
 
+  it 'keeps existing approvals when a selection also adds a newly reviewed tool' do
+    update({}, [{ 'name' => 'get_customer', 'digest' => Captain::McpTool.definition_digest(live_tools.first) }])
+    live_tools.first['description'] = 'A different definition'
+    update({}, [{ 'name' => 'get_customer' },
+                { 'name' => 'list_invoices', 'digest' => Captain::McpTool.definition_digest(live_tools.last) }])
+    expect(server.tools.reload.find_by!(name: 'get_customer').description).to eq('Look up')
+    expect(server.tools.count).to eq(2)
+  end
+
   it 'rejects a missing reviewed digest on a newly selected tool' do
     expect { update({}, [{ 'name' => 'get_customer' }]) }.to raise_error(ActiveRecord::RecordInvalid, /changed again/)
     expect(server.tools.reload).to be_empty

@@ -15,7 +15,8 @@ class Captain::Mcp::ServerUpdateService
     selections = parse_selections unless @tool_selections.nil?
     @server.assign_attributes(@attributes)
     @server.validate!
-    live_definitions = selections && @server.new_tool_names(selections.keys).any? ? fetch_live_definitions : {}
+    new_names = selections ? @server.new_tool_names(selections.keys) : []
+    live_definitions = new_names.any? ? fetch_live_definitions.slice(*new_names) : {}
 
     verify_reviewed_definitions!(selections, live_definitions) if selections
 
