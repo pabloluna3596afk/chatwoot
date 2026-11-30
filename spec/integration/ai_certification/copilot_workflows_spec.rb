@@ -182,7 +182,12 @@ RSpec.describe 'Copilot workflow retirement certification', type: :request do
         post endpoint, params: { message: 'Help me.', assistant_id: assistant.id }, headers: headers, as: :json
         allowed = balance != 0 || plan_kind == 'no_plan'
         expect(response).to have_http_status(allowed ? :success : :too_many_requests)
-        Captain::Copilot::TurnJob.perform_now(account.copilot_threads.sole.copilot_runs.where(type: 'CopilotRun::Turn').sole.id) if allowed
+        if allowed
+          turn = account.copilot_threads.sole.copilot_runs.where(type: 'CopilotRun::Turn').sole
+          Captain::Copilot::TurnJob.perform_now(turn.id)
+          expect(turn.reload).to be_completed
+          expect(turn.copilot_thread.copilot_messages.assistant.last.message['content']).to eq('A useful answer.')
+        end
         expect(copilot_responses_used(account)).to eq(allowed && plan_kind != 'no_plan' ? 1 : 0)
         expect(copilot_responses_used(other_account)).to eq(0)
         expect(AiUsageEvent.where(account: other_account)).to be_empty
