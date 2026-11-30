@@ -65,6 +65,13 @@ const existing = (extra = {}) => ({
 });
 
 const preview = async wrapper => {
+  if (
+    wrapper
+      .get('[data-testid="invitation-expand"]')
+      .attributes('aria-expanded') === 'false'
+  ) {
+    await wrapper.get('[data-testid="invitation-expand"]').trigger('click');
+  }
   if (!wrapper.find('[data-testid="invitation-preview"]').exists()) {
     await wrapper
       .get('[data-testid="invitation-preview-toggle"]')
@@ -102,6 +109,11 @@ describe('EventModal invitation text', () => {
     const wrapper = mountModal();
     await wrapper.vm.open(newAppointment);
     await flushPromises();
+    expect(
+      wrapper
+        .get('[data-testid="invitation-expand"]')
+        .attributes('aria-expanded')
+    ).toBe('false');
     expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
       false
     );

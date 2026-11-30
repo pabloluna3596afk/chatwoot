@@ -395,6 +395,8 @@
       "EMPTY_CALENDARS": "No calendars are enabled yet. An administrator must enable specific calendars from Settings → Integrations → Calendars.",
       "ENABLE_CTA": "Enable calendars",
       "MODAL": {
+        "WHEN": "When",
+        "ACCOUNT_MESSAGE": "Account message",
         "LOADING_CALENDARS": "Loading calendars...",
         "RETRY_CALENDARS": "Retry",
         "CALENDAR_LOAD_ERROR": "Could not load calendars.",
@@ -408,7 +410,7 @@
         "INVALID_RANGE": "End time must be after the start time.",
         "DURATION": "Minutes",
         "DURATION_OPTION": "{minutes} min",
-        "CONTACT": "Contact",
+        "CONTACT": "With whom",
         "CONTACT_PLACEHOLDER": "Search a contact",
         "CONTACT_EMAIL": "Invite will be sent to",
         "NO_EMAIL": "This contact has no email. Add one to save it on the contact, or type another address just for this invite.",
@@ -468,7 +470,7 @@
       },
       "STATUS": {
         "CONFIRMED": "Confirmed",
-        "PENDING_CONFIRMATION": "Pending confirmation",
+        "PENDING_CONFIRMATION": "Pending",
         "RESCHEDULED": "Rescheduled",
         "NONE": "Meeting",
         "CANCELLED": "Cancelled"

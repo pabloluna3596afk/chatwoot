@@ -1,7 +1,6 @@
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import EventModal from '../EventModal.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
-import OutlinedSelectField from 'dashboard/components-next/CustomAttributes/OutlinedSelectField.vue';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -52,7 +51,8 @@ const mountModal = (props = {}) =>
         Dialog: {
           name: 'Dialog',
           props: ['showConfirmButton'],
-          template: '<div><slot /></div>',
+          template:
+            '<div><slot /><footer><slot name="footer" /></footer></div>',
           methods: { open() {}, close() {} },
         },
         TabBar: true,
@@ -158,7 +158,7 @@ describe('EventModal customer notification', () => {
 });
 
 describe('EventModal appointment status', () => {
-  it('offers confirmed and pending through the ChatHub select and sends the selected status', async () => {
+  it('offers status chips and sends the selected status', async () => {
     CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
     const wrapper = mountModal();
     await wrapper.vm.open({
@@ -170,15 +170,21 @@ describe('EventModal appointment status', () => {
         sendToContact: true,
       },
     });
-    const status = wrapper
-      .findAllComponents(OutlinedSelectField)
-      .find(combo => combo.attributes('data-testid') === 'appointment-status');
-    expect(status.props('options').map(option => option.id)).toEqual([
-      'confirmed',
-      'pending_confirmation',
-    ]);
+    expect(
+      wrapper
+        .findAll('[data-status]')
+        .map(chip => chip.attributes('data-status'))
+    ).toEqual(['confirmed', 'pending_confirmation', 'rescheduled', 'none']);
+    expect(
+      wrapper.get('[data-status="rescheduled"]').attributes('disabled')
+    ).toBeDefined();
     expect(wrapper.find('select').exists()).toBe(false);
-    status.vm.$emit('select', { id: 'pending_confirmation' });
+    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
+    expect(
+      wrapper
+        .get('[data-status="pending_confirmation"]')
+        .attributes('aria-pressed')
+    ).toBe('true');
     wrapper
       .findAllComponents({ name: 'Input' })
       .find(
@@ -263,5 +269,39 @@ it('shows localized status and full date changes in the activity tab without bro
     'SIDEBAR.CALENDAR_PAGE.STATUS.PENDING_CONFIRMATION'
   );
   expect(wrapper.text()).toContain('SIDEBAR.CALENDAR_PAGE.STATUS.CONFIRMED');
+  wrapper.unmount();
+});
+
+it('keeps cancellation as a red link and requires confirmation before deleting', async () => {
+  const wrapper = mountModal();
+  await wrapper.vm.open({
+    event: {
+      id: 'e1',
+      connection_id: 1,
+      calendar_id: 'cal-1',
+      summary: 'Cita',
+      start: '2030-01-15T10:00:00-05:00',
+      end: '2030-01-15T10:30:00-05:00',
+    },
+  });
+  await flushPromises();
+  const actions = wrapper.get('footer').findAllComponents({ name: 'Button' });
+  expect(actions.map(action => action.props('label'))).toEqual([
+    'SIDEBAR.CALENDAR_PAGE.MODAL.DELETE',
+    'CITAS_SCREEN.CLOSE',
+    'SIDEBAR.CALENDAR_PAGE.MODAL.SAVE',
+  ]);
+  expect(actions[0].props()).toMatchObject({
+    intent: 'destructive',
+    variant: 'link',
+    color: 'ruby',
+  });
+  expect(actions.every(action => !action.classes().includes('w-full'))).toBe(
+    true
+  );
+  actions[0].vm.$emit('click');
+  await flushPromises();
+  expect(wrapper.vm.$.setupState.confirmingDelete).toBe(true);
+  expect(wrapper.get('footer').text()).not.toContain('CITAS_SCREEN.CLOSE');
   wrapper.unmount();
 });

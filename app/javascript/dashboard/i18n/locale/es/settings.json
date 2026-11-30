@@ -395,6 +395,8 @@
       "EMPTY_CALENDARS": "Todavía no hay calendarios habilitados. Un administrador debe habilitar calendarios concretos en Ajustes → Integraciones → Calendarios.",
       "ENABLE_CTA": "Habilitar calendarios",
       "MODAL": {
+        "WHEN": "Cuándo",
+        "ACCOUNT_MESSAGE": "Mensaje de la cuenta",
         "LOADING_CALENDARS": "Cargando calendarios...",
         "RETRY_CALENDARS": "Reintentar",
         "CALENDAR_LOAD_ERROR": "No se pudieron cargar los calendarios.",
@@ -408,7 +410,7 @@
         "INVALID_RANGE": "La hora de fin debe ser posterior al inicio.",
         "DURATION": "Minutos",
         "DURATION_OPTION": "{minutes} min",
-        "CONTACT": "Contacto",
+        "CONTACT": "Con quién",
         "CONTACT_PLACEHOLDER": "Buscar un contacto",
         "CONTACT_EMAIL": "La invitación se envía a",
         "NO_EMAIL": "Este contacto no tiene correo. Agrega uno para guardarlo en el contacto, o escribe otro solo para esta invitación.",
@@ -468,7 +470,7 @@
       },
       "STATUS": {
         "CONFIRMED": "Confirmada",
-        "PENDING_CONFIRMATION": "Pendiente de confirmar",
+        "PENDING_CONFIRMATION": "Pendiente",
         "RESCHEDULED": "Reprogramada",
         "NONE": "Reunión",
         "CANCELLED": "Cancelada"
