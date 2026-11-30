@@ -33,7 +33,7 @@
       <span class="text-body-main text-n-slate-11"><%= t("super_admin.navigation.theme.label") %></span>
       <div class="flex gap-0.5 rounded-lg border border-n-weak p-0.5" role="group" aria-label="<%= t("super_admin.navigation.theme.label") %>">
         <% themes.each do |value, (label, icon)| %>
-          <button type="button" class="grid size-7 place-items-center rounded-md text-n-slate-10 transition-colors hover:text-n-slate-12 aria-pressed:bg-n-alpha-2 aria-pressed:text-n-slate-12 touch:size-9" data-theme-value="<%= value %>" aria-pressed="false" title="<%= label %>">
+          <button type="button" class="reset-base grid size-7 place-items-center rounded-md border-0 bg-transparent p-0 text-n-slate-10 transition-colors hover:text-n-slate-12 aria-pressed:bg-n-alpha-2 aria-pressed:text-n-slate-12 touch:size-9" data-theme-value="<%= value %>" aria-pressed="false" title="<%= label %>" aria-label="<%= label %>">
             <span class="<%= icon %> size-4"></span>
           </button>
         <% end %>

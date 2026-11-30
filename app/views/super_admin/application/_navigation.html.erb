@@ -7,8 +7,8 @@ way to that section's own, with a way back to the main ones.
 
 Below `lg` it is a top bar: the brand and the account menu, with the links in a
 second row that stays pinned while the brand row scrolls away. Below `md` that
-row is a tab bar. From `sm` up it shows every link; on phones only the pinned
-ones show, the rest sit behind "More".
+row is a tab bar. Only the pinned links show before desktop; the remaining
+links sit behind "More" so the fork's extended navigation fits.
 %>
 
 <%
@@ -17,7 +17,7 @@ ones show, the rest sit behind "More".
   section = section_nav
   brand = render("brand")
   tab = %w[
-    flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 border-b-2 border-transparent text-xxs font-medium text-n-slate-11 transition-colors
+    flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-none border-0 border-b-2 border-transparent bg-transparent p-0 text-xxs font-medium text-n-slate-11 transition-colors
     hover:text-n-slate-12 aria-[current=page]:border-n-brand aria-[current=page]:text-n-slate-12
     md:h-9 md:flex-row md:rounded-lg md:border-0 md:px-2.5 md:text-body-main md:hover:bg-n-alpha-2
     md:aria-[current=page]:bg-n-alpha-2 md:aria-[current=page]:font-medium
@@ -59,7 +59,7 @@ ones show, the rest sit behind "More".
           <% end %>
         <% end %>
       <% end %>
-      <%= tag.button type: "button", class: "#{tab} lg:hidden", data: { dialog_open: "nav-more" },
+      <%= tag.button type: "button", class: "reset-base #{tab} lg:hidden", data: { dialog_open: "nav-more" },
                      aria: { haspopup: "dialog", current: ("page" if more_items.any? { |item| item[:active] }) } do %>
         <span class="i-lucide-ellipsis size-5"></span>
         <%= t("super_admin.navigation.more") %>

@@ -1,7 +1,7 @@
 <div class="flex h-14 shrink-0 items-center gap-3">
   <%= link_to image_tag('/brand-assets/logo_thumbnail.svg', alt: '', class: 'size-8'), super_admin_root_path, class: 'shrink-0', tabindex: -1, aria: { hidden: true } %>
   <div class="min-w-0">
-    <%= link_to application_title, super_admin_root_path, class: 'text-label text-n-slate-12' %>
+    <%= link_to GlobalConfigService.load('INSTALLATION_NAME', 'InboxHub'), super_admin_root_path, class: 'text-label text-n-slate-12' %>
     <div class="text-label-small text-n-slate-10"><%= t('super_admin.navigation.suffix') %></div>
   </div>
 </div>

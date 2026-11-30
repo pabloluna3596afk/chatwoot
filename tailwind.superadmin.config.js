@@ -3,6 +3,15 @@ const base = require('./tailwind.config');
 
 module.exports = {
   ...base,
+  theme: {
+    ...base.theme,
+    extend: {
+      ...base.theme.extend,
+      screens: {
+        touch: { raw: '(pointer: coarse)' },
+      },
+    },
+  },
   content: [
     './app/views/layouts/super_admin/**/*.erb',
     './app/views/super_admin/**/*.erb',
