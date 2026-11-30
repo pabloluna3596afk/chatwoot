@@ -795,6 +795,66 @@
         "LIST_CONTACTS": {
           "LABEL": "Buscar contactos",
           "CONTENT": "Busca contactos con la etiqueta VIP."
+        },
+        "WAITING_ON_ME": {
+          "LABEL": "¿Qué conversaciones están esperando mi respuesta?",
+          "CONTENT": "¿Qué conversaciones abiertas necesitan mi atención? Indica qué necesita cada cliente y si espera mi respuesta, empezando por las más antiguas. Si no tengo ninguna asignada, indícalo y enumera las conversaciones abiertas sin asignar."
+        },
+        "RECENT_CONVERSATIONS": {
+          "LABEL": "¿Qué pasó en las 10 conversaciones más recientes?",
+          "CONTENT": "Resume las 10 conversaciones más recientes: qué pidió cada cliente y en qué estado se encuentra."
+        },
+        "TEAM_WORKLOAD": {
+          "LABEL": "¿Cuántas conversaciones abiertas tiene cada agente ahora?",
+          "CONTENT": "¿Cuántas conversaciones abiertas tiene cada agente? Incluye cuántas conversaciones abiertas no tienen a nadie asignado."
+        },
+        "CUSTOMER_HISTORY": {
+          "LABEL": "¿Por qué nos ha contactado antes este cliente?",
+          "CONTENT": "Busca las conversaciones anteriores de este cliente y resume por qué nos contactó cada vez y cómo terminó la conversación."
+        },
+        "CAN_CLOSE": {
+          "LABEL": "¿Qué conversaciones abiertas ya están listas para resolver?",
+          "CONTENT": "Revisa mis conversaciones abiertas y encuentra aquellas donde ya se respondió la pregunta del cliente y no queda nada pendiente. Da un motivo breve para cada una y pregúntame antes de resolverlas."
+        },
+        "FOLLOW_UPS": {
+          "LABEL": "¿Prometí alguna actualización a un cliente que aún no he enviado?",
+          "CONTENT": "Revisa mis conversaciones de los últimos 14 días y busca aquellas donde prometí una actualización o seguimiento que aún no he enviado. Enlaza cada una e indica qué prometí."
+        },
+        "UPSET_CUSTOMERS": {
+          "LABEL": "¿Qué clientes parecen molestos y por qué?",
+          "CONTENT": "Revisa mis 20 conversaciones más recientes y encuentra clientes que parezcan frustrados o molestos. Enlaza cada conversación e indica qué salió mal."
+        },
+        "COMPARE_PERIODS": {
+          "LABEL": "¿Cómo se compara este mes con el anterior?",
+          "CONTENT": "Compara los últimos 30 días con los 30 anteriores: conversaciones, resoluciones, tiempo medio de primera respuesta y tiempo medio de resolución. Destaca los cambios más importantes."
+        },
+        "SLOWEST_REPLIES": {
+          "LABEL": "¿Qué agentes y bandejas tardan más en responder?",
+          "CONTENT": "En los últimos 30 días, ¿qué agentes y bandejas tuvieron el mayor tiempo medio de primera respuesta? Muestra los cinco más lentos de cada grupo y cuántas conversaciones atendieron."
+        },
+        "LOW_RATINGS": {
+          "LABEL": "¿Por qué recibimos valoraciones bajas este mes?",
+          "CONTENT": "Busca las valoraciones de satisfacción de 1 o 2 de los últimos 30 días, lee esas conversaciones y agrupa los motivos de descontento de los clientes. Enlaza un ejemplo de cada motivo."
+        },
+        "MONTHLY_VOLUME": {
+          "LABEL": "¿Cuántas conversaciones recibimos en cada uno de los últimos seis meses?",
+          "CONTENT": "Muestra en un gráfico las conversaciones y resoluciones de cada uno de los últimos seis meses."
+        },
+        "COMPARE_INBOXES": {
+          "LABEL": "¿Cuánta actividad tuvo cada bandeja este mes y cuánto tardamos en responder?",
+          "CONTENT": "Para cada bandeja, muestra las conversaciones, las resoluciones y el tiempo medio de primera respuesta de los últimos 30 días."
+        },
+        "LOW_RATINGS_BY_AGENT": {
+          "LABEL": "¿Qué agentes recibieron valoraciones bajas este mes y qué salió mal?",
+          "CONTENT": "Cuenta las valoraciones de satisfacción de 1 o 2 de los últimos 30 días por agente asignado. Lee esas conversaciones e indica qué salió mal con más frecuencia para cada agente."
+        },
+        "LABEL_RESOLVED": {
+          "LABEL": "Añadir etiquetas a las conversaciones resueltas esta semana que no tienen ninguna",
+          "CONTENT": "Busca conversaciones resueltas en los últimos 7 días sin etiquetas y sugiere una de nuestras etiquetas existentes para cada una. Pregúntame antes de añadirlas."
+        },
+        "CAPTAIN_HANDOFFS": {
+          "LABEL": "¿Cuántas conversaciones derivó Captain esta semana y por qué?",
+          "CONTENT": "¿Qué conversaciones derivó Captain a una persona en los últimos 7 días? Léelas y agrupa los motivos por los que no pudo terminarlas por su cuenta, con un ejemplo de cada uno."
         }
       },
       "ACTIONS": {
@@ -832,6 +892,83 @@
           "PRIVATE_NOTE_ADDED": "Nota privada añadida",
           "ASSIGNMENT_UPDATED": "Asignación actualizada"
         }
+      },
+      "CREDITS": "Usa tu bolsa de Copilot",
+      "CREDITS_REMAINING": "{count} restantes",
+      "CREDITS_UNLIMITED": "Sin límite",
+      "STOP": "Detener",
+      "STOPPED": "Detenido",
+      "AVATAR_LABEL": "Captain",
+      "DISCLAIMER": "Copilot puede cometer errores. Verifica la información importante.",
+      "USE": "Usar esto",
+      "NO_HISTORY": "Tus chats anteriores con Copilot aparecerán aquí.",
+      "LOADING_CHAT": "Cargando chat…",
+      "REVIEW": {
+        "RUNNING": "Revisando conversaciones",
+        "FINISHED": "Se revisó {count} conversación | Se revisaron {count} conversaciones",
+        "PROGRESS": "{done} de {total}",
+        "MATCHED": "{count} coincidencias",
+        "FAILED": "No se pudieron revisar {count}"
+      },
+      "APPROVAL": {
+        "RECIPIENTS": "Destinatarios",
+        "APPROVE": "Aprobar",
+        "CONFIRM": {
+          "SEND_REPLY": "Enviar respuesta",
+          "BLOCK_CONTACTS": "Bloquear contactos",
+          "MUTE": "Silenciar y bloquear contactos",
+          "ADD_NOTE": "Añadir nota"
+        },
+        "EXPIRES_IN": "Caduca en {time}",
+        "REJECT": "Rechazar",
+        "STOPPED": "Detenido",
+        "ERROR": "No se pudo guardar tu decisión. Inténtalo de nuevo.",
+        "MORE_TARGETS": "y {count} más",
+        "PARTIAL_REVIEW": "Solo se revisaron {reviewed} de {total} conversaciones. Las otras {remaining} no forman parte de este cambio.",
+        "ACTIONS": {
+          "ADD_LABELS": "Añadir {labels} a {count} conversación | Añadir {labels} a {count} conversaciones",
+          "ASSIGN_AGENT": "Asignar {count} conversación a {agents} | Asignar {count} conversaciones a {agents}",
+          "UNASSIGN_AGENT": "Quitar el agente asignado de {count} conversación | Quitar el agente asignado de {count} conversaciones",
+          "ASSIGN_TEAM": "Asignar {count} conversación al equipo {team} | Asignar {count} conversaciones al equipo {team}",
+          "REMOVE_TEAM": "Quitar el equipo de {count} conversación | Quitar el equipo de {count} conversaciones",
+          "SET_STATUS_OPEN": "Reabrir {count} conversación | Reabrir {count} conversaciones",
+          "SET_STATUS_RESOLVED": "Resolver {count} conversación | Resolver {count} conversaciones",
+          "SET_STATUS_PENDING": "Marcar {count} conversación como pendiente | Marcar {count} conversaciones como pendientes",
+          "SET_STATUS_SNOOZED": "Posponer {count} conversación hasta la próxima respuesta | Posponer {count} conversaciones hasta la próxima respuesta",
+          "SET_STATUS_SNOOZED_UNTIL": "Posponer {count} conversación hasta {time} | Posponer {count} conversaciones hasta {time}",
+          "SET_PRIORITY_URGENT": "Establecer prioridad urgente en {count} conversación | Establecer prioridad urgente en {count} conversaciones",
+          "SET_PRIORITY_HIGH": "Establecer prioridad alta en {count} conversación | Establecer prioridad alta en {count} conversaciones",
+          "SET_PRIORITY_MEDIUM": "Establecer prioridad media en {count} conversación | Establecer prioridad media en {count} conversaciones",
+          "SET_PRIORITY_LOW": "Establecer prioridad baja en {count} conversación | Establecer prioridad baja en {count} conversaciones",
+          "REMOVE_PRIORITY": "Quitar la prioridad de {count} conversación | Quitar la prioridad de {count} conversaciones",
+          "ADD_PRIVATE_NOTE": "Añadir esta nota privada a {count} conversación: | Añadir esta nota privada a {count} conversaciones:",
+          "SEND_REPLY": "Enviar esta respuesta a {count} conversación: | Enviar esta respuesta a {count} conversaciones:",
+          "SET_CUSTOM_ATTRIBUTES": "Establecer {attributes} en {count} conversación | Establecer {attributes} en {count} conversaciones",
+          "ADD_PARTICIPANTS": "Añadir a {agents} a los participantes de {count} conversación | Añadir a {agents} a los participantes de {count} conversaciones",
+          "APPLY_SLA": "Aplicar el SLA {sla} a {count} conversación | Aplicar el SLA {sla} a {count} conversaciones",
+          "MUTE": "Silenciar {count} conversación | Silenciar {count} conversaciones",
+          "UNMUTE": "Dejar de silenciar {count} conversación | Dejar de silenciar {count} conversaciones",
+          "ADD_CONTACT_LABELS": "Añadir {labels} a {count} contacto | Añadir {labels} a {count} contactos",
+          "SET_CONTACT_ATTRIBUTES": "Establecer {attributes} en {count} contacto | Establecer {attributes} en {count} contactos",
+          "BLOCK_CONTACTS": "Bloquear {count} contacto | Bloquear {count} contactos",
+          "UNBLOCK_CONTACTS": "Desbloquear {count} contacto | Desbloquear {count} contactos",
+          "ADD_CONTACT_NOTE": "Añadir esta nota a {count} contacto: | Añadir esta nota a {count} contactos:"
+        },
+        "WARNINGS": {
+          "SEND_REPLY": "El cliente recibirá esta respuesta y no se podrá deshacer el envío. | {count} clientes recibirán esta respuesta y no se podrá deshacer el envío.",
+          "CSAT_SURVEY": "Los clientes de bandejas con encuestas de satisfacción activadas pueden recibir una encuesta.",
+          "MUTE": "Silenciar resuelve estas conversaciones y bloquea a cada contacto. Los nuevos mensajes de un contacto bloqueado no notifican a tu equipo ni reabren sus conversaciones.",
+          "BLOCK_CONTACTS": "Los nuevos mensajes de un contacto bloqueado no notifican a tu equipo ni reabren sus conversaciones."
+        },
+        "STATUS": {
+          "REJECTED": "Rechazado",
+          "EXPIRED": "Caducado"
+        },
+        "EXPIRED_HINT": "Pídele a Copilot que lo proponga de nuevo.",
+        "PROGRESS": "Aplicando {done} de {total}",
+        "APPLIED": "Aplicado a {count}",
+        "APPLIED_OF": "Aplicado a {applied} de {total}",
+        "NOT_CHANGED": "{count} sin cambios"
       }
     },
     "PLAYGROUND": {

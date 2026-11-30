@@ -444,7 +444,7 @@ watch(
 <template>
   <div class="flex flex-col h-full text-sm leading-6 tracking-tight w-full">
     <SidebarActionsHeader
-      class="!h-12"
+      class="!h-12 !bg-transparent [&_button]:!text-n-blue-11"
       :title="$t('CAPTAIN.COPILOT.TITLE')"
       :buttons="copilotButtons"
       @click="handleSidebarAction"
@@ -622,11 +622,16 @@ watch(
         class="w-full max-w-3xl mx-auto mb-0 text-center text-xs text-n-slate-10"
       >
         {{
-          remaining === null
-            ? $t('CAPTAIN.COPILOT.CREDITS')
-            : remaining < 0
-              ? $t('CAPTAIN.COPILOT.CREDITS_UNLIMITED')
-              : $t('CAPTAIN.COPILOT.CREDITS_REMAINING', { count: remaining })
+          [
+            $t('CAPTAIN.COPILOT.DISCLAIMER'),
+            remaining === null
+              ? ''
+              : remaining < 0
+                ? $t('CAPTAIN.COPILOT.CREDITS_UNLIMITED')
+                : $t('CAPTAIN.COPILOT.CREDITS_REMAINING', { count: remaining }),
+          ]
+            .filter(Boolean)
+            .join(' · ')
         }}
       </p>
     </div>

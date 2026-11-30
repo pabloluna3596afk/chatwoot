@@ -1,14 +1,19 @@
 import { ref, nextTick } from 'vue';
-import { mount } from '@vue/test-utils';
+import { mount, enableAutoUnmount } from '@vue/test-utils';
 import CopilotLauncher from './CopilotLauncher.vue';
 
-vi.mock('vue-router', () => ({ useRoute: () => ({ name: 'home' }) }));
-vi.mock('dashboard/composables/useCopilotAskBar', () => ({
-  useCopilotAskBar: () => ({ showAskBar: ref(false) }),
-}));
+enableAutoUnmount(afterEach);
 
 const testState = vi.hoisted(() => ({
   uiSettings: null,
+  showAskBar: null,
+  enabled: null,
+  route: null,
+}));
+
+vi.mock('vue-router', () => ({ useRoute: () => testState.route }));
+vi.mock('dashboard/composables/useCopilotAskBar', () => ({
+  useCopilotAskBar: () => ({ showAskBar: testState.showAskBar }),
 }));
 
 vi.mock('dashboard/composables/useUISettings', async () => {
@@ -36,20 +41,23 @@ vi.mock('dashboard/composables/useCopilotEntryPoints', async () => {
   const { computed: createComputed } = await import('vue');
   return {
     useCopilotEntryPoints: () => ({
-      showCopilotLauncher: createComputed(() => true),
+      showCopilotLauncher: createComputed(() => testState.enabled.value),
     }),
   };
 });
 
 describe('CopilotLauncher', () => {
   beforeEach(() => {
+    testState.route = { name: 'home' };
+    testState.showAskBar = ref(false);
+    testState.enabled = ref(true);
     testState.uiSettings.value = {
       is_copilot_panel_open: false,
       is_contact_sidebar_open: false,
     };
   });
 
-  it('keeps the launcher visible to minimize the floating panel', async () => {
+  it('opens the panel and hides until it is closed from the header', async () => {
     const wrapper = mount(CopilotLauncher, {
       global: {
         stubs: {
@@ -68,9 +76,8 @@ describe('CopilotLauncher', () => {
     await nextTick();
 
     expect(testState.uiSettings.value.is_copilot_panel_open).toBe(true);
-    expect(wrapper.find('button').exists()).toBe(true);
-    expect(wrapper.find('i').classes()).toContain('i-lucide-chevron-down');
-    await wrapper.get('#copilot-launcher-button').trigger('click');
+    expect(wrapper.find('button').exists()).toBe(false);
+    testState.uiSettings.value.is_copilot_panel_open = false;
     await nextTick();
     expect(testState.uiSettings.value.is_copilot_panel_open).toBe(false);
     expect(wrapper.find('i').classes()).toContain('i-woot-copilot');
@@ -101,7 +108,8 @@ describe('CopilotLauncher', () => {
       is_copilot_panel_open: true,
       is_contact_sidebar_open: true,
     });
-    await wrapper.get('#copilot-launcher-button').trigger('click');
+    testState.uiSettings.value.is_copilot_panel_open = false;
+    await nextTick();
     expect(testState.uiSettings.value).toMatchObject({
       is_copilot_panel_open: false,
       is_contact_sidebar_open: true,
@@ -112,7 +120,7 @@ describe('CopilotLauncher', () => {
     expect(launcher.classList).toContain('ltr:right-4');
   });
 
-  it('preserves the unread count while minimizing the open panel', async () => {
+  it('shows unread count and nudge only while closed', async () => {
     testState.uiSettings.value.copilot_unread_count = 2;
     testState.uiSettings.value.is_copilot_panel_open = true;
     const wrapper = mount(CopilotLauncher, {
@@ -129,10 +137,28 @@ describe('CopilotLauncher', () => {
       },
     });
 
-    expect(wrapper.text()).toContain('2');
-    await wrapper.get('#copilot-launcher-button').trigger('click');
+    expect(wrapper.find('button').exists()).toBe(false);
+    testState.uiSettings.value.is_copilot_panel_open = false;
+    await nextTick();
 
     expect(testState.uiSettings.value.is_copilot_panel_open).toBe(false);
     expect(wrapper.text()).toContain('2');
+    expect(wrapper.find('[data-test-id="copilot-dot"]').exists()).toBe(true);
+    expect(wrapper.get('button').attributes('aria-expanded')).toBe('false');
+    expect(wrapper.get('button').attributes('aria-controls')).toBe(
+      'copilot-panel'
+    );
+    await wrapper.get('button').trigger('click');
+    expect(testState.uiSettings.value.copilot_dot_dismissed).toBe(true);
   });
+  it.each(['gate', 'askBar', 'page'])(
+    'keeps the existing %s visibility gate',
+    gate => {
+      if (gate === 'gate') testState.enabled.value = false;
+      if (gate === 'askBar') testState.showAskBar.value = true;
+      if (gate === 'page') testState.route.name = 'copilot_index';
+      const wrapper = mount(CopilotLauncher);
+      expect(wrapper.find('#copilot-launcher-button').exists()).toBe(false);
+    }
+  );
 });
