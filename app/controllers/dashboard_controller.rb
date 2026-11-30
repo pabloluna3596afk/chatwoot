@@ -78,6 +78,7 @@ class DashboardController < ActionController::Base
       APP_VERSION: Chatwoot.config[:version],
       VAPID_PUBLIC_KEY: VapidService.public_key,
       ENABLE_ACCOUNT_SIGNUP: GlobalConfigService.load('ENABLE_ACCOUNT_SIGNUP', 'false'),
+      HELP_CENTER_URL: help_center_url,
       FB_APP_ID: GlobalConfigService.load('FB_APP_ID', ''),
       INSTAGRAM_APP_ID: GlobalConfigService.load('INSTAGRAM_APP_ID', ''),
       TIKTOK_APP_ID: GlobalConfigService.load('TIKTOK_APP_ID', ''),
@@ -91,6 +92,16 @@ class DashboardController < ActionController::Base
       ACTIVE_PLATFORM_BANNERS: active_platform_banners,
       DEPLOYMENT_ENV: ENV['DEPLOYMENT_ENV'].presence || GlobalConfig.get_value('DEPLOYMENT_ENV')
     }
+  end
+
+  def help_center_url
+    url = GlobalConfig.get_value('HELP_CENTER_URL').presence || ENV['COPILOT_PRODUCT_GUIDE_URL'].presence
+    return if url.blank?
+
+    uri = URI.parse(url)
+    url if uri.is_a?(URI::HTTP) && uri.host.present?
+  rescue URI::InvalidURIError
+    nil
   end
 
   def active_platform_banners

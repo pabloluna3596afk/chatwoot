@@ -50,6 +50,11 @@
   value: 'https://inbox.paluhub.com/en/privacy'
   display_title: 'Privacy URL'
   description: 'The privacy policy URL displayed in the app'
+- name: HELP_CENTER_URL
+  value: ''
+  display_title: 'Help Center URL'
+  description: 'Public HTTP/HTTPS help center URL shown in the profile menu. When empty, uses COPILOT_PRODUCT_GUIDE_URL from the environment.'
+  locked: false
 - name: DISPLAY_MANIFEST
   value: true
   display_title: 'Chatwoot Metadata'
