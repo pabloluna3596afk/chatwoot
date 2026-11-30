@@ -2,6 +2,7 @@ import { flushPromises, shallowMount } from '@vue/test-utils';
 import { ref } from 'vue';
 import CalendarView from '../CalendarView.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import Button from 'dashboard/components-next/button/Button.vue';
 import CalendarLegend from '../CalendarLegend.vue';
@@ -65,59 +66,44 @@ it.each([
   }
 );
 
-it('uses the real floating menu for calendar accounts and keeps provider logos and selection', async () => {
+it('groups calendars by account and selects the correct account for shared IDs', async () => {
   CalendarAPI.getConnections.mockResolvedValue({
     data: {
       payload: [
-        { id: 7, name: 'Consultas', provider: 'google' },
-        { id: 8, name: 'Ventas', provider: 'microsoft' },
+        { id: 7, email: 'first@example.com', provider: 'google' },
+        { id: 8, email: 'second@example.com', provider: 'microsoft' },
       ],
     },
   });
-  CalendarAPI.getCalendars.mockResolvedValue({ data: { payload: [] } });
-  CalendarAPI.getEvents.mockResolvedValue({ data: { payload: [] } });
-  const wrapper = shallowMount(CalendarView, {
-    attachTo: document.body,
-    global: {
-      mocks: { $t: key => key },
-      stubs: {
-        teleport: false,
-        MenuPopover: false,
-        DropdownMenu: false,
-        MenuItem: false,
-        OutlinedAttributeField: false,
-      },
-    },
+  CalendarAPI.getCalendars.mockResolvedValue({
+    data: { payload: [{ id: 'shared', summary: 'Consultas' }] },
   });
-  try {
-    await flushPromises();
-    const trigger = wrapper.get(
-      'button[aria-label="SIDEBAR.CALENDAR_PAGE.ACCOUNT"]'
-    );
-    await trigger.trigger('click');
-    const menu = wrapper.getComponent(DropdownMenu);
-    expect(menu.element.parentElement).toBe(document.body);
-    expect(menu.classes()).toContain('fixed');
-    expect(menu.findAll('img')).toHaveLength(2);
-    expect(menu.findAll('.i-lucide-check')).toHaveLength(1);
-    await menu.findAll('button')[1].trigger('click');
-    await flushPromises();
-    expect(CalendarAPI.getCalendars).toHaveBeenLastCalledWith('8', {
-      signal: expect.any(AbortSignal),
-    });
-    expect(trigger.text()).toContain('Ventas');
-    expect(wrapper.findComponent(DropdownMenu).exists()).toBe(false);
-  } finally {
-    wrapper.unmount();
-  }
+  const wrapper = shallowMount(CalendarView, {
+    global: { mocks: { $t: key => key } },
+  });
+  await flushPromises();
+  const picker = wrapper.getComponent(ComboBox);
+  expect(picker.props('groups').map(group => group.key)).toEqual(['7', '8']);
+  expect(picker.props('options').map(option => option.value)).toEqual([
+    '7:shared',
+    '8:shared',
+  ]);
+  expect(picker.props('options')[0].label).toContain('first@example.com');
+  picker.vm.$emit('update:modelValue', '8:shared');
+  await flushPromises();
+  expect(CalendarAPI.getEvents.mock.lastCall[0]).toMatchObject({
+    connectionId: '8',
+    calendarId: 'shared',
+  });
+  wrapper.unmount();
 });
 
-it('shows the cancelled switch below the header without changing header contents and filters events', async () => {
+it('opens a floating options menu, filters cancelled appointments and closes with Escape', async () => {
   CalendarAPI.getConnections.mockResolvedValue({
-    data: { payload: [{ id: 7, name: 'Consultas', provider: 'google' }] },
+    data: { payload: [{ id: 7, provider: 'google' }] },
   });
   CalendarAPI.getCalendars.mockResolvedValue({
-    data: { payload: [{ id: 'cal-1', summary: 'Appointments' }] },
+    data: { payload: [{ id: 'cal-1' }] },
   });
   const events = [
     {
@@ -128,7 +114,7 @@ it('shows the cancelled switch below the header without changing header contents
     },
     {
       id: 'cancelled',
-      summary: 'Cancelled consultation',
+      summary: 'Cancelled',
       start: '2030-01-15T11:00:00-05:00',
       end: '2030-01-15T11:30:00-05:00',
       appointment_status: 'cancelled',
@@ -136,33 +122,86 @@ it('shows the cancelled switch below the header without changing header contents
   ];
   CalendarAPI.getEvents.mockResolvedValue({ data: { payload: events } });
   const wrapper = shallowMount(CalendarView, {
-    global: { mocks: { $t: key => key } },
+    attachTo: document.body,
+    global: {
+      mocks: { $t: key => key },
+      stubs: {
+        MenuPopover: false,
+        DropdownMenu: false,
+        teleport: false,
+        Button: false,
+      },
+    },
   });
   try {
     await flushPromises();
-    const header = wrapper.get('header');
-    const headerText = header.text();
-    const toggle = header
-      .findAllComponents(Button)
-      .find(button => button.props('icon') === 'i-lucide-ellipsis-vertical');
-    expect(wrapper.findComponent(Switch).exists()).toBe(false);
+    const toggle = wrapper.get(
+      'button[aria-label="SIDEBAR.CALENDAR_PAGE.MORE_OPTIONS"]'
+    );
     expect(wrapper.getComponent(WeekGrid).props('events')).toEqual([events[0]]);
-
     await toggle.trigger('click');
-    const control = wrapper.get('#calendar-cancelled-visibility');
-    expect(header.element.contains(control.element)).toBe(false);
-    expect(wrapper.findComponent(CalendarLegend).exists()).toBe(true);
-    expect(header.text()).toBe(headerText);
-    expect(toggle.attributes('aria-expanded')).toBe('true');
-
-    wrapper.getComponent(Switch).vm.$emit('update:modelValue', true);
+    const menu = wrapper.getComponent(DropdownMenu);
+    expect(menu.element.parentElement).toBe(document.body);
+    expect(menu.getComponent(CalendarLegend).exists()).toBe(true);
+    menu.getComponent(Switch).vm.$emit('update:modelValue', true);
     await flushPromises();
     expect(wrapper.getComponent(WeekGrid).props('events')).toEqual(events);
-    expect(header.text()).toBe(headerText);
-    await toggle.trigger('click');
-    expect(wrapper.findComponent(Switch).exists()).toBe(false);
-    expect(wrapper.getComponent(WeekGrid).props('events')).toEqual(events);
+    await menu.trigger('keydown', { key: 'Escape' });
+    await flushPromises();
+    expect(wrapper.findComponent(DropdownMenu).exists()).toBe(false);
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle.element);
   } finally {
     wrapper.unmount();
   }
+});
+
+it('disables Today in the current week and enables it after navigating', async () => {
+  CalendarAPI.getConnections.mockResolvedValue({
+    data: { payload: [{ id: 7, provider: 'google' }] },
+  });
+  CalendarAPI.getCalendars.mockResolvedValue({
+    data: { payload: [{ id: 'cal-1' }] },
+  });
+  CalendarAPI.getEvents.mockResolvedValue({ data: { payload: [] } });
+  const wrapper = shallowMount(CalendarView, {
+    global: { mocks: { $t: key => key } },
+  });
+  await flushPromises();
+  const today = wrapper.getComponent('[data-testid="calendar-today"]');
+  expect(today.attributes('disabled')).toBe('true');
+  wrapper
+    .findAllComponents(Button)
+    .find(button => button.props('icon') === 'i-lucide-chevron-left')
+    .vm.$emit('click');
+  await flushPromises();
+  expect(today.attributes('disabled')).toBe('false');
+  today.vm.$emit('click');
+  await flushPromises();
+  expect(today.attributes('disabled')).toBe('true');
+  wrapper.unmount();
+});
+
+it('keeps the active calendar usable when another account cannot load', async () => {
+  CalendarAPI.getConnections.mockResolvedValue({
+    data: {
+      payload: [
+        { id: 7, provider: 'google' },
+        { id: 8, provider: 'google' },
+      ],
+    },
+  });
+  CalendarAPI.getCalendars.mockImplementation(async id => {
+    if (id === '8') throw new Error('expired connection');
+    return { data: { payload: [{ id: 'cal-1' }] } };
+  });
+  CalendarAPI.getEvents.mockResolvedValue({ data: { payload: [] } });
+  const wrapper = shallowMount(CalendarView, {
+    global: { mocks: { $t: key => key } },
+  });
+  await flushPromises();
+  expect(wrapper.getComponent(WeekGrid).exists()).toBe(true);
+  expect(CalendarAPI.getEvents.mock.lastCall[0].calendarId).toBe('cal-1');
+  expect(wrapper.vm.$.setupState.calendarGroups[1].emptyState).toBeTruthy();
+  wrapper.unmount();
 });

@@ -52,7 +52,7 @@ it.each([2, 3])(
 it('renders midnight labels without substituting the default opening hour', () => {
   const wrapper = mountGrid({ hourStart: 0, hourEnd: 2 });
   expect(wrapper.text()).toContain('00:00');
-  expect(wrapper.text()).toContain('00:30');
+  expect(wrapper.text()).not.toContain('00:30');
   expect(wrapper.text()).not.toContain('08:00');
   wrapper.unmount();
 });
@@ -79,7 +79,7 @@ it('uses a uniform surface with subtle hour lines confined to the timed grid', (
     expect(column.element.style.gridTemplateRows.replace(/\s/g, '')).toBe(
       'repeat(720,minmax(0,calc(1rem/15)))'
     );
-    expect(column.findAll('.border-b')).toHaveLength(12);
+    expect(column.findAll('.border-b')).toHaveLength(24);
     expect(column.classes()).toContain('border-n-weak');
   });
   expect(wrapper.html()).not.toContain('even:bg');
@@ -95,5 +95,15 @@ it('includes full title, all-day label and status on all-day blocks', () => {
   expect(wrapper.get('button').attributes('title')).toBe(
     'Cita · Patient a\nSIDEBAR.CALENDAR_PAGE.ALL_DAY\nSIDEBAR.CALENDAR_PAGE.STATUS.CONFIRMED'
   );
+  wrapper.unmount();
+});
+
+it('omits the empty all-day row and marks only non-working columns', () => {
+  const wrapper = mountGrid({ events: [], workingDays: [1, 2, 3, 4, 5] });
+  expect(wrapper.text()).not.toContain('SIDEBAR.CALENDAR_PAGE.ALL_DAY');
+  expect(
+    wrapper.findAll('[style*="grid-template-rows"].bg-n-alpha-1')
+  ).toHaveLength(2);
+  expect(wrapper.findAll('.border-dashed')).toHaveLength(84);
   wrapper.unmount();
 });

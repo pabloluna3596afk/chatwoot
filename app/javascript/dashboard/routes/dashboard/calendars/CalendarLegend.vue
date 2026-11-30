@@ -6,11 +6,10 @@ import {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5 text-xs text-n-slate-11">
+  <div class="flex flex-row flex-wrap gap-2 text-xs text-n-slate-11">
     <span
       v-for="status in CALENDAR_LEGEND_STATUSES"
       :key="status"
-      v-tooltip.top="$t('SIDEBAR.CALENDAR_PAGE.LEGEND_HELP')"
       class="inline-flex items-center gap-1.5"
     >
       <span
@@ -19,5 +18,11 @@ import {
       />
       {{ $t(`SIDEBAR.CALENDAR_PAGE.STATUS.${status.toUpperCase()}`) }}
     </span>
+    <span
+      v-tooltip.top="$t('SIDEBAR.CALENDAR_PAGE.LEGEND_HELP')"
+      class="i-lucide-circle-help size-4"
+      tabindex="0"
+      :aria-label="$t('SIDEBAR.CALENDAR_PAGE.LEGEND_HELP')"
+    />
   </div>
 </template>

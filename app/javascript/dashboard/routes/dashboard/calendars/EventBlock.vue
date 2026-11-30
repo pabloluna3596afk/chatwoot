@@ -19,6 +19,7 @@ const emit = defineEmits(['select']);
 const { calendarEventTooltip } = useCalendarTime();
 
 const { t } = useI18n();
+const SHORT_APPOINTMENT_MINUTES = 30;
 const APPOINTMENT_TITLE_PREFIX = /^(?:Cita|Appointment)\s*·\s*/i;
 const displayTitle = computed(() =>
   props.compact
@@ -30,14 +31,26 @@ const displayTitle = computed(() =>
 <template>
   <button
     type="button"
-    class="col-start-1 z-[1] flex min-w-0 flex-col overflow-hidden rounded-md px-1 py-0.5 text-start"
-    :class="calendarEventStyle(event).surface"
+    class="relative col-start-1 z-[1] flex min-w-0 overflow-hidden rounded-md bg-n-surface-1/60 ps-2 pe-1 py-0.5 text-start text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+    :class="
+      event.rowSpan > SHORT_APPOINTMENT_MINUTES
+        ? 'flex-col'
+        : 'items-center gap-1'
+    "
     :title="calendarEventTooltip(event, t)"
     @click.stop="emit('select', event)"
   >
     <span
-      v-if="!compact"
-      class="flex min-w-0 items-center gap-1 text-[11px] leading-tight"
+      class="absolute inset-y-0 start-0 w-[0.1875rem]"
+      :class="calendarEventStyle(event).dot"
+      aria-hidden="true"
+    />
+    <span
+      v-if="
+        !compact &&
+        (!event.rowSpan || event.rowSpan >= SHORT_APPOINTMENT_MINUTES)
+      "
+      class="flex min-w-0 items-center gap-1 text-xs leading-tight"
     >
       <span class="shrink-0 font-medium">{{ event.timeLabel }}</span>
       <AppointmentOriginLogo
@@ -47,7 +60,7 @@ const displayTitle = computed(() =>
       />
     </span>
     <span
-      class="break-words text-[11px] leading-tight line-clamp-3"
+      class="min-w-0 break-words text-xs leading-none line-clamp-3"
       :class="{ 'line-through': isCancelledEvent(event) }"
     >
       {{ displayTitle }}
