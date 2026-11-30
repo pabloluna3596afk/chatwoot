@@ -1212,6 +1212,46 @@ en:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    settings:
+      pages:
+        general: 'General'
+    navigation:
+      label: 'Super Admin'
+      suffix: 'Super Admin console'
+      back: 'Back'
+      groups:
+        manage: 'Manage'
+        instance: 'Instance'
+      release_notes: 'Release notes'
+      update_available: 'v%{version} is available'
+      dashboard: 'Dashboard'
+      settings: 'Settings'
+      monitor: 'Monitor'
+      more: 'More'
+      agent_dashboard: 'Agent Dashboard'
+      account: 'Account'
+      profile: 'Profile'
+      logout: 'Logout'
+      overview: 'Overview'
+      instance_health: 'Instance Health'
+      push_diagnostics: 'Push Diagnostics'
+      sidekiq_dashboard: 'Sidekiq Dashboard'
+      tabs:
+        agent_bots: 'Bots'
+        platform_apps: 'Apps'
+        platform_banners: 'Banners'
+      settings_groups:
+        product: 'Product'
+        channels: 'Channels'
+        authentication: 'Authentication'
+        integrations: 'Integrations'
+      theme:
+        label: 'Theme'
+        system: 'Match system'
+        light: 'Light'
+        dark: 'Dark'
+    actions:
+      close: 'Close'
     login:
       mfa_code: 'Authentication code'
       mfa_code_placeholder: '6-digit code or backup code'
