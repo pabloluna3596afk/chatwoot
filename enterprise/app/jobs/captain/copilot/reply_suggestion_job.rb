@@ -1,4 +1,6 @@
 class Captain::Copilot::ReplySuggestionJob < ApplicationJob
+  self.enqueue_after_transaction_commit = true
+
   queue_as :default
 
   retry_on Captain::Copilot::ReplySuggestionService::GenerationError, wait: 3.seconds, attempts: 3 do |job, _error|

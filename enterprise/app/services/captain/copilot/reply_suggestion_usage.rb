@@ -1,6 +1,17 @@
 module Captain::Copilot::ReplySuggestionUsage
   private
 
+  def stopped?
+    # Suggestions always start a new thread. A new turn may already follow the
+    # stopped request by the time its in-flight provider call returns.
+    @copilot_thread.copilot_messages.user.order(:id).first&.message&.[]('status') == 'stopped'
+  end
+
+  def stopped_response
+    @discarded = true
+    { 'response' => '', 'discarded' => true, 'stopped' => true }
+  end
+
   def reserve_copilot_usage
     @usage_reservation_id = SecureRandom.uuid
     unless @account.reserve_captain_ai_usage!(bucket: :copilot, reservation_id: @usage_reservation_id)
@@ -24,6 +35,8 @@ module Captain::Copilot::ReplySuggestionUsage
     entitlement = Llm::Entitlement.new(account: @account, feature: 'copilot').call
     return { error: entitlement[:error], error_code: entitlement[:error_code] } unless entitlement[:allowed]
     return copilot_limit_response unless reserve_copilot_usage
+
+    return stopped_response if stopped?
 
     response, runner = generate_metered_reply(conversation, target_message)
     raise Captain::Copilot::ReplySuggestionService::GenerationError, response['reasoning'] if response['error']

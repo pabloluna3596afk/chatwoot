@@ -54,4 +54,20 @@ class CopilotRun::Turn < CopilotRun
   def behind_earlier_turn?
     CopilotRun::Turn.unfinished.exists?(copilot_thread_id: copilot_thread_id, copilot_message_id: ...copilot_message_id)
   end
+
+  def stop
+    with_lock do
+      next false if finished?
+
+      release!(:incomplete, error: I18n.t('captain.copilot.stopped'))
+      Captain::Copilot::RunUsage.new(self).reconcile!
+      copilot_message.update!(message: copilot_message.message.merge('status' => 'stopped'))
+      copilot_thread.copilot_messages.assistant_thinking.where("message ->> 'run_id' = ?", id.to_s).find_each do |step|
+        next if %w[completed failed].include?(step.message['status'])
+
+        step.update!(message: step.message.merge('status' => 'stopped'))
+      end
+      true
+    end
+  end
 end

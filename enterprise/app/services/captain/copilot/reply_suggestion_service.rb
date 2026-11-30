@@ -22,6 +22,8 @@ class Captain::Copilot::ReplySuggestionService
   end
 
   def generate_response
+    return stopped_response if stopped?
+
     conversation = accessible_conversation(account: @account, user: @user, display_id: @conversation_id)
     return persist_failure_response if conversation.blank?
 
@@ -36,6 +38,8 @@ class Captain::Copilot::ReplySuggestionService
 
   def persist_failure_response
     @copilot_thread.with_lock do
+      return stopped_response if stopped?
+
       existing_message = @copilot_thread.copilot_messages.assistant.first
       return response_from(existing_message) if existing_message
 
@@ -79,6 +83,8 @@ class Captain::Copilot::ReplySuggestionService
     )
 
     @copilot_thread.with_lock do
+      return stopped_response if stopped?
+
       existing_message = @copilot_thread.copilot_messages.assistant.first
       return response_from(existing_message) if existing_message
       return create_failure_response unless conversation_accessible?(conversation)
@@ -105,6 +111,8 @@ class Captain::Copilot::ReplySuggestionService
 
   def persist_discarded_response
     @copilot_thread.with_lock do
+      return stopped_response if stopped?
+
       existing_message = @copilot_thread.copilot_messages.assistant.first
       return response_from(existing_message) if existing_message
 

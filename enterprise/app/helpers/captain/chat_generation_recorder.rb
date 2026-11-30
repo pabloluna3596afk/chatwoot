@@ -17,6 +17,15 @@ module Captain::ChatGenerationRecorder
     Rails.logger.warn "Failed to record LLM generation (#{e.class})"
   end
 
+  def record_generation_cost(run, message)
+    return unless valid_llm_message?(message)
+
+    run.record_cost!(message.cost.total)
+  rescue StandardError => e
+    run.record_cost!(nil)
+    Rails.logger.warn "Failed to record LLM generation cost (#{e.class})"
+  end
+
   # Skip non-LLM messages (e.g., tool results that RubyLLM processes internally).
   # Check for assistant role rather than token presence - some providers/streaming modes
   # may not return token counts, but we still want to capture the generation for evals.

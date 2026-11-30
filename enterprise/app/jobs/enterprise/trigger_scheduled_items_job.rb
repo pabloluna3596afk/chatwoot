@@ -6,6 +6,7 @@ module Enterprise::TriggerScheduledItemsJob
     ####################################
 
     Campaigns::RecoverWhatsappCampaignsJob.perform_later
+    Captain::Copilot::RecoverRunsJob.perform_later
 
     # Triggers Account Sla jobs
     Sla::TriggerSlasForAccountsJob.perform_later

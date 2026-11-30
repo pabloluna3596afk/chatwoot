@@ -27,6 +27,7 @@ class CopilotMessage < ApplicationRecord
   before_validation :ensure_account
   validate :validate_message_attributes
   after_create_commit :broadcast_message
+  after_update_commit :broadcast_update
 
   def push_event_data
     {
@@ -34,18 +35,16 @@ class CopilotMessage < ApplicationRecord
       message: message,
       message_type: message_type,
       created_at: created_at.to_i,
+      updated_at: updated_at.to_f,
+      account_id: account_id,
       copilot_thread: copilot_thread.push_event_data
     }
   end
 
-  def enqueue_response_job(conversation_id, user_id)
-    Captain::Copilot::ResponseJob.perform_later(
-      assistant: copilot_thread.assistant,
-      conversation_id: conversation_id,
-      user_id: user_id,
-      copilot_thread_id: copilot_thread.id,
-      message: message['content']
-    )
+  def enqueue_turn(conversation_id, user_id)
+    run = create_copilot_run!(account: account, user_id: user_id, copilot_thread: copilot_thread,
+                              context: { conversation_id: conversation_id })
+    Captain::Copilot::TurnJob.perform_later(run.id)
   end
 
   private
@@ -58,10 +57,14 @@ class CopilotMessage < ApplicationRecord
     Rails.configuration.dispatcher.dispatch(COPILOT_MESSAGE_CREATED, Time.zone.now, copilot_message: self)
   end
 
+  def broadcast_update
+    Rails.configuration.dispatcher.dispatch(COPILOT_MESSAGE_UPDATED, Time.zone.now, copilot_message: self)
+  end
+
   def validate_message_attributes
     return if message.blank?
 
-    allowed_keys = %w[content reasoning function_name reply_suggestion tool_status error]
+    allowed_keys = %w[content reasoning function_name reply_suggestion tool_status error run_id status charts request_type]
     invalid_keys = message.keys - allowed_keys
 
     errors.add(:message, "contains invalid attributes: #{invalid_keys.join(', ')}") if invalid_keys.any?
