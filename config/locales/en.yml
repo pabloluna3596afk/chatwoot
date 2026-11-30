@@ -1212,6 +1212,54 @@ en:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    collection:
+      actions: Actions
+      empty: No %{resource} found.
+      showing: Showing %{from}–%{to} of %{total}
+    filters:
+      label: Filter by
+      all: All
+    features:
+      title: Features
+      premium: Premium features
+      filter: Filter features
+      no_match: No features match this filter.
+      enabled: Enabled
+      disabled: Disabled
+      enabled_count: '%{enabled} of %{total} enabled'
+      selected: Selected
+      not_selected: Not selected
+      selected_count: '%{selected} of %{total} selected'
+      help_article: Help article
+      manually_managed_hint: Features that remain enabled even when account plan is downgraded
+      manually_managed_empty: No manually managed features configured
+    accounts:
+      limit_hint: 'Leave blank to use the plan allowance shown as a placeholder. Enter a number to override this account only.'
+      disable_branding: 'Disable branding'
+      no_widgets: 'No web widget inboxes for this account.'
+      users: Users
+      conversations: Conversations
+      maintenance: Maintenance
+      general: General
+      limits: Limits
+      suspension_history: Suspension history
+      custom_attributes: Custom attributes
+      manually_managed_features: Manually managed features
+      captain_models: Captain models
+      add_user: Add a user to this account
+      seed_data: Generate seed data
+      reset_cache: Reset frontend cache
+      reset_cache_description: This will clear the IndexedDB cache keys from redis. The next load will fetch the data from backend.
+      reset_cache_button: Reset Frontend Cache
+      seed_data_description: Click the button to generate seed data into this account for demos.
+      seed_data_warning: 'Note: This will clear all the existing data in this account.'
+      seed_data_button: Generate Seed Data
+    record:
+      overview: Overview
+      profile: Profile
+      created: Created
+      last_updated: Last updated
+      time_ago: '%{time} ago'
     dashboard:
       description: 'Accounts, users and conversation volume across this installation.'
       new_user: 'New user'
@@ -1271,6 +1319,12 @@ en:
         light: 'Light'
         dark: 'Dark'
     actions:
+      save_changes: Save changes
+      select_all: Select all
+      clear: Clear
+      more: More
+      copy: Copy
+      toggle_secret: Show or hide
       close: 'Close'
       confirm: 'Are you sure?'
     login:
@@ -1504,6 +1558,15 @@ en:
         one: "Deleted %{count} subscription. The user's device will re-register on next app launch."
         other: "Deleted %{count} subscriptions. The users' devices will re-register on next app launch."
     users:
+      impersonation_warning: 'Caution: actions will appear as performed by %{name}.'
+      impersonate: 'Impersonate user'
+      accounts: Accounts
+      confirmed: Confirmed
+      unconfirmed: Unconfirmed
+      mfa: MFA
+      mfa_enabled: Enabled
+      mfa_disabled: Disabled
+      add_account: Add this user to an account
       resend_confirmation:
         button: 'Resend confirmation email'
         sent: 'Confirmation email sent.'

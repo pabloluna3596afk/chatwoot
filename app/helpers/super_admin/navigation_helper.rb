@@ -108,6 +108,11 @@ module SuperAdmin::NavigationHelper
     end
   end
 
+  def active_tab(tabs)
+    path, key = cookies[:super_admin_tab].to_s.split('#', 2)
+    path == request.path && tabs.any? { |tab| tab[:key] == key } ? key : tabs.first[:key]
+  end
+
   private
 
   def resource_nav_items

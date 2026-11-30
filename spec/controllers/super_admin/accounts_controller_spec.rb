@@ -177,6 +177,33 @@ RSpec.describe 'Super Admin accounts API', type: :request do
         expect(account).not_to be_feature_automations
       end
 
+      it 'preserves hidden flags and reserved bits when submitting the rendered feature tiles' do
+        account.update!(feature_help_center_embedding_search: true, feature_whatsapp_reconfigure: true,
+                        feature_unread_count_for_filters: false)
+        reserved_mask = Featurable::RESERVED_FEATURE_FLAG_POSITIONS.fetch('feature_flags_ext_1').sum { |position| 1 << (position - 1) }
+        account.update_column(:feature_flags_ext_1, account.feature_flags_ext_1 | reserved_mask)
+        sign_in(super_admin, scope: :super_admin)
+        get "/super_admin/accounts/#{account.id}/edit"
+
+        document = Nokogiri::HTML(response.body)
+        flags = document.css('input[type="checkbox"][name^="enabled_features"]').to_h do |input|
+          [input['name'][/\[(.+)\]/, 1], input['checked'].present?]
+        end
+        expect(flags).not_to have_key('feature_help_center_embedding_search')
+        expect(flags).not_to have_key('feature_whatsapp_reconfigure')
+        flags.select! { |_key, enabled| enabled }
+
+        patch "/super_admin/accounts/#{account.id}", params: {
+          account: { name: account.name, locale: account.locale, status: account.status }, enabled_features: flags
+        }
+
+        expect(response).to have_http_status(:redirect)
+        expect(account.reload).to be_feature_help_center_embedding_search
+        expect(account).to be_feature_whatsapp_reconfigure
+        expect(account).not_to be_feature_unread_count_for_filters
+        expect(account.feature_flags_ext_1 & reserved_mask).to eq(reserved_mask)
+      end
+
       it 'rejects invalid Captain model overrides' do
         sign_in(super_admin, scope: :super_admin)
         existing_captain_models = account.captain_models

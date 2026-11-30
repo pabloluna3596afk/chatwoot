@@ -1,4 +1,4 @@
-<section class="mt-8 rounded-lg border border-n-weak p-6">
+<section class="rounded-xl border border-n-weak bg-n-solid-1 p-4 text-body-main text-n-slate-12">
   <h2 class="mb-3 text-lg font-semibold"><%= t('super_admin.account_features.title') %></h2>
   <% if account.plan %>
     <div class="mb-4">
@@ -24,14 +24,14 @@
               <td class="p-2"><%= override ? "#{t('super_admin.account_features.exception')}: #{override.reason}#{override.expires_at ? " · #{t('super_admin.account_features.expires_at')} #{l(override.expires_at, format: :short)}" : ''}" : origins.map { |origin| t("super_admin.account_features.#{origin}", default: origin.to_s) }.join(', ') %></td>
               <td class="p-2">
                 <% if override %>
-                  <%= button_to t('super_admin.account_features.return_to_plan'), feature_override_super_admin_account_path(account, feature_key: feature[:key]), method: :delete, class: 'button' %>
+                  <%= render 'button', label: t('super_admin.account_features.return_to_plan'), url: feature_override_super_admin_account_path(account, feature_key: feature[:key]), method: :delete, intent: :destructive %>
                 <% else %>
                   <%= form_with url: feature_override_super_admin_account_path(account), method: :post, class: 'flex flex-wrap items-center gap-2' do |form| %>
                     <%= form.hidden_field :feature_key, value: feature[:key] %>
                     <%= form.hidden_field :enabled, value: (!active).to_s %>
-                    <%= form.text_field :reason, required: true, placeholder: t('super_admin.account_features.reason'), class: 'form-control' %>
-                    <%= form.date_field :expires_at, class: 'form-control', aria: { label: t('super_admin.account_features.expires_at') } %>
-                    <%= form.submit(t("super_admin.account_features.#{active ? 'remove' : 'give'}"), class: 'button') %>
+                    <%= form.text_field :reason, required: true, placeholder: t('super_admin.account_features.reason'), class: ui(:input), aria: { label: t('super_admin.account_features.reason') } %>
+                    <%= form.date_field :expires_at, class: ui(:input), aria: { label: t('super_admin.account_features.expires_at') } %>
+                    <%= render "button", submit: form, label: t("super_admin.account_features.#{active ? 'remove' : 'give'}"), intent: active ? :destructive : :primary %>
                   <% end %>
                 <% end %>
               </td>

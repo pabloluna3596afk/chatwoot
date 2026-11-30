@@ -118,3 +118,130 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   window.location.assign(event.target.dataset.url);
 });
+
+// The list filter travels inside the search term as `<filter>: <text>`.
+document.addEventListener('formdata', event => {
+  const filter = event.target.dataset.searchFilter;
+  if (!filter) return;
+  const text = event.formData.get('search') || '';
+  event.formData.set('search', `${filter}: ${text}`.trim());
+});
+
+const showTab = name => {
+  document.querySelectorAll('[data-tab]').forEach(tab => {
+    tab.setAttribute('aria-selected', String(tab.dataset.tab === name));
+  });
+  document.querySelectorAll('[data-tab-panel]').forEach(panel => {
+    panel.hidden = panel.dataset.tabPanel !== name;
+  });
+  // The page reads this cookie to render with the same tab open, so a reload,
+  // a page change or a form submit does not start on the first tab.
+  const value = encodeURIComponent(`${window.location.pathname}#${name}`);
+  document.cookie = `super_admin_tab=${value}; path=/super_admin; SameSite=Lax`;
+};
+
+const initializeTabs = () => {
+  document
+    .querySelectorAll('[data-tab]')
+    .forEach(tab =>
+      tab.addEventListener('click', () => showTab(tab.dataset.tab))
+    );
+
+  // The browser cannot focus an invalid control on a hidden tab, so it would drop
+  // the submit without a word. Bring that tab forward before it tries.
+  document.addEventListener(
+    'invalid',
+    event => {
+      const control = event.target;
+      const firstInvalid = control.form?.querySelector(
+        'input:invalid, select:invalid, textarea:invalid'
+      );
+      if (control !== firstInvalid) return;
+      const panel = control.closest('[data-tab-panel]');
+      if (panel?.hidden) showTab(panel.dataset.tabPanel);
+    },
+    true
+  );
+};
+
+const initializeFilters = () => {
+  document.querySelectorAll('[data-filter-scope]').forEach(scope => {
+    const items = [...scope.querySelectorAll('[data-filter-item]')];
+    const checkboxOf = item => item.querySelector('[type="checkbox"]');
+    const checkboxes = items.map(checkboxOf).filter(Boolean);
+    const isOn = item =>
+      checkboxOf(item)?.checked ?? item.dataset.state === 'on';
+    const input = scope.querySelector('[data-filter-input]');
+    const stateButtons = [...scope.querySelectorAll('[data-filter-state]')];
+    const counter = scope.querySelector('[data-check-count]');
+    let state = 'all';
+
+    const updateCount = () => {
+      if (!counter) return;
+      const checked = checkboxes.filter(checkbox => checkbox.checked).length;
+      counter.textContent = counter.dataset.checkCount
+        .replace('%{selected}', checked)
+        .replace('%{total}', checkboxes.length);
+    };
+
+    const applyFilter = () => {
+      const query = input ? input.value.trim().toLowerCase() : '';
+      items.forEach(item => {
+        const matchesText = item.textContent.toLowerCase().includes(query);
+        const matchesState = state === 'all' || isOn(item) === (state === 'on');
+        item.classList.toggle('hidden', !matchesText || !matchesState);
+      });
+      scope.querySelectorAll('[data-filter-group]').forEach(group => {
+        const hasVisibleItem = group.querySelector(
+          '[data-filter-item]:not(.hidden)'
+        );
+        group.classList.toggle('hidden', !hasVisibleItem);
+      });
+      scope.querySelector('[data-filter-empty]')?.classList.toggle(
+        'hidden',
+        items.some(item => !item.classList.contains('hidden'))
+      );
+    };
+
+    const setVisibleCheckboxes = checked => {
+      items
+        .filter(item => !item.classList.contains('hidden'))
+        .map(checkboxOf)
+        .filter(checkbox => checkbox && !checkbox.disabled)
+        .forEach(checkbox => {
+          checkbox.checked = checked;
+        });
+      updateCount();
+      applyFilter();
+    };
+
+    input?.addEventListener('input', applyFilter);
+    input?.addEventListener('keydown', event => {
+      if (event.key === 'Enter') event.preventDefault();
+    });
+    stateButtons.forEach(button =>
+      button.addEventListener('click', () => {
+        state = button.dataset.filterState;
+        stateButtons.forEach(other =>
+          other.setAttribute('aria-pressed', String(other === button))
+        );
+        applyFilter();
+      })
+    );
+    scope
+      .querySelector('[data-check-all]')
+      ?.addEventListener('click', () => setVisibleCheckboxes(true));
+    scope
+      .querySelector('[data-check-none]')
+      ?.addEventListener('click', () => setVisibleCheckboxes(false));
+    // A state filter keeps showing what it filtered on, so re-run it when a box changes.
+    scope.addEventListener('change', () => {
+      updateCount();
+      applyFilter();
+    });
+    updateCount();
+  });
+};
+
+initializeTabs();
+initializeFilters();

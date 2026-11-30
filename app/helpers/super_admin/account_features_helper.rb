@@ -1,4 +1,12 @@
 module SuperAdmin::AccountFeaturesHelper
+  def self.feature_help_urls
+    YAML.safe_load(Rails.root.join('config/feature_help_urls.yml').read).freeze
+  end
+
+  def self.feature_icons
+    YAML.safe_load(Rails.root.join('app/helpers/super_admin/account_feature_icons.yml').read).freeze
+  end
+
   CATEGORY_ORDER = %w[
     channels
     conversations
@@ -107,6 +115,8 @@ module SuperAdmin::AccountFeaturesHelper
   def self.grouped_features(features)
     filtered = filter_deprecated_features(filter_internal_features(features))
     metadata = feature_metadata
+    icons = feature_icons
+    help_urls = feature_help_urls
 
     buckets = CATEGORY_ORDER.index_with { |_cat| [] }
 
@@ -122,6 +132,8 @@ module SuperAdmin::AccountFeaturesHelper
         premium: meta[:premium] == true,
         plan_tier: meta[:plan_tier],
         plan_tier_label: PLAN_TIER_LABELS[meta[:plan_tier]],
+        icon: icons.fetch(feature_key),
+        help_url: help_urls[feature_key],
         enabled: enabled
       }
     end
