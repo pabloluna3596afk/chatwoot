@@ -646,11 +646,6 @@ Rails.application.routes.draw do
           post :availability
           post :auto_offline
           put :set_active_account
-          post :check_email_suppression
-          post :clear_email_suppression
-          post :send_test_email
-          post :impersonate
-          post :impersonation_link
           post :resend_confirmation
           post :reset_access_token
         end
@@ -929,6 +924,11 @@ Rails.application.routes.draw do
       end
       resources :users, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         delete :avatar, on: :member, action: :destroy_avatar
+        post :check_email_suppression, on: :member
+        post :clear_email_suppression, on: :member
+        post :send_test_email, on: :member
+        post :impersonate, on: :member
+        post :impersonation_link, on: :member
         post :resend_confirmation, on: :member
       end
 

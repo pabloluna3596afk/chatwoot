@@ -179,8 +179,8 @@ RSpec.describe 'Super Admin User diagnostics', type: :request do
     before { sign_in(super_admin, scope: :super_admin) }
 
     it 'cannot delete another user subscription alongside the selected subscription' do
-      subscription = create(:notification_subscription, user: user)
-      other_subscription = create(:notification_subscription)
+      subscription = create(:notification_subscription, user: user, identifier: 'selected-subscription')
+      other_subscription = create(:notification_subscription, identifier: 'another-user-subscription')
 
       post '/super_admin/user_diagnostics/destroy_subscriptions',
            params: { user_id: user.id, subscription_ids: [subscription.id, other_subscription.id] }
