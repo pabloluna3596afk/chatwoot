@@ -1,6 +1,58 @@
 require 'rails_helper'
 
 describe '/app/login', type: :request do
+  before do
+    allow(ViteRuby.instance.manifest).to receive(:vite_client_src).and_return(nil)
+    allow(ViteRuby.instance.manifest).to receive(:resolve_entries).and_return(scripts: [], imports: [], stylesheets: [])
+  end
+
+  context 'with help center configuration' do
+    let(:configured_url) { 'https://help.example.com/hc/help-center/es_EC' }
+
+    before do
+      allow(GlobalConfig).to receive(:get_value).and_call_original
+      allow(GlobalConfig).to receive(:get_value).with('HELP_CENTER_URL').and_return(configured_url)
+    end
+
+    it 'exposes the installation URL ahead of the environment fallback' do
+      with_modified_env COPILOT_PRODUCT_GUIDE_URL: 'https://fallback.example.com' do
+        get '/app/login'
+        expect(response.body).to include('"HELP_CENTER_URL":"https://help.example.com/hc/help-center/es_EC"')
+      end
+    end
+
+    context 'without an installation URL' do
+      let(:configured_url) { '' }
+
+      it 'exposes the environment fallback' do
+        with_modified_env COPILOT_PRODUCT_GUIDE_URL: 'http://help.example.com/guide' do
+          get '/app/login'
+          expect(response.body).to include('"HELP_CENTER_URL":"http://help.example.com/guide"')
+        end
+      end
+
+      [nil, '', 'javascript:alert(1)', 'ftp://help.example.com', '/guide', 'https://', 'https://invalid host'].each do |url|
+        it "ignores an empty or invalid fallback #{url.inspect}" do
+          with_modified_env COPILOT_PRODUCT_GUIDE_URL: url do
+            get '/app/login'
+            expect(response.body).to include('"HELP_CENTER_URL":null')
+          end
+        end
+      end
+    end
+
+    context 'with an invalid installation URL' do
+      let(:configured_url) { 'javascript:alert(1)' }
+
+      it 'ignores the value without using the fallback' do
+        with_modified_env COPILOT_PRODUCT_GUIDE_URL: 'https://fallback.example.com' do
+          get '/app/login'
+          expect(response.body).to include('"HELP_CENTER_URL":null')
+        end
+      end
+    end
+  end
+
   context 'without DEFAULT_LOCALE' do
     it 'renders the dashboard' do
       get '/app/login'

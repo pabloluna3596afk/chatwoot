@@ -91,6 +91,15 @@ const menuItems = computed(() => {
       },
     },
     {
+      show: !!globalConfig.value.helpCenterURL,
+      showOnCustomBrandedInstance: true,
+      label: t('SIDEBAR_ITEMS.HELP_CENTER'),
+      icon: 'i-lucide-life-buoy',
+      link: globalConfig.value.helpCenterURL,
+      nativeLink: true,
+      target: '_blank',
+    },
+    {
       show: true,
       showOnCustomBrandedInstance: false,
       label: t('SIDEBAR_ITEMS.DOCS'),
