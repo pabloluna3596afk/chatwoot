@@ -5,3 +5,6 @@
     <div class="text-label-small text-n-slate-10"><%= t('super_admin.navigation.suffix') %></div>
   </div>
 </div>
+<div class="py-2">
+  <%= render "button", intent: :secondary, label: t("super_admin.command_bar.label"), icon: "i-lucide-search size-4", extra: "w-full", data: { dialog_open: "command-bar" }, aria: { haspopup: "dialog" } %>
+</div>

@@ -7,7 +7,7 @@
 class SuperAdmin::ApplicationController < Administrate::ApplicationController
   include ActionView::Helpers::TagHelper
   include ActionView::Context
-  helper SuperAdmin::NavigationHelper, SuperAdmin::UiHelper
+  helper SuperAdmin::NavigationHelper, SuperAdmin::UiHelper, SuperAdmin::CommandBarHelper
 
   helper_method :render_vue_component
   # authenticiation done via devise : SuperAdmin Model

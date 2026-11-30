@@ -22,6 +22,7 @@ module.exports = {
     './app/helpers/super_admin/*.{rb,yml}',
     './app/javascript/entrypoints/superadmin.js',
     './app/javascript/superadmin_pages/**/*.{vue,js}',
+    './app/javascript/superadmin/**/*.js',
     './app/javascript/shared/components/charts/BarChart.vue',
   ],
 };

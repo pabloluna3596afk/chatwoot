@@ -1236,6 +1236,17 @@ en:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    command_bar:
+      label: Command bar
+      trigger: Search
+      placeholder: Search or run a command
+      empty: No results found.
+      go_to: Go to
+      create: Create
+      open: Open
+      see_all: See all matching %{resource}
+      navigate: Navigate
+      select: Select
     instance_status:
       description: Versions and connection status of the services this installation runs on.
       details: Details

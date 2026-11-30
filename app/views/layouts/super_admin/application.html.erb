@@ -17,7 +17,6 @@
   <%= csrf_meta_tags %>
 </head>
 <body data-turbo="false" class="min-h-full bg-n-background font-inter text-n-slate-12 antialiased">
-  <%= render "icons" %>
   <div class="lg:flex">
     <%= render "navigation" %>
     <main class="mx-auto w-full min-w-0 max-w-[120rem] flex-1 overflow-x-auto px-[clamp(1rem,3vw,3rem)] pb-12">
@@ -25,6 +24,7 @@
       <%= yield %>
     </main>
   </div>
+  <%= render "command_bar" %>
   <%= render "javascript" %>
 </body>
 </html>

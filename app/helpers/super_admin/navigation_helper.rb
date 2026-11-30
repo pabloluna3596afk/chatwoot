@@ -14,7 +14,7 @@ module SuperAdmin::NavigationHelper
   }.freeze
 
   # Routed resources that are reached from other pages instead of the navigation.
-  HIDDEN_RESOURCES = %w[dashboard ai_usage].freeze
+  HIDDEN_RESOURCES = %w[dashboard ai_usage search].freeze
 
   # Always in the tab bar on small screens; on phones the others sit behind "More".
   PINNED_RESOURCES = %w[accounts users].freeze

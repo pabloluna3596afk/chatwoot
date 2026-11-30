@@ -1,3 +1,5 @@
+import { initializeCommandBar } from '../superadmin/commandBar';
+
 const THEME_STORAGE_KEY = 'super-admin-theme';
 const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -282,3 +284,5 @@ document.addEventListener('change', event => {
       checkbox.checked = event.target.checked;
     });
 });
+
+initializeCommandBar();
