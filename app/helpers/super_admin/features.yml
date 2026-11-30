@@ -3,6 +3,7 @@
 
 # ------- Premium Features ------- #
 saml:
+  nav_icon: 'i-lucide-lock-keyhole'
   name: 'SAML SSO'
   description: 'Configuration for controlling SAML Single Sign-On availability'
   enabled: <%= ChatwootApp.enterprise? %>
@@ -10,6 +11,7 @@ saml:
   config_key: 'saml'
   enterprise: true
 custom_branding:
+  nav_icon: 'i-lucide-paintbrush'
   name: 'Custom Branding'
   description: 'Apply your own branding to this installation.'
   enabled: <%= ChatwootApp.enterprise? %>
@@ -17,23 +19,27 @@ custom_branding:
   config_key: 'custom_branding'
   enterprise: true
 agent_capacity:
+  nav_icon: i-lucide-gauge
   name: 'Agent Capacity'
   description: 'Set limits to auto-assigning conversations to your agents.'
   enabled: <%= ChatwootApp.enterprise? %>
   icon: 'icon-hourglass-line'
   enterprise: true
 audit_logs:
+  nav_icon: i-lucide-scroll-text
   name: 'Audit Logs'
   description: 'Track and trace account activities with ease with detailed audit logs.'
   enabled: <%= ChatwootApp.enterprise? %>
   icon: 'icon-menu-search-line'
   enterprise: true
 disable_branding:
+  nav_icon: i-lucide-eye-off
   name: 'Disable Branding'
   description: 'Disable branding on live-chat widget and external emails.'
   enabled: true
   icon: 'icon-sailbot-fill'
 voice_calls:
+  nav_icon: i-lucide-phone-call
   name: 'Voice Calls'
   description: 'Enable voice calling capabilities for your agents and customers.'
   enabled: <%= ChatwootApp.enterprise? %>
@@ -42,11 +48,13 @@ voice_calls:
 
 # ------- Product Features ------- #
 help_center:
+  nav_icon: i-lucide-book-open
   name: 'Help Center'
   description: 'Allow agents to create help center articles and publish them in a portal.'
   enabled: true
   icon: 'icon-book-2-line'
 captain:
+  nav_icon: 'i-lucide-bot'
   name: 'Captain'
   description: 'Enable AI-powered conversations with your customers.'
   enabled: true
@@ -55,50 +63,59 @@ captain:
 
 # ------- Communication Channels ------- #
 live_chat:
+  nav_icon: i-lucide-message-circle
   name: 'Live Chat'
   description: 'Improve your customer experience using a live chat on your website.'
   enabled: true
   icon: 'icon-chat-smile-3-line'
 email:
+  nav_icon: 'i-lucide-mail'
   name: 'Email'
   description: 'Manage your email customer interactions from Chatwoot.'
   enabled: true
   icon: 'icon-mail-send-fill'
   config_key: 'email'
 sms:
+  nav_icon: i-lucide-message-square-text
   name: 'SMS'
   description: 'Manage your SMS customer interactions from Chatwoot.'
   enabled: true
   icon: 'icon-message-line'
 messenger:
+  nav_icon: 'i-lucide-messages-square'
   name: 'Messenger'
   description: 'Stay connected with your customers on Facebook & Instagram.'
   enabled: true
   icon: 'icon-messenger-line'
   config_key: 'facebook'
 instagram:
+  nav_icon: 'i-lucide-instagram'
   name: 'Instagram'
   description: 'Stay connected with your customers on Instagram'
   enabled: true
   icon: 'icon-instagram'
   config_key: 'instagram'
 tiktok:
+  nav_icon: 'i-lucide-music-2'
   name: 'TikTok'
   description: 'Stay connected with your customers on TikTok'
   enabled: true
   icon: 'icon-tiktok'
   config_key: 'tiktok'
 whatsapp:
+  nav_icon: i-logos-whatsapp-icon
   name: 'WhatsApp'
   description: 'Manage your WhatsApp business interactions from Chatwoot.'
   enabled: true
   icon: 'icon-whatsapp-line'
 telegram:
+  nav_icon: i-logos-telegram
   name: 'Telegram'
   description: 'Manage your Telegram customer interactions from Chatwoot.'
   enabled: true
   icon: 'icon-telegram-line'
 line:
+  nav_icon: i-ri-line-fill text-[#06C755]
   name: 'Line'
   description: 'Manage your Line customer interactions from Chatwoot.'
   enabled: true
@@ -106,24 +123,28 @@ line:
 
 # ------- OAuth & Authentication ------- #
 google:
+  nav_icon: 'i-lucide-key-round'
   name: 'Google'
   description: 'Configuration for setting up Google OAuth Integration'
   enabled: true
   icon: 'icon-google'
   config_key: 'google'
 google_calendar:
+  nav_icon: 'i-lucide-calendar'
   name: 'Google Calendar'
   description: 'OAuth credentials for connecting Google calendars (not login)'
   enabled: true
   icon: 'icon-google'
   config_key: 'google_calendar'
 microsoft:
+  nav_icon: 'i-lucide-mail'
   name: 'Microsoft'
   description: 'Configuration for setting up Microsoft Email'
   enabled: true
   icon: 'icon-microsoft'
   config_key: 'microsoft'
 microsoft_calendar:
+  nav_icon: 'i-lucide-calendar-days'
   name: 'Microsoft Calendar'
   description: 'OAuth credentials for connecting Microsoft calendars (coming soon)'
   enabled: true
@@ -132,30 +153,35 @@ microsoft_calendar:
 
 # ------- Third-party Integrations ------- #
 linear:
+  nav_icon: 'i-lucide-layers'
   name: 'Linear'
   description: 'Configuration for setting up Linear Integration'
   enabled: true
   icon: 'icon-linear'
   config_key: 'linear'
 notion:
+  nav_icon: 'i-lucide-notebook'
   name: 'Notion'
   description: 'Configuration for setting up Notion Integration'
   enabled: true
   icon: 'icon-notion'
   config_key: 'notion'
 slack:
+  nav_icon: 'i-lucide-hash'
   name: 'Slack'
   description: 'Configuration for setting up Slack Integration'
   enabled: true
   icon: 'icon-slack'
   config_key: 'slack'
 whatsapp_embedded:
+  nav_icon: 'i-lucide-message-circle'
   name: 'WhatsApp Embedded'
   description: 'Configuration for setting up WhatsApp Embedded Integration'
   enabled: true
   icon: 'icon-whatsapp-line'
   config_key: 'whatsapp_embedded'
 shopify:
+  nav_icon: 'i-lucide-shopping-bag'
   name: 'Shopify'
   description: 'Configuration for setting up Shopify Integration'
   enabled: true

@@ -62,7 +62,7 @@ class SuperAdmin::AccountsController < SuperAdmin::ApplicationController
   # The form only lists visible features, and the setter clears every flag that is not submitted.
   # Keep the hidden (internal or deprecated) flags the account already has, so saving the form never switches them off.
   def selected_feature_flags_with_hidden
-    submitted = params[:enabled_features].keys.map(&:to_sym)
+    submitted = params[:enabled_features].except('_present').keys.map(&:to_sym)
     return submitted if params[:id].blank?
 
     (submitted + (requested_resource.selected_feature_flags & hidden_feature_flags)).uniq

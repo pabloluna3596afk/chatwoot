@@ -1,7 +1,4 @@
-<div class="field-unit__label">
-  <%= f.label field.attribute %>
-</div>
-<div class="field-unit__field">
+<%= render "field", f: f, field: field, wide: true do %>
   <% group_order = %i[team channels ai templates storage appointments campaigns emails api automation trial] %>
   <% Plan::LIMITS.group_by { |limit| limit[:group] }.sort_by { |group, _| group_order.index(group) || group_order.length }.each do |group, limits| %>
     <% groups_en = { team: 'Team', channels: 'Channels', ai: 'AI', storage: 'Storage', templates: 'Templates', appointments: 'Appointments and Flows', campaigns: 'Campaigns', emails: 'Email', api: 'API', automation: 'Automation', trial: 'Trial' } %>
@@ -15,10 +12,10 @@
         <div class="mb-3">
           <%= label_tag "plan_limit_values_#{limit[:key]}", "#{label} (#{unit})" %>
           <%= number_field_tag "plan[limit_values][#{limit[:key]}]", field.data[limit[:key]], min: 0, step: 1,
-                              id: "plan_limit_values_#{limit[:key]}", class: 'w-full' %>
-          <p class="text-sm text-slate-500"><%= help %></p>
+                              id: "plan_limit_values_#{limit[:key]}", class: ui(:input) %>
+          <p class="text-sm text-n-slate-11"><%= help %></p>
         </div>
       <% end %>
     </fieldset>
   <% end %>
-</div>
+<% end %>

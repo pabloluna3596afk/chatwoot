@@ -1,8 +1,8 @@
-<section class="main-content__body">
+<section class="mt-6 space-y-3 rounded-xl border border-n-weak bg-n-solid-1 p-4 text-body-main text-n-slate-12">
   <h2><%= t('super_admin.extra_balances.title') %></h2>
   <p><%= t('super_admin.extra_balances.validity') %></p>
-  <%= link_to t('super_admin.extra_balances.grant'), new_super_admin_account_extra_balance_path(account_id: account.id), class: 'button' %>
-  <table>
+  <%= render 'button', label: t('super_admin.extra_balances.grant'), url: new_super_admin_account_extra_balance_path(account_id: account.id) %>
+  <div class="overflow-x-auto"><%= render "table" do %>
     <thead>
       <tr>
         <% %w[bucket units_remaining expires_at source].each do |attribute| %>
@@ -20,5 +20,5 @@
         </tr>
       <% end %>
     </tbody>
-  </table>
+  <% end %></div>
 </section>

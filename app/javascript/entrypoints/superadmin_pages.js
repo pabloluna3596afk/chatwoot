@@ -12,12 +12,7 @@ const ComponentMapping = {
 
 const renderComponent = (componentName, props) => {
   const app = createApp({
-    data() {
-      return { props: props };
-    },
-    render() {
-      return h(ComponentMapping[componentName], { componentData: this.props });
-    },
+    render: () => h(ComponentMapping[componentName], { componentData: props }),
   });
 
   app.use(VueDOMPurifyHTML);
