@@ -8,7 +8,7 @@
     [&_tbody_tr:last-child_td]:border-b-0 [&_td_a:not([class])]:text-n-blue-11 hover:[&_td_a:not([class])]:underline
   ].join(" ")
 %>
-<%= tag.table class: class_names(table, "table-fixed [&_th]:truncate [&_th]:text-label-small [&_th]:tracking-normal [&_td]:truncate [&_td]:whitespace-nowrap [&_td]:!py-2 touch:[&_td]:!py-2" => compact) do %>
+<%= tag.table class: class_names(table, "table-fixed [&_th]:truncate [&_th]:text-label-small [&_th]:tracking-normal [&_td]:truncate [&_td]:whitespace-nowrap [&_td]:!py-2 touch:[&_td]:!py-1.5" => compact) do %>
   <% if caption %>
     <caption class="sr-only"><%= caption %></caption>
   <% end %>
