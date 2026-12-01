@@ -30,48 +30,42 @@ module Filters::CustomAttributeFilterHelper
     filter_operator_value = filter_operation(query_hash, current_index)
     query_operator = query_hash[:query_operator]
 
-    query = if attribute_data_type == 'text'
-              ActiveRecord::Base.sanitize_sql_array(
-                ["LOWER(#{table_name}.custom_attributes ->> ?)::#{attribute_data_type} #{filter_operator_value} #{query_operator} ", @attribute_key]
-              )
-            else
-              ActiveRecord::Base.sanitize_sql_array(
-                ["(#{table_name}.custom_attributes ->> ?)::#{attribute_data_type} #{filter_operator_value} #{query_operator} ", @attribute_key]
-              )
-            end
-
-    query + not_in_custom_attr_query(table_name, query_hash, attribute_data_type)
+    expression = if attribute_data_type == 'text'
+                   "LOWER(#{table_name}.custom_attributes ->> ?)::text"
+                 else
+                   "(#{table_name}.custom_attributes ->> ?)::#{attribute_data_type}"
+                 end
+    predicate = "#{expression} #{filter_operator_value}"
+    predicate = "(#{predicate} OR #{expression} IS NULL)" if query_hash[:filter_operator] == 'not_equal_to'
+    keys = query_hash[:filter_operator] == 'not_equal_to' ? [@attribute_key, @attribute_key] : [@attribute_key]
+    ActiveRecord::Base.sanitize_sql_array(["#{predicate} #{query_operator} ", *keys])
   end
 
-  # multi_list values are JSON arrays in custom_attributes
+  # Equality requires all selected options; contains matches any selected option.
+  # Treat legacy scalars/nulls as absent, without changing stored values.
   def multi_list_query(table_name, query_hash, current_index)
-    query_operator = query_hash[:query_operator]
-    values = Array(query_hash[:values]).map(&:to_s)
+    expression = ActiveRecord::Base.sanitize_sql_array(["#{table_name}.custom_attributes -> ?", @attribute_key])
+    array = "CASE WHEN jsonb_typeof(#{expression}) = 'array' THEN #{expression} ELSE '[]'::jsonb END"
     placeholder = "value_#{current_index}"
-    @filter_values[placeholder] = values
+    @filter_values[placeholder] = Array(query_hash[:values]).map(&:to_s)
+    predicate = multi_list_predicate(array, query_hash[:filter_operator], placeholder)
+    "(#{predicate}) #{query_hash[:query_operator]} "
+  end
 
-    case query_hash[:filter_operator]
-    when 'contains'
-      ActiveRecord::Base.sanitize_sql_array(
-        ["(#{table_name}.custom_attributes -> ?)::jsonb ?| ARRAY[:#{placeholder}] #{query_operator} ", @attribute_key]
-      )
-    when 'does_not_contain', 'not_contains'
-      ActiveRecord::Base.sanitize_sql_array(
-        ["NOT ((#{table_name}.custom_attributes -> ?)::jsonb ?| ARRAY[:#{placeholder}]) #{query_operator} ", @attribute_key]
-      )
-    when 'is_present'
-      ActiveRecord::Base.sanitize_sql_array(
-        ["jsonb_array_length(COALESCE((#{table_name}.custom_attributes -> ?)::jsonb, '[]'::jsonb)) > 0 #{query_operator} ", @attribute_key]
-      )
-    when 'is_not_present'
-      ActiveRecord::Base.sanitize_sql_array(
-        ["jsonb_array_length(COALESCE((#{table_name}.custom_attributes -> ?)::jsonb, '[]'::jsonb)) = 0 #{query_operator} ", @attribute_key]
-      )
+  def multi_list_predicate(array, operator, placeholder)
+    any = "jsonb_exists_any(#{array}, ARRAY[:#{placeholder}]::text[])"
+    all = "jsonb_exists_all(#{array}, ARRAY[:#{placeholder}]::text[])"
+    case operator
+    when 'equal_to' then all
+    when 'not_equal_to' then "NOT (#{all})"
+    when 'contains' then any
+    when 'does_not_contain', 'not_contains' then "NOT (#{any})"
+    when 'is_present' then "jsonb_array_length(#{array}) > 0"
+    when 'is_not_present' then "jsonb_array_length(#{array}) = 0"
     else
-      # equal_to: array contains all selected values (same as contains for single value)
-      ActiveRecord::Base.sanitize_sql_array(
-        ["(#{table_name}.custom_attributes -> ?)::jsonb ?| ARRAY[:#{placeholder}] #{query_operator} ", @attribute_key]
-      )
+      raise CustomExceptions::CustomFilter::InvalidOperator.new(attribute_name: @attribute_key,
+                                                                allowed_keys: %w[equal_to not_equal_to contains does_not_contain is_present
+                                                                                 is_not_present])
     end
   end
 
@@ -98,13 +92,5 @@ module Filters::CustomAttributeFilterHelper
     @custom_attribute = current_account.custom_attribute_definitions.where(
       attribute_model: attribute_model
     ).find_by(attribute_key: attribute_key)
-  end
-
-  def not_in_custom_attr_query(table_name, query_hash, attribute_data_type)
-    return '' unless query_hash[:filter_operator] == 'not_equal_to'
-
-    ActiveRecord::Base.sanitize_sql_array(
-      [" OR (#{table_name}.custom_attributes ->> ?)::#{attribute_data_type} IS NULL ", @attribute_key]
-    )
   end
 end
