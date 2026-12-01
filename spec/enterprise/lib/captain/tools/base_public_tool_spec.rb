@@ -2,12 +2,17 @@ require 'rails_helper'
 
 RSpec.describe Captain::Tools::BasePublicTool do
   let(:assistant) { create(:captain_assistant) }
-  let(:conversation) { create(:conversation, account: assistant.account) }
-  let(:tool_context) { Struct.new(:state).new({ conversation: { id: conversation.id } }) }
+  let(:conversation) { create(:conversation, account: assistant.account, status: :pending, ai_assignee: assistant) }
+  let(:tool_context) do
+    Struct.new(:state).new({ conversation: { id: conversation.id },
+                             captain_turn: Captain::Conversation::TurnAuthority.capture(conversation, assistant, nil) })
+  end
   let(:tool) { described_class.new(assistant) }
 
   before do
-    assistant.account.enable_features!(:captain_integration_v2)
+    assistant.account.enable_features!(:captain_integration, :captain_integration_v2)
+    create(:captain_inbox, inbox: conversation.inbox, captain_assistant: assistant)
+    create(:message, conversation: conversation, account: assistant.account, message_type: :incoming)
     allow(tool).to receive(:perform).and_return('done')
   end
 

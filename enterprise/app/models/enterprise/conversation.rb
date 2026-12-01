@@ -4,6 +4,7 @@ module Enterprise::Conversation
 
   def self.prepended(base)
     base.has_many :captain_decisions, class_name: 'Captain::Decision', dependent: :delete_all
+    base.before_update :rotate_captain_assignment_version
     base.before_update :cancel_completion_signal
     base.before_update { self.captain_control_decision_key = nil }
     base.after_update :record_captain_control_transition
@@ -42,6 +43,14 @@ module Enterprise::Conversation
   end
 
   private
+
+  def rotate_captain_assignment_version
+    return if [ai_assignee_type, ai_assignee_type_in_database].exclude?('Captain::Assistant')
+    return unless will_save_change_to_status? || will_save_change_to_assignee_id? || will_save_change_to_inbox_id? ||
+                  will_save_change_to_assignee_agent_bot_id? || will_save_change_to_ai_assignee_type?
+
+    self.additional_attributes = additional_attributes.merge(::Captain::Conversation::TurnAuthority::ASSIGNMENT_KEY => SecureRandom.uuid)
+  end
 
   def record_captain_control_transition
     return if @captain_skip_assistant

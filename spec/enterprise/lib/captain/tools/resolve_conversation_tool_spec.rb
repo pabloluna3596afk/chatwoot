@@ -1,6 +1,9 @@
 require 'rails_helper'
 
 RSpec.describe Captain::Tools::ResolveConversationTool do
+  self.use_transactional_tests = false
+  include_context 'with an empty database after the example'
+
   let(:account) { create(:account) }
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:inbox) { create(:inbox, account: account) }

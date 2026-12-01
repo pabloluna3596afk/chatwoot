@@ -7,6 +7,10 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
   include Captain::Conversation::ResponseLifecycleLogging
   include Captain::Conversation::ResponseBuilderMessageGuard
   include Captain::Conversation::ReplyUsage
+  include Captain::Conversation::TurnContext
+  include Captain::Conversation::TurnExecution
+
+  around_perform :with_turn_execution_lock
 
   MAX_MESSAGE_LENGTH = 10_000
   MAX_GENERATION_ATTEMPTS = 3
@@ -18,16 +22,13 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
   def perform(conversation, assistant, responding_to_message_id = nil)
     Captain::Assistant::TransientErrors.reset!(conversation.id)
     @attempt_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    @conversation = conversation
-    @inbox = conversation.inbox
-    @assistant = assistant
-    @responding_to_message_id = responding_to_message_id
+    prepare_response_context(conversation, assistant, responding_to_message_id)
 
     pending = conversation_pending?
     return log_human_assignee if @observed_assignee_id.present?
     return log_non_pending unless pending
 
-    return if assistant.internal? || !assignment_boundary_passes?
+    return unless assignment_boundary_passes?
 
     return log_pre_generation_discard if newer_customer_message_arrived?
 
@@ -142,7 +143,7 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
 
   def v2_runner_service
     run_options = Captain::Assistant::AgentRunnerService::RunOptions.new(
-      responding_to_message_id: @responding_to_message_id
+      responding_to_message_id: @responding_to_message_id, captain_turn: @captain_turn
     )
     Captain::Assistant::AgentRunnerService.new(assistant: @assistant, conversation: @conversation, run_options: run_options)
   end
@@ -196,8 +197,8 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
       record_reply_decision(message)
       Captain::Conversation::LoopGuard.new(@conversation, @assistant).record(message, @response)
       record_completion_signal(message)
-      Rails.logger.info("[CAPTAIN][ResponseBuilderJob] Incrementing response usage for #{account.id}")
       finish_reply_usage!
+      complete_turn!(delivery_conversation, message)
     end
     return unless message
 
@@ -212,7 +213,7 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
 
   # A generation that was already running must not deliver over a loop review or a human takeover.
   def deliverable_turn?(delivery_conversation)
-    conversation_pending? && !(captain_v2_enabled? && newer_customer_message_arrived?) &&
+    turn_authorized?(delivery_conversation) && !(captain_v2_enabled? && newer_customer_message_arrived?) &&
       !Captain::Conversation::LoopGuard.new(delivery_conversation, @assistant).detected?
   end
 
@@ -255,13 +256,26 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
   def v2_handoff_tool_completed? = @v2_handoff_tool_completed == true
 
   def process_v1_handoff(source: 'tool', reason_category: 'unknown', note_key: 'handoff_without_reason')
+    @conversation.reload.with_lock do
+      next unless turn_authorized?(@conversation)
+
+      perform_v1_handoff_response(source: source, reason_category: reason_category, note_key: note_key)
+    end
+  end
+
+  def perform_v1_handoff_response(source:, reason_category:, note_key:)
     I18n.with_locale(@assistant.account.locale) do
       Rails.logger.info(
         "[CAPTAIN][ResponseBuilderJob] V1 handoff requested for account=#{account.id} conversation=#{@conversation.display_id} " \
         "source=#{@response&.dig('action_source') || 'legacy'} reason=#{@response&.dig('action_reason')}"
       )
-      # Keep delivery callbacks before the transition that starts the human reply timer.
+      # The authority lock defers delivery callbacks until after the transition.
+      # Start a fresh human reply timer and keep the bot callback from clearing it.
       create_handoff_message
+      if @handoff_message&.outgoing?
+        @handoff_message.preserve_waiting_since = true
+        @conversation.update!(waiting_since: nil)
+      end
       @conversation.class.transaction { perform_v1_handoff(source: source, reason_category: reason_category, note_key: note_key) }
     end
   end

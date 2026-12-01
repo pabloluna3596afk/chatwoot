@@ -13,6 +13,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
   before do
     put_account_on_plan(account, monthly_messages: 1)
     account.enable_features!(:captain_integration, :captain_integration_v2)
+    create(:captain_inbox, captain_assistant: assistant, inbox: inbox)
     allow(Captain::Assistant::AgentRunnerService).to receive(:new).and_return(runner)
     allow(runner).to receive_messages(
       generate_response: { 'response_parts' => [{ 'text' => 'Delivered', 'citation_indexes' => [] }] },
@@ -21,9 +22,9 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
   end
 
   it 'refunds the reservation if delivery rolls back after finishing the receipt' do
-    conversation = create(:conversation, account: account, inbox: inbox, status: :pending)
+    conversation = create(:conversation, account: account, inbox: inbox, status: :pending, ai_assignee: assistant)
     message = create(:message, account: account, conversation: conversation, message_type: :incoming)
-    allow(account).to receive(:finish_captain_ai_usage!).and_wrap_original do |original, **arguments|
+    allow(conversation.account).to receive(:finish_captain_ai_usage!).and_wrap_original do |original, **arguments|
       original.call(**arguments)
       raise StandardError, 'delivery transaction failed'
     end
@@ -37,9 +38,8 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
   end
 
   it 'delivers one reply and hands off the other when two jobs compete for the last unit' do
-    conversations = Array.new(2) { create(:conversation, account: account, inbox: inbox, status: :pending) }
+    conversations = Array.new(2) { create(:conversation, account: account, inbox: inbox, status: :pending, ai_assignee: assistant) }
     messages = conversations.map { |conversation| create(:message, account: account, conversation: conversation, message_type: :incoming) }
-    create(:captain_inbox, captain_assistant: assistant, inbox: inbox)
     conversations.each(&:reload)
     ready = Queue.new
     start = Queue.new

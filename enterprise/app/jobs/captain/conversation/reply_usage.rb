@@ -25,7 +25,11 @@ module Captain::Conversation::ReplyUsage
   end
 
   def process_usage_exhausted
-    Captain::Conversation::UsageLimitHandoff.new(conversation: @conversation).perform
+    @conversation.reload.with_lock do
+      next unless turn_authorized?(@conversation)
+
+      Captain::Conversation::UsageLimitHandoff.new(conversation: @conversation).perform
+    end
   end
 
   def with_reply_usage(feature:, &)

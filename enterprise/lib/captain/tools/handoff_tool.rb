@@ -97,8 +97,7 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
 
     tool_context.state[:captain_v2_handoff_tool_completed] = true
     # Queue the event after the state change commits so notification jobs always see the open conversation.
-    conversation.dispatch_bot_handoff_event
-    emit_tool_handoff_event(conversation, reason_category)
+    dispatch_committed_handoff(conversation, reason_category)
 
     :completed
   end
@@ -113,8 +112,15 @@ class Captain::Tools::HandoffTool < Captain::Tools::BasePublicTool
       routing.append_to(note)
       record_handoff_decision(conversation, note, tool_context.state, reason) if pending && conversation.open?
     end
-    emit_tool_handoff_event(conversation, reason_category)
+    ActiveRecord.after_all_transactions_commit { emit_tool_handoff_event(conversation, reason_category) }
     :completed
+  end
+
+  def dispatch_committed_handoff(conversation, reason_category)
+    ActiveRecord.after_all_transactions_commit do
+      conversation.dispatch_bot_handoff_event
+      emit_tool_handoff_event(conversation, reason_category)
+    end
   end
 
   def record_handoff_decision(conversation, note, state, reason)

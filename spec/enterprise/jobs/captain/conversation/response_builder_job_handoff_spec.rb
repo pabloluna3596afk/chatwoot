@@ -15,6 +15,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob do
     put_account_on_plan(account)
     account.enable_features!(:captain_integration, :captain_integration_v2)
     create(:captain_inbox, captain_assistant: assistant, inbox: inbox)
+    create(:message, conversation: conversation, account: account, message_type: :incoming)
     allow(Captain::Assistant::AgentRunnerService).to receive(:new).and_return(runner)
     allow(runner).to receive(:last_run_result).and_return(run_result)
     allow(runner).to receive(:generate_response) do
@@ -29,7 +30,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob do
 
     described_class.perform_now(conversation, assistant)
 
-    expect(conversation.messages.where(private: false).pluck(:content)).to eq(['We are closed.'])
+    expect(conversation.messages.where(private: false).where.not(message_type: :incoming).pluck(:content)).to eq(['We are closed.'])
     note = conversation.messages.where(private: true).sole
     expect(note.content).to eq(I18n.t('captain.notes.handoff_without_reason', assistant: assistant.name))
     expect(note.content_attributes['captain_handoff']).to eq('reason_category' => 'customer_request', 'source' => 'tool')
@@ -42,7 +43,8 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob do
 
     described_class.perform_now(conversation, assistant)
 
-    expect(conversation.messages.where(private: false).pluck(:content)).to eq([I18n.t('conversations.captain.handoff')])
+    expect(conversation.messages.where(private: false).where.not(message_type: :incoming).pluck(:content))
+      .to eq([I18n.t('conversations.captain.handoff')])
     expect(conversation.messages.where(private: true).count).to eq(1)
     expect(conversation.reload.waiting_since).to be_within(1.second).of(waiting_since)
   end
@@ -54,7 +56,8 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob do
 
     described_class.perform_now(conversation, assistant)
 
-    expect(conversation.messages.where(private: false).pluck(:content)).to eq([I18n.t('conversations.captain.handoff')])
+    expect(conversation.messages.where(private: false).where.not(message_type: :incoming).pluck(:content))
+      .to eq([I18n.t('conversations.captain.handoff')])
     expect(conversation.messages.where(private: true).count).to eq(1)
   end
 end

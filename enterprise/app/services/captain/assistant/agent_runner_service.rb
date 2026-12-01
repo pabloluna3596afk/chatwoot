@@ -12,8 +12,8 @@ class Captain::Assistant::AgentRunnerService
 
   REPLY_SUGGESTION_SOURCE = 'copilot_reply_suggestion'.freeze
   ONBOARDING_PLAYGROUND_SOURCE = 'onboarding_playground'.freeze
-  RunOptions = Data.define(:callbacks, :source, :responding_to_message_id, :runtime_configuration) do
-    def initialize(callbacks: {}, source: nil, responding_to_message_id: nil, runtime_configuration: nil)
+  RunOptions = Data.define(:callbacks, :source, :responding_to_message_id, :runtime_configuration, :captain_turn) do
+    def initialize(callbacks: {}, source: nil, responding_to_message_id: nil, runtime_configuration: nil, captain_turn: nil)
       super
     end
   end
@@ -26,6 +26,10 @@ class Captain::Assistant::AgentRunnerService
     @source = run_options.source
     @responding_to_message_id = run_options.responding_to_message_id
     @runtime_configuration = run_options.runtime_configuration
+    @captain_turn = run_options.captain_turn
+    if @captain_turn.nil? && @conversation && @source.blank?
+      @captain_turn = Captain::Conversation::TurnAuthority.capture(::Conversation.find(@conversation.id), @assistant, @responding_to_message_id)
+    end
 
     @handoff_tool_called = false
     @handoff_tool_completed = false

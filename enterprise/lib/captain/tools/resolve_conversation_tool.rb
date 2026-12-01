@@ -21,13 +21,19 @@ class Captain::Tools::ResolveConversationTool < Captain::Tools::BasePublicTool
         conversation.resolved!
       end
     end
-    Captain::ConversationEvents.resolved(conversation: conversation, assistant: @assistant,
-                                         source: Captain::ConversationEvents::Sources::TOOL, at: Time.current)
+    dispatch_committed_resolution(conversation)
 
     "Conversation ##{conversation.display_id} resolved#{" (Reason: #{reason})" if reason}"
   end
 
   private
+
+  def dispatch_committed_resolution(conversation)
+    ActiveRecord.after_all_transactions_commit do
+      Captain::ConversationEvents.resolved(conversation: conversation, assistant: @assistant,
+                                           source: Captain::ConversationEvents::Sources::TOOL, at: Time.current)
+    end
+  end
 
   def permissions
     %w[conversation_manage conversation_unassigned_manage conversation_participating_manage]

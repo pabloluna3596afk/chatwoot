@@ -24,6 +24,7 @@ module Captain::Assistant::RunnerStateHelper
     }
     state[:source] = @source if @source.present?
     state[:responding_to_message_id] = @responding_to_message_id if @responding_to_message_id.present?
+    state[:captain_turn] = @captain_turn if @captain_turn
 
     build_conversation_state(state) if @conversation
     add_email_verification_state(state)

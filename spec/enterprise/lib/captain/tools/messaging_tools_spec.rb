@@ -63,6 +63,9 @@ RSpec.describe 'Captain messaging tools' do # rubocop:disable RSpec/DescribeClas
     end
 
     it 'ignores arguments the model passes to a tool that declares none' do
+      account.enable_features!(:captain_integration)
+      conversation.update!(ai_assignee: assistant)
+      state[:captain_turn] = Captain::Conversation::TurnAuthority.capture(conversation, assistant, customer_message.id)
       expect { described_class.new(assistant).execute(tool_context, query: 'reservas', anything: 1) }.not_to raise_error
       expect(JSON.parse(described_class.new(assistant).execute(tool_context, query: 'reservas'))).to have_key('flows')
     end

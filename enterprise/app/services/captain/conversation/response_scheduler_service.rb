@@ -24,7 +24,8 @@ class Captain::Conversation::ResponseSchedulerService
       next false if scheduled_message_id >= @message.id
 
       @conversation.update!(additional_attributes: @conversation.additional_attributes.merge(
-        'captain_scheduled_response_message_id' => @message.id
+        'captain_scheduled_response_message_id' => @message.id,
+        Captain::Conversation::TurnAuthority::SCHEDULED_KEY => Captain::Conversation::TurnAuthority.capture(@conversation, @assistant, @message.id)
       ))
       true
     end

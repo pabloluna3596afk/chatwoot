@@ -6,12 +6,12 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
   let(:assistant) { create(:captain_assistant, account: account) }
 
   before do
-    account.enable_features!('captain_integration')
     put_account_on_plan(account)
+    account.enable_features!('captain_integration')
   end
 
   describe '#perform' do
-    let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending) }
+    let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending, ai_assignee: assistant) }
     let(:mock_llm_chat_service) { instance_double(Captain::Llm::AssistantChatService) }
     let(:mock_agent_runner_service) { instance_double(Captain::Assistant::AgentRunnerService) }
     let(:mock_action_classifier_service) { instance_double(Captain::Llm::AssistantActionClassifierService) }
@@ -21,6 +21,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
     let(:v2_response_parts) { [{ 'text' => 'Hey, welcome to Captain V2', 'citation_indexes' => [] }] }
 
     before do
+      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
       allow(ChatwootApp).to receive(:chatwoot_cloud?).and_return(true)
       allow(inbox).to receive(:captain_active?).and_return(true)
       allow(Captain::Llm::AssistantChatService).to receive(:new).and_return(mock_llm_chat_service)
@@ -43,7 +44,6 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
     it 'delivers the customer-language response when browser and account languages differ' do
       account.enable_features!(:captain_integration_v2)
       account.update!(locale: 'en')
-      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
       conversation.update!(ai_assignee: assistant, additional_attributes: { 'browser_language' => 'fr', 'conversation_language' => 'es' })
       responding_to_message.update!(content: 'Necesito ayuda con mi pedido')
       allow(mock_agent_runner_service).to receive(:generate_response).and_return(
@@ -57,7 +57,6 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
     it 'still delivers a reply after a voice note is rejected by transcription' do
       account.enable_features!(:captain_integration_v2)
-      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
       conversation.update!(ai_assignee: assistant)
       attachment = responding_to_message.attachments.create!(account_id: account.id, file_type: :audio,
                                                              file: fixture_file_upload('public/audio/widget/ding.mp3'))
@@ -77,7 +76,6 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
     it 'stops a fourteen-turn courtesy simulator after four real V2 reply jobs' do
       account.enable_features!(:captain_integration_v2)
-      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
       conversation.update!(ai_assignee: assistant)
       allow(mock_agent_runner_service).to receive(:generate_response).and_return(
         'response_parts' => [{ 'text' => 'You are welcome', 'citation_indexes' => [] }],
@@ -179,7 +177,6 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
     it 'records a completion candidate only after the final response is persisted' do
       account.enable_features!('captain_integration_v2')
       assistant.update!(config: assistant.config.merge('auto_resolve_mode' => 'evaluated', 'completion_signal_enabled' => true))
-      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
       conversation.update!(ai_assignee: assistant)
       allow(mock_agent_runner_service).to receive(:generate_response).and_return(
         'response_parts' => v2_response_parts, 'probable_complete' => true, 'expects_customer_reply' => false
@@ -219,7 +216,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
     end
 
     it 'never runs the internal Copilot assistant against a customer conversation' do
-      internal_assistant = Captain::Copilot::AssistantResolver.new(account: account).perform
+      internal_assistant = create(:captain_assistant, account: account, config: { 'internal' => true })
       expect(mock_llm_chat_service).not_to receive(:generate_response)
       expect(mock_agent_runner_service).not_to receive(:generate_response)
 
@@ -453,7 +450,6 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
         before { usage.update!(responses_consumed: 100) }
 
         it 'hands off by quota when plan and extra are both empty' do
-          create(:captain_inbox, captain_assistant: assistant, inbox: inbox)
           inbox.reload
           expect(mock_agent_runner_service).not_to receive(:generate_response)
           expect(Captain::ConversationEvents).to receive(:handed_off).with(
@@ -885,8 +881,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
     context 'when captain_v2 is disabled' do
       before do
-        allow(account).to receive(:feature_enabled?).and_return(false)
-        allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(false)
+        account.disable_features!(:captain_integration_v2)
       end
 
       it 'uses Captain::Llm::AssistantChatService' do
@@ -1118,9 +1113,8 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
         end
 
         it 'skips the false promise harness when the action classifier already requested handoff' do
-          allow(account).to receive(:feature_enabled?).and_return(false)
-          allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(false)
-          allow(account).to receive(:feature_enabled?).with('captain_v1_action_classifier').and_return(true)
+          account.disable_features!(:captain_integration_v2)
+          account.enable_features!(:captain_v1_action_classifier)
           allow(mock_action_classifier_service).to receive(:classify).and_return({
                                                                                    'action' => 'handoff',
                                                                                    'action_reason' => 'explicit_human_request',
@@ -1138,9 +1132,8 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
       context 'when V1 action classifier is enabled' do
         before do
-          allow(account).to receive(:feature_enabled?).and_return(false)
-          allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(false)
-          allow(account).to receive(:feature_enabled?).with('captain_v1_action_classifier').and_return(true)
+          account.disable_features!(:captain_integration_v2)
+          account.enable_features!(:captain_v1_action_classifier)
         end
 
         it 'keeps the conversation pending when the classifier returns continue' do
@@ -1242,8 +1235,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
     context 'when captain_v2 is enabled' do
       before do
-        allow(account).to receive(:feature_enabled?).and_return(false)
-        allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(true)
+        account.enable_features!(:captain_integration_v2)
       end
 
       context 'with message burst protection' do
@@ -1252,7 +1244,8 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
             assistant: assistant,
             conversation: conversation,
             run_options: Captain::Assistant::AgentRunnerService::RunOptions.new(
-              responding_to_message_id: responding_to_message.id
+              responding_to_message_id: responding_to_message.id,
+              captain_turn: Captain::Conversation::TurnAuthority.capture(conversation, assistant, responding_to_message.id)
             )
           )
 
@@ -1629,8 +1622,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
     context 'when captain_v2 handoff tool fires during agent execution' do
       before do
-        allow(account).to receive(:feature_enabled?).and_return(false)
-        allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(true)
+        account.enable_features!(:captain_integration_v2)
         allow(mock_agent_runner_service).to receive(:handoff_completed?).and_return(true)
       end
 
@@ -1744,8 +1736,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
       let(:run_result) { Agents::RunResult.new(output: { 'response' => 'Hey, welcome to Captain V2' }, usage: usage, context: run_context) }
 
       before do
-        allow(account).to receive(:feature_enabled?).and_return(false)
-        allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(true)
+        account.enable_features!(:captain_integration_v2)
         allow(mock_agent_runner_service).to receive(:last_run_result).and_return(run_result)
       end
 
@@ -1837,17 +1828,14 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
       end
     end
 
-    # Regression (PR #13417): wrapping create_handoff_message and bot_handoff! in the
-    # same transaction defers the message's after_create_commit until commit, at which
-    # point it clears waiting_since (bot_response). The handoff path must stay outside
-    # the transaction so the callback fires before bot_handoff! sets waiting_since.
+    # Regression (PR #13417): the locked handoff defers the message callback until
+    # commit. That callback must preserve the new wait for a human response.
     context 'when handoff is requested' do
-      let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending) }
+      let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending, ai_assignee: assistant) }
       let(:agent) { create(:user, account: account, role: :agent) }
 
       before do
-        allow(account).to receive(:feature_enabled?).and_return(false)
-        allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(false)
+        account.disable_features!(:captain_integration_v2)
         allow(mock_llm_chat_service).to receive(:generate_response).and_return({ 'response' => 'conversation_handoff' })
       end
 
@@ -1858,6 +1846,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
 
         described_class.perform_now(conversation, assistant)
 
+        expect(mock_llm_chat_service).to have_received(:generate_response).once
         conversation.reload
         expect(conversation.status).to eq('open')
         expect(conversation.waiting_since).to be_within(5.seconds).of(Time.current)
@@ -1867,6 +1856,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
         described_class.perform_now(conversation, assistant)
 
         conversation.reload
+        expect(conversation).to be_open
         expect(conversation.waiting_since).to be_present
 
         # A human reply clears waiting_since (consumed by dispatch_create_events
@@ -1908,12 +1898,13 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
   end
 
   describe 'image processing failures' do
-    let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending) }
+    let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending, ai_assignee: assistant) }
     let(:mock_llm_chat_service) { instance_double(Captain::Llm::AssistantChatService) }
     let(:mock_message_builder) { instance_double(Captain::OpenAiMessageBuilderService) }
 
     before do
       create(:message, account: account, conversation: conversation, content: 'Hello with image', message_type: :incoming)
+      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
       allow(Captain::Llm::AssistantChatService).to receive(:new).and_return(mock_llm_chat_service)
       allow(Captain::OpenAiMessageBuilderService).to receive(:new).with(message: anything).and_return(mock_message_builder)
       allow(mock_message_builder).to receive(:generate_content).and_return('Hello with image')
@@ -2023,14 +2014,14 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
   end
 
   describe 'out of office message after handoff' do
-    let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending) }
+    let(:conversation) { create(:conversation, inbox: inbox, account: account, status: :pending, ai_assignee: assistant) }
     let(:mock_llm_chat_service) { instance_double(Captain::Llm::AssistantChatService) }
 
     before do
       create(:message, account: account, conversation: conversation, content: 'Hello', message_type: :incoming)
+      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
       allow(Captain::Llm::AssistantChatService).to receive(:new).and_return(mock_llm_chat_service)
-      allow(account).to receive(:feature_enabled?).and_return(false)
-      allow(account).to receive(:feature_enabled?).with('captain_integration_v2').and_return(false)
+      account.disable_features!(:captain_integration_v2)
     end
 
     context 'when handoff occurs outside business hours' do
@@ -2142,6 +2133,7 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
     before do
       assistant.update!(config: assistant.config.merge('max_replies_per_conversation' => 2))
       conversation.update!(status: :pending, ai_assignee: assistant)
+      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
       2.times { create(:message, account: account, conversation: conversation, message_type: :outgoing, sender: assistant, content: 'respuesta') }
       create(:message, account: account, conversation: conversation, content: 'otra pregunta', message_type: :incoming)
       allow(Captain::Llm::AssistantChatService).to receive(:new).and_raise('Captain must not generate past its limit')
