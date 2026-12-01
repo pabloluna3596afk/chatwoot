@@ -31,7 +31,7 @@
                 <td title="<%= label %>"><%= label %></td>
                 <% group.each do |plan| %>
                   <% value = plan.limit(limit[:key]) %>
-                  <td class="tabular-nums"><%= value.nil? ? '?' : number_with_delimiter(value) %></td>
+                  <td class="tabular-nums"><%= value.nil? ? '∞' : number_with_delimiter(value) %></td>
                 <% end %>
               </tr>
             <% end %>
@@ -40,14 +40,14 @@
               <tr>
                 <td title="<%= label %>"><%= label %></td>
                 <% group.each do |plan| %>
-                  <td><%= plan.feature_keys.include?(feature[:key]) ? '?' : '?' %></td>
+                  <td><%= plan.feature_keys.include?(feature[:key]) ? '✓' : '—' %></td>
                 <% end %>
               </tr>
             <% end %>
             <tr>
               <td title="<%= t('super_admin.plans.copilot_allowance') %>"><%= t('super_admin.plans.copilot_allowance') %></td>
               <% group.each do |plan| %>
-                <td><%= plan.copilot_available? ? '?' : '?' %></td>
+                <td><%= plan.copilot_available? ? '✓' : '—' %></td>
               <% end %>
             </tr>
           </tbody>

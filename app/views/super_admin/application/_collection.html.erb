@@ -27,6 +27,7 @@ to display a collection of resources in an HTML table.
   columns = collection_presenter.attribute_types.reject { |_name, type| type == AvatarField }
   usage_collection = resource_name.to_s == "account_plan_usage"
   columns = columns.slice(:account, :plan, :period_start, :responses_consumed, :copilot_responses_consumed, :documents_consumed, :internal_calls_consumed, :closed_at) if usage_collection
+  columns = columns.except(:id, :limit_values, :feature_keys) if resource_name.to_s == "plan"
   has_actions = existing_action?(resource_name, :edit) || existing_action?(resource_name, :destroy)
   cell_styles = { "number" => "font-mono text-xs text-n-slate-11", "count-field" => "tabular-nums", "date-time" => "tabular-nums text-n-slate-11" }
 %>
