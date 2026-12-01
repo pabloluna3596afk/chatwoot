@@ -33,6 +33,7 @@ en:
   activerecord:
     attributes:
       plan:
+        id: 'ID'
         is_recommended: 'Recommended plan'
         name: 'Name'
         slug: 'URL identifier'
@@ -49,23 +50,45 @@ en:
         addon_storage_100mb_price: 'Additional storage price: 100 MB (USD)'
         addon_storage_250mb_price: 'Additional storage price: 250 MB (USD)'
         credit_unit_price: 'Price per credit (USD)'
-        is_active: 'Active'
+        is_active: :super_admin.account_features.active
         is_public: 'Publicly listed'
         display_order: 'Display order'
+        accounts: :super_admin.plans.accounts
+        captain_daily_tests: 'Captain playground tests'
+        monthly_messages: 'AI responses'
+        captain_copilot_responses: 'Copilot responses'
+        captain_internal_calls: 'Internal AI calls'
+        storage_mb: 'Storage (MB)'
+        max_documents: 'Documents'
+        max_captain_assistants: 'Captain assistants'
+        max_human_agents: :super_admin.account_features.agents
+        max_inboxes: :super_admin.account_features.inboxes
+        max_emails_per_day: 'Daily emails'
+        trial_days: 'Trial days'
+        trial_messages: 'Trial responses'
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
       extra_pack:
+        id: 'ID'
         bucket: 'Credit category'
         units: 'Credits included'
         price_usd: 'Price (USD)'
-        active: 'Active'
+        active: :super_admin.account_features.active
         display_order: 'Display order'
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
       ai_model_price:
+        id: 'ID'
         model: :super_admin.ai_usage.model
         input_per_million: 'Input price per million tokens (USD)'
         cached_input_per_million: 'Cached input price per million tokens (USD)'
         output_per_million: 'Output price per million tokens (USD)'
         effective_from: 'Effective from'
-        active: 'Active'
+        active: :super_admin.account_features.active
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
       account_plan_usage:
+        id: 'ID'
         account: :super_admin.ai_usage.account
         plan: :super_admin.account_features.plan
         closed_at: 'Closed at'
@@ -80,7 +103,10 @@ en:
         limit_documents: 'Document limit'
         period_start: 'Period start'
         period_end: 'Period end'
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
       account_extra_balance:
+        id: 'ID'
         account: :super_admin.ai_usage.account
         source: :super_admin.account_features.source
         bucket: 'Credit category'
@@ -89,9 +115,77 @@ en:
         expires_at: :super_admin.account_features.expires_at
         extra_pack: 'Extra pack'
         external_reference: 'External reference'
+        created_at: :super_admin.record.created
       account:
+        id: 'ID'
+        name: 'Name'
+        locale: 'Language'
+        status: :super_admin.account_features.status
+        users: :super_admin.accounts.users
+        conversations: :super_admin.accounts.conversations
+        account_users: :super_admin.accounts.users
+        suspension_history: :super_admin.accounts.suspension_history
+        custom_attributes: :super_admin.accounts.custom_attributes
+        limits: :super_admin.accounts.limits
+        manually_managed_features: :super_admin.accounts.manually_managed_features
+        all_features: :super_admin.features.title
+        captain_models: :super_admin.accounts.captain_models
         plan: :super_admin.account_features.plan
-        web_widget_branding: 'Web widget branding'
+        web_widget_branding: 'Branding by channel'
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
+  helpers:
+    label:
+      plan:
+        id: :activerecord.attributes.plan.id
+        name: :activerecord.attributes.plan.name
+        price_monthly: :activerecord.attributes.plan.price_monthly
+        price_yearly: :activerecord.attributes.plan.price_yearly
+        limit_values: :activerecord.attributes.plan.limit_values
+        feature_keys: :activerecord.attributes.plan.feature_keys
+        accounts: :activerecord.attributes.plan.accounts
+        is_active: :activerecord.attributes.plan.is_active
+        is_public: :activerecord.attributes.plan.is_public
+        is_recommended: :activerecord.attributes.plan.is_recommended
+      extra_pack:
+        bucket: :activerecord.attributes.extra_pack.bucket
+        units: :activerecord.attributes.extra_pack.units
+        price_usd: :activerecord.attributes.extra_pack.price_usd
+        active: :activerecord.attributes.extra_pack.active
+        display_order: :activerecord.attributes.extra_pack.display_order
+      ai_model_price:
+        model: :activerecord.attributes.ai_model_price.model
+        input_per_million: :activerecord.attributes.ai_model_price.input_per_million
+        cached_input_per_million: :activerecord.attributes.ai_model_price.cached_input_per_million
+        output_per_million: :activerecord.attributes.ai_model_price.output_per_million
+        effective_from: :activerecord.attributes.ai_model_price.effective_from
+        active: :activerecord.attributes.ai_model_price.active
+      account_plan_usage:
+        id: :activerecord.attributes.account_plan_usage.id
+        account: :activerecord.attributes.account_plan_usage.account
+        plan: :activerecord.attributes.account_plan_usage.plan
+        period_start: :activerecord.attributes.account_plan_usage.period_start
+        period_end: :activerecord.attributes.account_plan_usage.period_end
+        responses_consumed: :activerecord.attributes.account_plan_usage.responses_consumed
+        copilot_responses_consumed: :activerecord.attributes.account_plan_usage.copilot_responses_consumed
+        internal_calls_consumed: :activerecord.attributes.account_plan_usage.internal_calls_consumed
+        customer_responses_consumed: :activerecord.attributes.account_plan_usage.customer_responses_consumed
+        documents_consumed: :activerecord.attributes.account_plan_usage.documents_consumed
+      account_extra_balance:
+        account: :activerecord.attributes.account_extra_balance.account
+        bucket: :activerecord.attributes.account_extra_balance.bucket
+        units_total: :activerecord.attributes.account_extra_balance.units_total
+        units_remaining: :activerecord.attributes.account_extra_balance.units_remaining
+        expires_at: :activerecord.attributes.account_extra_balance.expires_at
+        source: :activerecord.attributes.account_extra_balance.source
+      account:
+        id: :activerecord.attributes.account.id
+        name: :activerecord.attributes.account.name
+        locale: :activerecord.attributes.account.locale
+        users: :activerecord.attributes.account.users
+        conversations: :activerecord.attributes.account.conversations
+        status: :activerecord.attributes.account.status
+        web_widget_branding: :activerecord.attributes.account.web_widget_branding
   onboarding:
     assistant:
       invalid: 'Invalid assistant details'
