@@ -1,0 +1,40 @@
+<div class="hidden md:block">
+  <%= render "super_admin/application/collection", local_assigns %>
+</div>
+<div class="space-y-3 md:hidden">
+  <% resource_name = collection_presenter.resource_name %>
+  <% if resources.empty? %>
+    <%= render "card", title: display_resource_name(resource_name) do %>
+      <p class="p-4 text-body-main text-n-slate-11"><%= t("super_admin.collection.empty", resource: display_resource_name(resource_name).downcase) %></p>
+    <% end %>
+  <% else %>
+    <div class="flex flex-wrap gap-2">
+      <% collection_presenter.attribute_types.each_key do |attr_name| %>
+        <% direction = collection_presenter.ordered_html_class(attr_name) %>
+        <%= render "button",
+                   label: t("helpers.label.#{resource_name}.#{attr_name}", default: attr_name.to_s).titleize,
+                   url: sanitized_order_params(page, collection_field_name).merge(collection_presenter.order_params_for(attr_name, key: collection_field_name)),
+                   intent: :tertiary,
+                   icon_end: (direction == :asc ? "i-lucide-arrow-up size-4" : "i-lucide-arrow-down size-4" if direction.present?) %>
+      <% end %>
+    </div>
+    <% resources.each do |resource| %>
+      <%= render "card", title: @dashboard.display_resource(resource) do %>
+        <dl class="divide-y divide-n-weak px-4 text-body-main text-n-slate-12">
+          <% collection_presenter.attributes_for(resource).each do |attribute| %>
+            <div class="space-y-1 py-3">
+              <dt class="text-label-small text-n-slate-11"><%= t("helpers.label.#{resource_name}.#{attribute.name}", default: attribute.name.to_s).titleize %></dt>
+              <dd class="min-w-0 break-words tabular-nums"><%= render_field attribute %></dd>
+            </div>
+          <% end %>
+        </dl>
+        <div class="flex flex-wrap gap-2 border-t border-n-weak p-3">
+          <%= render "button", label: t("administrate.actions.show"), url: [namespace, resource], intent: :secondary if existing_action?(resource_name, :show) && authorized_action?(resource, :show) %>
+          <%= render "button", label: t("administrate.actions.edit"), url: [:edit, namespace, resource], intent: :tertiary if existing_action?(resource_name, :edit) && authorized_action?(resource, :edit) %>
+          <%= render "button", label: t("administrate.actions.destroy"), url: [namespace, resource], intent: :destructive,
+                     method: :delete, data: { confirm: t("administrate.actions.confirm") } if existing_action?(resource_name, :destroy) && authorized_action?(resource, :destroy) %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

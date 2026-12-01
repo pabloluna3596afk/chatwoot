@@ -1,1 +1,4 @@
-<%= Plan::LIMITS.map { |limit| "#{limit[:key]}=#{field.data[limit[:key]] || '—'}" }.join(', ') %>
+<div class="min-w-48 whitespace-normal text-body-main text-n-slate-12">
+  <p class="mb-3 text-label text-n-slate-11"><%= t('super_admin.plans.limits') %></p>
+  <%= render 'fields/plan_limits_field/show', field: field %>
+</div>

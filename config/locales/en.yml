@@ -1438,6 +1438,9 @@ en:
       unmapped_alert: '%{count} AI calls have an unmapped usage bucket.'
     plans:
       comparison: 'Plan comparison'
+      features: 'Features'
+      limits: 'Limits'
+      no_features: 'No features enabled.'
       groups:
         ai: 'AI'
         integrations: 'Integrations'
