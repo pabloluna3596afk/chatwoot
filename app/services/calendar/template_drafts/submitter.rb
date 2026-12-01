@@ -47,6 +47,8 @@ class Calendar::TemplateDrafts::Submitter
     channel = destination_channel(waba_id)
     draft = destination_draft(source, waba_id, channel)
     return [:skipped, result_for(target, 'name_taken')] if destination_owned_by_another_draft?(draft, source)
+
+    prepare_destination(draft, function, channel)
     return [:skipped, result_for(target, 'already_submitted')] if already_sent?(latest_submission(draft), draft)
 
     target[:draft] = draft
@@ -65,6 +67,8 @@ class Calendar::TemplateDrafts::Submitter
   def resolve_destination_race(source, target)
     draft = find_destination_draft(source, target.fetch(:waba_id))
     return [:skipped, result_for(target, 'name_taken')] unless draft&.source_draft_id == source.id
+
+    prepare_destination(draft, target.fetch(:function), destination_channel(target.fetch(:waba_id)))
     return [:skipped, result_for(target, 'already_submitted')] if already_sent?(latest_submission(draft), draft)
 
     target[:draft] = draft
@@ -73,6 +77,11 @@ class Calendar::TemplateDrafts::Submitter
 
   def destination_owned_by_another_draft?(draft, source)
     draft.id != source.id && draft.source_draft_id != source.id
+  end
+
+  def prepare_destination(draft, function, channel)
+    Calendar::TemplateResources.new(account: @account, function: function, language: draft.language, channel: channel)
+                               .prepare!(template_name: draft.name, draft: draft)
   end
 
   def source_draft(function)
