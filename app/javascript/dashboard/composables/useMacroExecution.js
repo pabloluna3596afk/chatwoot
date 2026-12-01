@@ -86,10 +86,7 @@ export function useMacroExecution() {
     try {
       await store.dispatch('updateCustomAttributes', {
         conversationId: execution.conversationId,
-        customAttributes: {
-          ...customAttributesFor(execution.conversationId),
-          ...attributes,
-        },
+        customAttributes: attributes,
       });
     } catch (error) {
       useAlert(t('CUSTOM_ATTRIBUTES.FORM.UPDATE.ERROR'));

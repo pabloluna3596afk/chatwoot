@@ -139,15 +139,10 @@ export function useConversationStatusActions() {
 
     const contactId = currentChat.value.meta?.sender?.id;
     if (contactId && Object.keys(contactAttributes || {}).length) {
-      const existingContactAttrs =
-        currentChat.value.meta?.sender?.custom_attributes || {};
       try {
         await store.dispatch('contacts/update', {
           id: contactId,
-          customAttributes: {
-            ...existingContactAttrs,
-            ...contactAttributes,
-          },
+          customAttributes: contactAttributes,
         });
       } catch (error) {
         useAlert(t('CONVERSATION.CHANGE_STATUS_FAILED'));
@@ -155,14 +150,11 @@ export function useConversationStatusActions() {
       }
     }
 
-    const currentCustomAttributes = currentChat.value.custom_attributes || {};
-    const mergedAttributes = { ...currentCustomAttributes, ...attributes };
-
     if (context.openSnoozeAfter) {
       try {
         await store.dispatch('updateCustomAttributes', {
           conversationId: currentChat.value.id,
-          customAttributes: mergedAttributes,
+          customAttributes: attributes,
         });
       } catch (error) {
         useAlert(t('CONVERSATION.CHANGE_STATUS_FAILED'));
@@ -176,7 +168,7 @@ export function useConversationStatusActions() {
     toggleStatus(
       context.status || wootConstants.STATUS_TYPE.RESOLVED,
       context.snoozedUntil,
-      mergedAttributes
+      attributes
     );
   };
 

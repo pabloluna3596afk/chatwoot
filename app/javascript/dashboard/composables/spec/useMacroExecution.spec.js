@@ -145,7 +145,7 @@ describe('useMacroExecution', () => {
 
     expect(dispatch).toHaveBeenNthCalledWith(1, 'updateCustomAttributes', {
       conversationId: CONVERSATION_ID,
-      customAttributes: { category: 'sales', priority: 'high' },
+      customAttributes: { priority: 'high' },
     });
     expect(dispatch).toHaveBeenNthCalledWith(2, 'macros/execute', {
       macroId: 7,

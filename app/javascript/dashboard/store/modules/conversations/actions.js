@@ -662,6 +662,14 @@ const actions = {
     }
   },
 
+  deleteCustomAttributes: async ({ commit }, payload) => {
+    const { data } = await ConversationApi.destroyCustomAttributes(payload);
+    commit(types.UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES, {
+      conversationId: payload.conversationId,
+      customAttributes: data.custom_attributes,
+    });
+  },
+
   setConversationFilters({ commit }, data) {
     commit(types.SET_CONVERSATION_FILTERS, data);
   },
