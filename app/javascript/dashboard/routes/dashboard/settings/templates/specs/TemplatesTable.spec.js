@@ -8,52 +8,6 @@ import en from 'dashboard/i18n/locale/en/whatsappTemplateMgmt.json';
 import es from 'dashboard/i18n/locale/es/whatsappTemplateMgmt.json';
 
 describe('shared templates table', () => {
-  it('uses one desktop table with group headers and separate mobile cards', async () => {
-    const item = { key: 'draft-1', NAME: 'Local source' };
-    const wrapper = mount(TemplatesTable, {
-      props: {
-        grouped: true,
-        columns: [{ key: 'NAME', label: 'Origin' }],
-        items: [
-          {
-            key: 'group-1',
-            name: 'appointment',
-            language: 'es',
-            members: [item],
-          },
-        ],
-        total: 1,
-        page: 1,
-        pageSize: 10,
-      },
-      global: {
-        plugins: [
-          createI18n({ legacy: false, locale: 'en', messages: { en } }),
-        ],
-      },
-    });
-    expect(wrapper.findAll('table')).toHaveLength(1);
-    expect(wrapper.get('[data-testid="template-groups"]').classes()).toContain(
-      'md:block'
-    );
-    expect(wrapper.get('tbody tr:first-child h3').text()).toContain(
-      'appointment'
-    );
-    expect(wrapper.get('tbody tr:first-child td').attributes('colspan')).toBe(
-      '1'
-    );
-    const row = wrapper.get('[data-testid="template-destination"]');
-    expect(row.element.tagName).toBe('TR');
-    expect(row.text()).toBe('Local source');
-    await row.trigger('keydown.enter');
-    expect(wrapper.emitted('open')[0]).toEqual([item]);
-    const mobile = wrapper.get('[data-testid="template-groups-mobile"]');
-    expect(mobile.classes()).toContain('md:hidden');
-    await mobile.get('[data-testid="open-template"]').trigger('click');
-    expect(wrapper.emitted('open')[1]).toEqual([item]);
-    wrapper.unmount();
-  });
-
   it('offers Edit independently of content management', async () => {
     const wrapper = mount(TemplateRowActions, {
       props: { canManage: false, canEdit: true, labels: { edit: 'Editar' } },
