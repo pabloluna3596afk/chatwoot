@@ -34,42 +34,73 @@ class Captain::Copilot::AttributeAnalytics
     resource = Captain::Copilot::Resources.build(query.fetch('resource'), account: @run.account, user: @run.user)
     relation = resource.scope
     aggregation = Captain::Copilot::Aggregation.new(resource, relation, time_zone: @run.account.reporting_timezone.presence || 'UTC',
-                                                                       date_field: 'created_at')
+                                                    date_field: 'created_at')
     aggregation.with_attribute_timeout do
-      filters = query.fetch('filters')
-      raise ArgumentError, 'filters must be an object' unless filters.is_a?(Hash)
-      if filters.keys.intersect?(%w[since before last_days]) && !filters.key?('date_field')
-        raise ArgumentError, 'Choose an explicit date_field for an attribute date range; ask the agent if ambiguous'
-      end
-      if filters.keys.intersect?(%w[newest sample oldest_first])
-        raise ArgumentError, 'Attribute analytics requires a complete selection; narrow it with predicates or dates'
-      end
-      source = @run.copilot_thread.saved_set(query['from']) if query['from']
-      excluded = @run.copilot_thread.saved_set(query['exclude_from']) if query['exclude_from']
-      normalized = resource.normalize(filters, source: source)
-      relation = resource.matching(normalized, as_of: Time.iso8601(query.fetch('as_of')), source: source, excluded: excluded)
-      relation = relation.where(resource.class::MODEL.arel_table[:created_at].lteq(Time.iso8601(query.fetch('as_of'))))
-      aggregation.prepare_attribute_relation(relation, query.fetch('aggregate'))
+      aggregation.prepare_attribute_relation(attribute_selection(resource, query), query.fetch('aggregate'))
       yield aggregation
     end
+  end
+
+  def attribute_selection(resource, query)
+    source = complete_saved_set(query['from'])
+    excluded = complete_saved_set(query['exclude_from'])
+    normalized = resource.normalize(analytics_filters(query), source: source)
+    as_of = Time.iso8601(query.fetch('as_of'))
+    relation = resource.matching(normalized, as_of: as_of, source: source, excluded: excluded)
+    relation.where(resource.class::MODEL.arel_table[:created_at].lteq(as_of))
+  end
+
+  def complete_saved_set(id)
+    return unless id
+
+    set = @run.copilot_thread.saved_set(id)
+    if incomplete_saved_set?(set)
+      raise ArgumentError, 'Attribute analytics requires a complete saved selection; this source cannot be reconstructed'
+    end
+
+    set
+  end
+
+  def incomplete_saved_set?(set)
+    return true if set.source_incomplete? || (set.selection_truncated? && !set.rebuilt?)
+    return false unless set.is_a?(CopilotRun::Review)
+
+    !set.completed? || set.remaining_ids.any?
+  end
+
+  def analytics_filters(query)
+    filters = query.fetch('filters')
+    raise ArgumentError, 'filters must be an object' unless filters.is_a?(Hash)
+    if filters.keys.intersect?(%w[since before last_days]) && !filters.key?('date_field')
+      raise ArgumentError, 'Choose an explicit date_field for an attribute date range; ask the agent if ambiguous'
+    end
+    if filters.keys.intersect?(%w[newest sample oldest_first])
+      raise ArgumentError, 'Attribute analytics requires a complete selection; narrow it with predicates or dates'
+    end
+
+    filters
   end
 
   def request_approval(query, summary)
     return @tool_call.reload.background_run if @tool_call.background_run
 
     approval_run = CopilotRun::Analytics.create!(copilot_thread: @run.copilot_thread, account: @run.account, user: @run.user,
-                                                copilot_tool_call: @tool_call, status: :awaiting_approval, context: { query: query })
-    approval = {
+                                                 copilot_tool_call: @tool_call, status: :awaiting_approval, context: { query: query })
+    message = { run_id: approval_run.id, approval: approval_payload(query, summary, approval_run) }
+    card = @run.copilot_thread.copilot_messages.create!(message_type: :assistant_approval,
+                                                        message: message)
+    approval_run.update!(context: approval_run.context.merge('approval_message_id' => card.id))
+    Captain::Copilot::ApprovalExpiryJob.set(wait: CopilotRun::Action::APPROVAL_TTL).perform_later(approval_run.id)
+    approval_run
+  end
+
+  def approval_payload(query, summary, approval_run)
+    {
       status: 'awaiting_approval', action: 'attribute_analytics', summary: 'ATTRIBUTE_ANALYTICS', count: 1, targets: [],
       values: { units: Captain::Copilot::Aggregation::Attributes::EXTRA_UNITS, resource: query.fetch('resource'), attribute: summary[:attribute] },
       query_summary: summary.merge(filters: approval_filters(query), from: query['from'], exclude_from: query['exclude_from'], as_of: query['as_of']),
       expires_at: (approval_run.created_at + CopilotRun::Action::APPROVAL_TTL).to_i
     }
-    card = @run.copilot_thread.copilot_messages.create!(message_type: :assistant_approval,
-                                                      message: { run_id: approval_run.id, approval: approval })
-    approval_run.update!(context: approval_run.context.merge('approval_message_id' => card.id))
-    Captain::Copilot::ApprovalExpiryJob.set(wait: CopilotRun::Action::APPROVAL_TTL).perform_later(approval_run.id)
-    approval_run
   end
 
   def approval_filters(query)

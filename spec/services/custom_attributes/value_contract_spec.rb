@@ -24,4 +24,18 @@ RSpec.describe CustomAttributes::ValueContract do
     end
     [[], ['VIP'], nil].each { |value| expect(described_class.valid?(definition, value)).to be(true) }
   end
+
+  it 'rejects malformed HTTP hosts and spaces anywhere in a link' do
+    definition = build(:custom_attribute_definition, attribute_display_type: 'link')
+    ['http://[', 'https://example.com/a b'].each do |value|
+      expect(described_class.valid?(definition, value)).to be(false)
+    end
+  end
+
+  it 'accepts HTTP links with IPv6 hosts, queries and fragments' do
+    definition = build(:custom_attribute_definition, attribute_display_type: 'link')
+    %w[http://[::1]/path https://[2001:db8::1]:8443/a?x=1#fragment https://example.com/a?x=1#fragment].each do |value|
+      expect(described_class.valid?(definition, value)).to be(true)
+    end
+  end
 end

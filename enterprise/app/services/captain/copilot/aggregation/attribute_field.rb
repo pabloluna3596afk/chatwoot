@@ -3,6 +3,7 @@
 class Captain::Copilot::Aggregation::AttributeField
   NUMERIC_TYPES = %w[number currency percent].freeze
   DATETIME_PATTERN = '^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]+)?(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])$'.freeze
+  OPERATORS = { 'eq' => '=', 'not_eq' => '<>', 'gt' => '>', 'gte' => '>=', 'lt' => '<', 'lte' => '<=' }.freeze
   attr_reader :definition
 
   def self.definitions(account, model)
@@ -11,20 +12,13 @@ class Captain::Copilot::Aggregation::AttributeField
   end
 
   def initialize(resource, reference)
-    unless reference.is_a?(Hash) && reference.stringify_keys.keys == ['definition_id'] &&
-           reference.stringify_keys['definition_id'].is_a?(Integer)
-      raise ArgumentError, 'Attribute references require an integer definition_id only'
-    end
-
-    @definition = resource.attribute_definitions.find(reference.stringify_keys.fetch('definition_id'))
-    if Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key)
-      raise ArgumentError, 'Sensitive attribute keys are unavailable to Copilot'
-    end
-
+    @definition = resource.attribute_definitions.find(reference_id(reference))
+    validate_definition!
     @connection = resource.class::MODEL.connection
     key = @connection.quote(definition.attribute_key)
-    @json = "#{@connection.quote_table_name(resource.class::MODEL.table_name)}.custom_attributes -> #{key}"
-    @text = "(#{@connection.quote_table_name(resource.class::MODEL.table_name)}.custom_attributes ->> #{key})"
+    column = "#{@connection.quote_table_name(resource.class::MODEL.table_name)}.custom_attributes"
+    @json = "#{column} -> #{key}"
+    @text = "(#{column} ->> #{key})"
   end
 
   def numeric?
@@ -40,37 +34,64 @@ class Captain::Copilot::Aggregation::AttributeField
   end
 
   def value_sql
-    cast = if numeric? then 'numeric'
-           elsif definition.checkbox? then 'boolean'
-           elsif definition.date? then 'date'
-           elsif definition.datetime? then 'timestamptz'
-           else
-             'text'
-           end
-    "(CASE WHEN #{valid_sql} THEN #{@text}::#{cast} END)"
+    "(CASE WHEN #{valid_sql} THEN #{@text}::#{sql_type} END)"
   end
 
   def predicate(operator, value)
     return present_sql if operator == 'present'
     return "NOT #{present_sql}" if operator == 'missing'
 
-    operators = { 'eq' => '=', 'not_eq' => '<>', 'gt' => '>', 'gte' => '>=', 'lt' => '<', 'lte' => '<=' }
-    sql_operator = operators[operator]
-    raise ArgumentError, 'Unknown attribute predicate operator' unless sql_operator
-    unless !value.nil? && CustomAttributes::ValueContract.valid?(definition, value)
-      raise ArgumentError, "Invalid predicate value for definition #{definition.id}; dates need YYYY-MM-DD, datetimes need an explicit offset"
-    end
-    if definition.datetime? && !Regexp.new(DATETIME_PATTERN).match?(value)
-      raise ArgumentError, 'Datetime predicate has an unsupported time or offset'
-    end
-    if %w[eq not_eq].exclude?(operator) && !(numeric? || definition.date? || definition.datetime?)
-      raise ArgumentError, 'Ordered predicates require a numeric or date attribute'
-    end
-
+    sql_operator = OPERATORS.fetch(operator) { raise ArgumentError, 'Unknown attribute predicate operator' }
+    validate_predicate!(operator, value)
     "#{value_sql} #{sql_operator} #{@connection.quote(value)}"
   end
 
   private
+
+  def reference_id(reference)
+    unless reference.is_a?(Hash) && reference.stringify_keys.keys == ['definition_id'] && reference.stringify_keys['definition_id'].is_a?(Integer)
+      raise ArgumentError, 'Attribute references require an integer definition_id only'
+    end
+
+    reference.stringify_keys.fetch('definition_id')
+  end
+
+  def validate_definition!
+    if Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key)
+      raise ArgumentError, 'Sensitive attribute keys are unavailable to Copilot'
+    end
+
+    return unless definition.link?
+
+    raise ArgumentError, 'Link analytics requires exact ValueContract validation and is unavailable pending that implementation'
+  end
+
+  def sql_type
+    return 'numeric' if numeric?
+
+    { 'checkbox' => 'boolean', 'date' => 'date', 'datetime' => 'timestamptz' }.fetch(definition.attribute_display_type, 'text')
+  end
+
+  def validate_predicate!(operator, value)
+    unless !value.nil? && CustomAttributes::ValueContract.valid?(definition, value)
+      raise ArgumentError, "Invalid predicate value for definition #{definition.id}; dates need YYYY-MM-DD, datetimes need an explicit offset"
+    end
+
+    validate_datetime_predicate!(value) if definition.datetime?
+    validate_ordered_predicate!(operator)
+  end
+
+  def validate_ordered_predicate!(operator)
+    return if %w[eq not_eq].include?(operator) || numeric? || definition.date? || definition.datetime?
+
+    raise ArgumentError, 'Ordered predicates require a numeric or date attribute'
+  end
+
+  def validate_datetime_predicate!(value)
+    return if Regexp.new(DATETIME_PATTERN).match?(value)
+
+    raise ArgumentError, 'Datetime predicate has an unsupported time or offset'
+  end
 
   def type_check
     return "jsonb_typeof(#{@json}) = 'number'" if numeric?
@@ -87,7 +108,6 @@ class Captain::Copilot::Aggregation::AttributeField
     when 'list'
       values = Array(definition.attribute_values).map { |value| @connection.quote(value) }
       values.empty? ? 'FALSE' : "#{@text} IN (#{values.join(', ')})"
-    when 'link' then "#{@text} ~ '^https?://[^/[:space:]]+'"
     else 'TRUE'
     end
   end

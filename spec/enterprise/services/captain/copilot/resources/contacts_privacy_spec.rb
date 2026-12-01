@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe 'Copilot attribute privacy' do
+RSpec.describe Captain::Copilot::Resources::Contacts do
   let(:account) { create(:account) }
   let(:user) { create(:user, :administrator, account: account) }
   let(:assistant) { create(:captain_assistant, account: account) }
@@ -15,8 +15,8 @@ RSpec.describe 'Copilot attribute privacy' do
   let(:contact) { create(:contact, :with_email, account: account) }
 
   before do
-    contact.update_columns(custom_attributes: { eligible.attribute_key => 'eligible-individual-value',
-                                               private_definition.attribute_key => 'private-individual-value' })
+    contact.update!(custom_attributes: { eligible.attribute_key => 'eligible-individual-value',
+                                         private_definition.attribute_key => 'private-individual-value' })
   end
 
   it 'lists only eligible definitions and exposes no legacy custom attribute paths' do
@@ -38,7 +38,7 @@ RSpec.describe 'Copilot attribute privacy' do
     detail = Captain::Tools::Copilot::GetContactService.new(assistant, user: user).execute(contact_id: contact.id)
     search = Captain::Tools::Copilot::SearchContactsService.new(assistant, user: user).execute(email: contact.email)
     conversation = create(:conversation, account: account, contact: contact)
-    conversation.update_columns(custom_attributes: { 'conversation_private' => 'conversation-individual-value' })
+    conversation.update!(custom_attributes: { 'conversation_private' => 'conversation-individual-value' })
     formatted = conversation.to_llm_text(include_contact_details: true, exclude_custom_attributes: true)
     [detail, search, formatted].each do |text|
       expect(text).not_to include('eligible-individual-value', 'private-individual-value', 'conversation-individual-value')
@@ -51,7 +51,8 @@ RSpec.describe 'Copilot attribute privacy' do
     conversations = [contact, visitor].map { |person| create(:conversation, account: account, contact: person) }
     thread = create(:captain_copilot_thread, account: account, user: user)
     source = CopilotRun::Collection.create!(account: account, user: user, copilot_thread: thread, status: :completed,
-                                           context: { resource: 'conversations', selected_ids: conversations.map(&:id), as_of: Time.current.iso8601 })
+                                            context: { resource: 'conversations', selected_ids: conversations.map(&:id),
+                                                       as_of: Time.current.iso8601 })
     expect(resource.matching(resource.normalize({}), as_of: Time.current, source: source).pluck(:id)).to eq([contact.id])
   end
 end

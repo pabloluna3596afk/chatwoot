@@ -96,6 +96,18 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
   end
 
   describe '#execute' do
+    context 'when the agent belongs to the team but not the inbox' do
+      let(:user) { create(:user, account: account, role: :agent) }
+
+      it 'does not reveal the conversation' do
+        team = create(:team, account: account)
+        create(:team_member, team: team, user: user)
+        conversation = create(:conversation, account: account, team: team)
+
+        expect(service.execute(conversation_id: conversation.display_id)).to eq('Conversation not found')
+      end
+    end
+
     context 'when conversation is not found' do
       it 'returns not found message' do
         expect(service.execute(conversation_id: 999)).to eq('Conversation not found')

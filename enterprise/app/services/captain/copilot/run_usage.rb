@@ -100,7 +100,7 @@ class Captain::Copilot::RunUsage
     @account.with_lock do
       reservation_id = SecureRandom.uuid
       unless @account.reserve_captain_ai_usage!(bucket: :copilot, reservation_id: reservation_id,
-                                              units: Captain::Copilot::Aggregation::Attributes::EXTRA_UNITS)
+                                                units: Captain::Copilot::Aggregation::Attributes::EXTRA_UNITS)
         raise Captain::Copilot::LimitExceededError, Llm::Entitlement.new(account: @account, feature: 'copilot').error_message(:usage_limit_reached)
       end
 

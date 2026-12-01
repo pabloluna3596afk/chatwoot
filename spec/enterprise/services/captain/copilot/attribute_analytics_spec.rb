@@ -16,16 +16,23 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
   let(:dimension) { create(:custom_attribute_definition, account: account, attribute_display_type: :text, ai_eligible: true) }
   let(:service) { described_class.new(turn, tool_call: call, token: token) }
   let(:analytics) { call.reload.background_run }
+  let(:statements) { [] }
+
+  let(:sql_subscriber) do
+    ActiveSupport::Notifications.subscribe('sql.active_record') { |*, event| statements << event[:sql] }
+  end
 
   before do
+    sql_subscriber
     put_account_on_plan(account, captain_copilot_responses: 2)
     account.enable_features!('captain_integration')
     Captain::Copilot::RunUsage.new(turn).reserve!(lease_token: token)
-    create(:conversation, account: account).update_columns(custom_attributes: { definition.attribute_key => 2, dimension.attribute_key => 'USD' })
+    create(:conversation, account: account).update!(custom_attributes: { definition.attribute_key => 2, dimension.attribute_key => 'USD' })
   end
 
+  after { ActiveSupport::Notifications.unsubscribe(sql_subscriber) }
+
   it 'persists the canonical query and warns without executing aggregate SQL or reserving another unit' do
-    expect_any_instance_of(Captain::Copilot::Aggregation).not_to receive(:calculate_attributes)
     service.create(query)
     expect(analytics).to be_a(CopilotRun::Analytics)
     expect(analytics.context.fetch('query')).to include(query)
@@ -36,6 +43,7 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
     service.create(query.deep_merge('aggregate' => { 'measure' => 'count' }))
     expect(CopilotRun::Analytics.count).to eq(1)
     expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
+    expect(statements.grep(/SUM\(.*custom_attributes/i)).to be_empty
   end
 
   it 'executes the persisted query after explicit approval and charges exactly once even after job replay' do
@@ -56,8 +64,8 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
     service.create(query)
     turn.release!(:awaiting_background_run)
     analytics.approve
-    expect_any_instance_of(Captain::Copilot::Aggregation).not_to receive(:calculate_attributes)
     Captain::Copilot::AnalyticsJob.perform_now(analytics.id)
+    expect(statements.grep(/SUM\(.*custom_attributes/i)).to be_empty
     expect(analytics.reload).to be_incomplete
     expect(analytics.error).to be_present
     expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
@@ -124,6 +132,51 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
       end
     end
     expect(account.current_usage_period.copilot_responses_consumed).to eq(2)
+  end
+
+  %w[from exclude_from].each do |reference|
+    context "with #{reference}" do
+      let(:source) do
+        CopilotRun::Collection.create!(account: account, user: user, copilot_thread: thread, status: :completed,
+                                      context: { resource: 'conversations', selected_ids: [], as_of: Time.current.iso8601,
+                                                 selection_truncated: true, filters: { newest: 5000 } })
+      end
+
+      it 'rejects non-reconstructible selections before approval, charging or aggregate SQL' do
+        query[reference] = source.id
+        expect { service.create(query) }.to raise_error(ArgumentError, /complete saved selection/)
+        expect(call.reload.background_run).to be_nil
+        expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
+        expect(statements.grep(/SUM\(.*custom_attributes/i)).to be_empty
+      end
+
+      it 'rejects inherited incompleteness even if the source itself can be rebuilt' do
+        source.update!(context: source.context.merge('source_incomplete' => true, 'filters' => {}))
+        query[reference] = source.id
+        expect { service.create(query) }.to raise_error(ArgumentError, /complete saved selection/)
+      end
+
+      it 'allows a truncated collection that is reconstructible from its complete filters' do
+        source.update!(context: source.context.merge('filters' => {}))
+        query[reference] = source.id
+        expect { service.create(query) }.to change(CopilotRun::Analytics, :count).by(1)
+      end
+
+      it 'rejects a review of a truncated source' do
+        review = CopilotRun::Review.create!(account: account, user: user, copilot_thread: thread, source_run: source,
+                                           status: :completed, context: { criteria: 'Match', turn_start: 0, turn_limit: 300 })
+        query[reference] = review.id
+        expect { service.create(query) }.to raise_error(ArgumentError, /complete saved selection/)
+      end
+
+      it 'rejects an incomplete review even without truncation' do
+        source.update!(context: source.context.merge('selection_truncated' => false))
+        review = CopilotRun::Review.create!(account: account, user: user, copilot_thread: thread, source_run: source,
+                                           status: :incomplete, context: { criteria: 'Match', turn_start: 0, turn_limit: 300 })
+        query[reference] = review.id
+        expect { service.create(query) }.to raise_error(ArgumentError, /complete saved selection/)
+      end
+    end
   end
 
   it 'requires the agent to choose a date column rather than silently applying a default' do

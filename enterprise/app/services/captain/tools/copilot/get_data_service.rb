@@ -35,19 +35,32 @@ class Captain::Tools::Copilot::GetDataService < Captain::Tools::Copilot::Workflo
                    measure: { type: 'string', enum: Captain::Copilot::Aggregation::MEASURES },
                    attribute: { type: 'object', required: ['definition_id'], additionalProperties: false,
                                 properties: { definition_id: { type: 'integer' } } },
-                   predicates: { type: 'array', maxItems: 20, items: { type: 'object', required: %w[definition_id operator],
-                                 additionalProperties: false, properties: { definition_id: { type: 'integer' },
-                                   operator: { type: 'string', enum: %w[eq not_eq gt gte lt lte present missing] },
-                                   value: { type: %w[string number boolean] } } } },
+                   predicates: {
+                     type: 'array', maxItems: 20,
+                     items: {
+                       type: 'object', required: %w[definition_id operator], additionalProperties: false,
+                       properties: {
+                         definition_id: { type: 'integer' },
+                         operator: { type: 'string', enum: %w[eq not_eq gt gte lt lte present missing] },
+                         value: { type: %w[string number boolean] }
+                       }
+                     }
+                   },
                    column: { type: 'string', description: 'Numeric column for sum, average, median, minimum or maximum' },
                    duration: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2,
                                description: 'Two date columns; measures the time from the first to the second, in hours' },
-                   group_by: { type: 'array', items: { anyOf: [{ type: 'string' }, { type: 'object', required: ['definition_id'],
-                               additionalProperties: false, properties: { definition_id: { type: 'integer' } } }] }, maxItems: 2,
-                               description: 'Up to two fields: a period of date_field, a column or its association name, a key inside ' \
-                                            'a JSON column written column.key, label, a group the resource lists, or a date column ' \
-                                            'with a part, written column:part with part one of ' \
-                                            "#{Captain::Copilot::Aggregation::DATE_PARTS.keys.join(', ')}" }
+                   group_by: {
+                     type: 'array', maxItems: 2,
+                     items: {
+                       anyOf: [{ type: 'string' },
+                               { type: 'object', required: ['definition_id'], additionalProperties: false,
+                                 properties: { definition_id: { type: 'integer' } } }]
+                     },
+                     description: 'Up to two fields: a period of date_field, a column or its association name, a key inside ' \
+                                  'a JSON column written column.key, label, a group the resource lists, or a date column ' \
+                                  'with a part, written column:part with part one of ' \
+                                  "#{Captain::Copilot::Aggregation::DATE_PARTS.keys.join(', ')}"
+                   }
                  }
                },
                chart: { type: 'boolean', description: 'Only when the agent asks for a graph or chart of group_by or a one-field aggregate' },
@@ -66,16 +79,20 @@ class Captain::Tools::Copilot::GetDataService < Captain::Tools::Copilot::Workflo
     return Captain::Copilot::Resources.build(resource, account: run.account, user: run.user).describe if options[:describe]
 
     if options[:aggregate].is_a?(Hash) && options[:aggregate].stringify_keys.key?('attribute')
-      raise ArgumentError, 'Use aggregate.group_by for attribute dimensions' if options[:group_by]
-      raise ArgumentError, 'Attribute analytics does not support charts' if options[:chart]
-
-      query = { resource: resource, filters: filters, from: from, **options.slice(:exclude_from, :aggregate) }.compact.deep_stringify_keys
-      return Captain::Copilot::AttributeAnalytics.new(run, tool_call: tool_call, token: lease_token).create(query)
+      return attribute_analytics(resource, filters, from, options)
     end
 
     Captain::Copilot::CollectionService.new(run, tool_call: tool_call, token: lease_token)
                                        .create(resource: resource, filters: filters, from: from, **options.slice(:exclude_from, :group_by,
                                                                                                                  :aggregate, :chart))
+  end
+
+  def attribute_analytics(resource, filters, from, options)
+    raise ArgumentError, 'Use aggregate.group_by for attribute dimensions' if options[:group_by]
+    raise ArgumentError, 'Attribute analytics does not support charts' if options[:chart]
+
+    query = { resource: resource, filters: filters, from: from, **options.slice(:exclude_from, :aggregate) }.compact.deep_stringify_keys
+    Captain::Copilot::AttributeAnalytics.new(run, tool_call: tool_call, token: lease_token).create(query)
   end
 
   def active?

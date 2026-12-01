@@ -247,11 +247,10 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
 
       before { create(:team_member, team: team, user: user) }
 
-      it 'returns and counts the team conversation' do
+      it 'excludes team conversations without inbox membership' do
         result = service.execute
 
-        expect(result).to include('Total number of conversations: 1')
-        expect(result).to include("Conversation ID: ##{team_conversation.display_id}")
+        expect(result).to eq('No conversations found')
       end
     end
 

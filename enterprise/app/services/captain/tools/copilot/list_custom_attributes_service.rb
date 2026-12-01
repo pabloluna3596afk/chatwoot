@@ -10,8 +10,12 @@ class Captain::Tools::Copilot::ListCustomAttributesService < Captain::Tools::Bas
     model = model_for(resource)
     authorize_resource!(model)
     selector = Captain::Copilot::Resources.build(resource, account: @assistant.account, user: @user)
-    selector.attribute_definitions.reject { |definition| Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key) }.map do |definition|
-      { definition_id: definition.id, key: definition.attribute_key, name: definition.attribute_display_name, type: definition.attribute_display_type }
+    definitions = selector.attribute_definitions.reject do |definition|
+      Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key)
+    end
+    definitions.map do |definition|
+      { definition_id: definition.id, key: definition.attribute_key, name: definition.attribute_display_name,
+        type: definition.attribute_display_type }
     end
   rescue ArgumentError => e
     { error: e.message }

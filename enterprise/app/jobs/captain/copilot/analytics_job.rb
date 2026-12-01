@@ -11,7 +11,7 @@ class Captain::Copilot::AnalyticsJob < ApplicationJob
       run.with_lease(token) do
         Captain::Copilot::RunUsage.new(run).with_analytics_charge! do
           result = Captain::Copilot::AttributeAnalytics.new(run, tool_call: run.copilot_tool_call, token: token)
-                                                      .execute(run.context.fetch('query'))
+                                                       .execute(run.context.fetch('query'))
           run.update!(context: run.context.merge('result' => result))
         end
         finalize(run, token)
