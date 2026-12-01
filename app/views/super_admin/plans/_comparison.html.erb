@@ -9,7 +9,7 @@
       <% plans.each do |plan| %>
         <div class="min-w-0 break-words">
           <%= render "card", title: plan.name do %>
-            <dl class="divide-y divide-n-weak px-4 text-body-main text-n-slate-12">
+            <dl class="divide-y divide-n-weak px-4 text-body-main text-n-slate-12 [&_dt]:mt-0">
               <% [
                 ['price_monthly', number_to_currency(plan.price_monthly, unit: '$')],
                 ['price_yearly', number_to_currency(plan.price_yearly, unit: '$')],
