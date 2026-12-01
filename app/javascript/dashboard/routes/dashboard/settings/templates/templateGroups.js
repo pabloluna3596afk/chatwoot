@@ -83,3 +83,17 @@ export const templateOrigin = item => {
   if (!item.isLocalDraft) return 'META';
   return item.source_draft_id || item.source_remote_id ? 'COPY' : 'SOURCE';
 };
+
+export const templateInboxLabel = item => {
+  const numbers = new Map();
+  (item.inboxes || []).forEach(inbox => {
+    const key = inbox.phone_number || inbox.id;
+    if (!numbers.has(key)) {
+      numbers.set(
+        key,
+        [inbox.name, inbox.phone_number].filter(Boolean).join(' \u00b7 ')
+      );
+    }
+  });
+  return [...new Set(numbers.values())].join(', ') || item.waba_id;
+};

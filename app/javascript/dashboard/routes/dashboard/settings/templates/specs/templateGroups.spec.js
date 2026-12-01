@@ -2,6 +2,7 @@ import {
   groupTemplateRows,
   appointmentAvailability,
   templateOrigin,
+  templateInboxLabel,
 } from '../templateGroups';
 import { PLATFORMS } from 'dashboard/services/TemplateConstants';
 
@@ -112,5 +113,30 @@ describe('template display grouping', () => {
     expect(
       appointmentAvailability({ ...copy, language: 'en' }, data)
     ).toBeNull();
+  });
+});
+
+describe('template inbox display', () => {
+  it('shows a number once, retaining its first inbox name and omitting duplicate names', () => {
+    expect(
+      templateInboxLabel({
+        inboxes: [
+          { id: 1, name: 'Sales', phone_number: '+100' },
+          { id: 2, name: 'Support', phone_number: '+200' },
+          { id: 3, name: 'Inbox', phone_number: '+100' },
+          { id: 4, name: 'Inbox', phone_number: '+200' },
+          { id: 2, name: 'Support', phone_number: '+200' },
+        ],
+      })
+    ).toBe('Sales \u00b7 +100, Support \u00b7 +200');
+  });
+
+  it('retains destinations without a phone and the WABA when no inbox is present', () => {
+    expect(templateInboxLabel({ inboxes: [{ id: 1, name: 'Sales' }] })).toBe(
+      'Sales'
+    );
+    expect(templateInboxLabel({ inboxes: [], waba_id: 'waba-a' })).toBe(
+      'waba-a'
+    );
   });
 });
