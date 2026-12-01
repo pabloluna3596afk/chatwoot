@@ -138,6 +138,7 @@ class Captain::Tools::Copilot::SearchConversationsService < Captain::Tools::Base
     metadata = ["Conversation ##{conversation.display_id}", "status: #{conversation.status}", "inbox: #{inbox}",
                 "last_activity_at: #{conversation.last_activity_at&.iso8601}"].join(' | ')
     text = conversation.to_llm_text(
+      exclude_custom_attributes: true,
       include_contact_details: true,
       include_private_messages: false,
       message_limit: Captain::Copilot::Limits::SEARCH_MESSAGES,

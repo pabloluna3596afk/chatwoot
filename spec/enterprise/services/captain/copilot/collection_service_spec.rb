@@ -16,6 +16,20 @@ RSpec.describe Captain::Copilot::CollectionService do
     described_class.new(turn, tool_call: turn.tool_calls.create!(call_id: call_id, name: 'get_data'), token: token).create(**arguments)
   end
 
+  context 'when the agent belongs to the team but not the inbox' do
+    let(:admin) { create(:user, account: account, role: :agent) }
+
+    it 'excludes team conversations from the saved collection' do
+      team = create(:team, account: account)
+      create(:team_member, team: team, user: admin)
+      conversations.first.update!(team: team)
+      result = collect(resource: 'conversations', filters: {})
+
+      expect(result).to include(total: 0, selected: 0)
+      expect(CopilotRun::Collection.find(result[:collection_id]).selected_ids).to be_empty
+    end
+  end
+
   it 'samples records spread across the period, and counts and dates every match' do
     result = collect(resource: 'conversations', filters: { 'date_field' => 'created_at', 'sample' => 3 })
 

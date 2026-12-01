@@ -57,6 +57,11 @@ RSpec.describe LlmFormatter::ContactLlmFormatter do
         contact.update(custom_attributes: { custom_attribute.attribute_key => 'Acme Inc' })
       end
 
+      it 'omits custom attributes only when explicitly requested by Copilot' do
+        expect(formatter.format(exclude_custom_attributes: true)).not_to include('Company: Acme Inc')
+        expect(formatter.format).to include('Company: Acme Inc')
+      end
+
       it 'includes custom attributes in the output' do
         expected_output = [
           "Contact ID: ##{contact.id}",

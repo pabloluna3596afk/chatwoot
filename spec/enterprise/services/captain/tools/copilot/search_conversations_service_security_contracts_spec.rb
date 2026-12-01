@@ -45,13 +45,15 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
   end
 
   it 'uses account-scoped resources for contact reads' do
-    contact = create(:contact, account: account, name: 'Allowed Customer')
-    other_contact = create(:contact, name: 'Other Tenant')
+    contact = create(:contact, :with_email, account: account, name: 'Allowed Customer')
+    other_contact = create(:contact, :with_email, name: 'Other Tenant')
+    create(:contact, account: account, name: 'Customer Visitor')
     search = Captain::Tools::Copilot::SearchContactsService.new(assistant, user: user).execute(name: 'Customer')
     get_allowed = Captain::Tools::Copilot::GetContactService.new(assistant, user: user).execute(contact_id: contact.id)
     get_other = Captain::Tools::Copilot::GetContactService.new(assistant, user: user).execute(contact_id: other_contact.id)
 
     expect(search).to include('Allowed Customer')
+    expect(search).not_to include('Customer Visitor')
     expect(get_allowed).to include('Allowed Customer')
     expect(get_other).to eq('Contact not found')
   end

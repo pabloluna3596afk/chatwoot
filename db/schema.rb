@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_01_160000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1465,7 +1465,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_120000) do
     t.boolean "featured", default: false, null: false
     t.jsonb "formula"
     t.string "category", default: "", null: false
+    t.boolean "ai_eligible", default: false, null: false
+    t.string "analytics_unit"
+    t.bigint "analytics_unit_attribute_id"
     t.index ["account_id"], name: "index_custom_attribute_definitions_on_account_id"
+    t.index ["analytics_unit_attribute_id"], name: "idx_on_analytics_unit_attribute_id_0ab98a3b34"
     t.index ["attribute_key", "attribute_model", "account_id"], name: "attribute_key_model_index", unique: true
   end
 
@@ -2571,6 +2575,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_120000) do
   add_foreign_key "copilot_action_items", "copilot_messages"
   add_foreign_key "copilot_action_items", "copilot_threads"
   add_foreign_key "copilot_action_items", "users"
+  add_foreign_key "custom_attribute_definitions", "custom_attribute_definitions", column: "analytics_unit_attribute_id"
   add_foreign_key "data_exports", "accounts"
   add_foreign_key "data_exports", "users", column: "initiated_by_id", on_delete: :nullify
   add_foreign_key "flow_events", "flow_runs", on_delete: :cascade

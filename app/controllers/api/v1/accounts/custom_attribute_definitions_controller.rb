@@ -2,6 +2,7 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
   before_action :fetch_custom_attributes_definitions, except: [:create]
   before_action :fetch_custom_attribute_definition, only: [:show, :update, :destroy, :recalculate, :preview]
   before_action :check_authorization
+  before_action :validate_analytics_payload, only: [:create, :update]
   DEFAULT_ATTRIBUTE_MODEL = 'conversation_attribute'.freeze
 
   def index; end
@@ -52,6 +53,22 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
 
   private
 
+  def validate_analytics_payload
+    payload = params.require(:custom_attribute_definition)
+    validators = { ai_eligible: ->(value) { [true, false].include?(value) },
+                   analytics_unit: method(:valid_analytics_unit?), analytics_unit_attribute_id: method(:valid_analytics_unit_id?) }
+    valid = validators.all? { |key, validator| !payload.key?(key) || validator.call(payload[key]) }
+    render json: { error: 'Invalid analytics metadata' }, status: :unprocessable_entity unless valid
+  end
+
+  def valid_analytics_unit?(value)
+    value.nil? || (value.is_a?(String) && value.strip.present? && value.length <= 64)
+  end
+
+  def valid_analytics_unit_id?(value)
+    value.nil? || (value.is_a?(Integer) && value.positive?)
+  end
+
   def enqueue_recompute_for(definition)
     case definition.attribute_model
     when 'contact_attribute'
@@ -72,19 +89,21 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
   end
 
   def permitted_payload
-    params.require(:custom_attribute_definition).permit(
-      :attribute_display_name,
-      :attribute_description,
-      :attribute_display_type,
-      :attribute_key,
-      :attribute_model,
-      :regex_pattern,
-      :regex_cue,
-      :featured,
-      :category,
-      attribute_values: [],
-      formula: [:op, :source_attribute_key, :source_model]
-    )
+    params.expect(custom_attribute_definition: [
+                    :attribute_display_name,
+                    :attribute_description,
+                    :attribute_display_type,
+                    :attribute_key,
+                    :attribute_model,
+                    :regex_pattern,
+                    :regex_cue,
+                    :featured,
+                    :category,
+                    :ai_eligible,
+                    :analytics_unit,
+                    :analytics_unit_attribute_id,
+                    { attribute_values: [], formula: [:op, :source_attribute_key, :source_model] }
+                  ])
   end
 
   def permitted_params

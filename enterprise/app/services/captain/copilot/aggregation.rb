@@ -8,7 +8,9 @@
 #   label                      for records with labels; a record counts once for each of its labels
 #   a name the resource adds   such as sender for messages (BaseResource#group_field)
 class Captain::Copilot::Aggregation
-  MEASURES = %w[count sum average median minimum maximum].freeze
+  include Captain::Copilot::Aggregation::Attributes
+
+  MEASURES = %w[count count_present sum average median minimum maximum].freeze
   PERIODS = %w[day week month year].freeze
   DATE_PARTS = {
     'hour_of_day' => ->(hour) { format('%02d:00', hour) }, 'day_of_week' => ->(day) { Date::DAYNAMES[day] },
@@ -51,6 +53,8 @@ class Captain::Copilot::Aggregation
   def call(measure:, column: nil, duration: nil, group_by: [])
     raise ArgumentError, "measure must be one of: #{MEASURES.join(', ')}" unless MEASURES.include?(measure)
 
+    raise ArgumentError, 'count_present requires an attribute reference' if measure == 'count_present'
+
     fields = Array(group_by).map { |field| parse_field(field) }
     raise ArgumentError, 'group_by takes at most two fields' if fields.size > 2
 
@@ -63,6 +67,8 @@ class Captain::Copilot::Aggregation
   private
 
   def parse_field(field)
+    raise ArgumentError, 'Structured dimensions require an attribute measure' unless field.is_a?(String)
+
     name, part = field.split(':', 2)
     return date_field(field, column_for(name), part) if part
 

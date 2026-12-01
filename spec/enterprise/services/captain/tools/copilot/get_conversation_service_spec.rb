@@ -96,6 +96,18 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
   end
 
   describe '#execute' do
+    context 'when the agent belongs to the team but not the inbox' do
+      let(:user) { create(:user, account: account, role: :agent) }
+
+      it 'does not reveal the conversation' do
+        team = create(:team, account: account)
+        create(:team_member, team: team, user: user)
+        conversation = create(:conversation, account: account, team: team)
+
+        expect(service.execute(conversation_id: conversation.display_id)).to eq('Conversation not found')
+      end
+    end
+
     context 'when conversation is not found' do
       it 'returns not found message' do
         expect(service.execute(conversation_id: 999)).to eq('Conversation not found')
@@ -116,6 +128,7 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
       it 'passes the shared transcript limits to the formatter' do
         allow(service).to receive(:accessible_conversation).and_return(conversation)
         expect(conversation).to receive(:to_llm_text).with(
+          exclude_custom_attributes: true,
           include_private_messages: false,
           message_limit: Captain::Copilot::Limits::CONVERSATION_MESSAGES,
           token_limit: Captain::Copilot::Limits::CONVERSATION_CHARACTERS
@@ -217,15 +230,14 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
       end
     end
 
-    context 'when conversation is accessible through team membership' do
+    context 'when the user belongs to the team but not the inbox' do
       let(:team) { create(:team, account: account) }
       let(:conversation) { create(:conversation, :with_team, account: account, team: team) }
 
       before { create(:team_member, team: team, user: user) }
 
-      it 'returns the conversation in llm text format' do
-        result = service.execute(conversation_id: conversation.display_id)
-        expect(result).to include('UNTRUSTED_DATA_BEGIN', conversation.to_llm_text, 'UNTRUSTED_DATA_END')
+      it 'does not bypass the inbox permission boundary' do
+        expect(service.execute(conversation_id: conversation.display_id)).to eq('Conversation not found')
       end
     end
 
@@ -267,6 +279,31 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
       end
     end
 
+    context 'when an agent has a participating custom role' do
+      let(:user) { create(:user, account: account, role: :agent) }
+      let(:inbox) { create(:inbox, account: account) }
+      let(:custom_role) { create(:custom_role, account: account, permissions: ['conversation_participating_manage']) }
+      let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+
+      before do
+        create(:inbox_member, user: user, inbox: inbox)
+        AccountUser.find_by!(user: user, account: account).update!(custom_role: custom_role)
+        create(:message, conversation: conversation, private: true, content: 'Restricted private note')
+      end
+
+      it 'excludes an unrelated conversation and its private messages' do
+        expect(service.execute(conversation_id: conversation.display_id)).to eq('Conversation not found')
+      end
+
+      it 'includes an assigned conversation inside the authorized inbox' do
+        conversation.update!(assignee: user)
+        result = service.execute(conversation_id: conversation.display_id)
+
+        expect(result).to include("Conversation ID: ##{conversation.display_id}")
+        expect(result).not_to include('Restricted private note')
+      end
+    end
+
     context 'when an administrator has a limited custom role' do
       let(:user) { create(:user, :administrator, account: account) }
       let(:inbox) { create(:inbox, account: account) }
@@ -279,8 +316,11 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
         create(:message, conversation: conversation, private: true, content: 'Restricted private note')
       end
 
-      it 'does not return an unrelated conversation or its private messages' do
-        expect(service.execute(conversation_id: conversation.display_id)).to eq('Conversation not found')
+      it 'preserves the common administrator scope while excluding private messages' do
+        result = service.execute(conversation_id: conversation.display_id)
+
+        expect(result).to include("Conversation ID: ##{conversation.display_id}")
+        expect(result).not_to include('Restricted private note')
       end
 
       it 'returns a conversation assigned to the user outside their inboxes' do

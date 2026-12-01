@@ -937,7 +937,8 @@
           "SET_CONTACT_ATTRIBUTES": "Set {attributes} on {count} contact | Set {attributes} on {count} contacts",
           "BLOCK_CONTACTS": "Block {count} contact | Block {count} contacts",
           "UNBLOCK_CONTACTS": "Unblock {count} contact | Unblock {count} contacts",
-          "ADD_CONTACT_NOTE": "Add this note to {count} contact: | Add this note to {count} contacts:"
+          "ADD_CONTACT_NOTE": "Add this note to {count} contact: | Add this note to {count} contacts:",
+          "ATTRIBUTE_ANALYTICS": "Calculate {attribute} across authorized {resource} for {units} extra Copilot unit, in addition to this turn."
         },
         "WARNINGS": {
           "SEND_REPLY": "The customer gets this reply, and it can't be unsent. | {count} customers get this reply, and it can't be unsent.",
@@ -953,7 +954,20 @@
         "PROGRESS": "Applying {done} of {total}",
         "APPLIED": "Applied to {count}",
         "APPLIED_OF": "Applied to {applied} of {total}",
-        "NOT_CHANGED": "{count} not changed"
+        "NOT_CHANGED": "{count} not changed",
+        "ANALYTICS": {
+          "SCOPE": "Scope: records you can access when the calculation runs.",
+          "FILTERS": "Filters:",
+          "ALL": "All authorized records before the request time",
+          "GROUPS": "Group by:",
+          "SOURCE": "Saved selection: {id}",
+          "EXCLUDED": "Exclude saved selection: {id}",
+          "CONFIRM": "Approve extra unit and calculate",
+          "COMPLETE": "Calculation completed",
+          "FAILED": "Calculation was not completed; no extra unit charged",
+          "MEASURE": "Measure: {measure}",
+          "UNIT": "Unit: {unit}"
+        }
       },
       "AVATAR_LABEL": "Captain",
       "DISCLAIMER": "Copilot can make mistakes. Check important info.",

@@ -8,7 +8,7 @@ RSpec.describe Captain::Tools::Copilot::DescribeSchemaService do
 
   it 'describes standard fields and typed custom attributes with list options' do
     definition = create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute',
-                                                      attribute_display_type: 'list', attribute_key: 'segment',
+                                                      attribute_display_type: 'list', attribute_key: 'segment', ai_eligible: true,
                                                       attribute_display_name: 'Segment', attribute_values: %w[retail wholesale])
 
     result = service.execute(resource: 'conversations')
@@ -16,9 +16,10 @@ RSpec.describe Captain::Tools::Copilot::DescribeSchemaService do
     expect(result.dig(:filters, 'status')).to be_present
     expect(result[:custom_attributes]).to contain_exactly(
       hash_including(key: definition.attribute_key, name: 'Segment', type: 'list', values: %w[retail wholesale],
-                     filter_path: 'custom_attributes.segment')
+                     definition_id: definition.id, reference: { definition_id: definition.id })
     )
-    expect(result[:aggregate_functions]).to include('median', 'average')
+    expect(result[:aggregate_functions]).to include('count_present', 'average')
+    expect(result[:aggregate_functions]).not_to include('median')
   end
 
   it 'requires the matching CRM permission and scopes definitions to the assistant account' do

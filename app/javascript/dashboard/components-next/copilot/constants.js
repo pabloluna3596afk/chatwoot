@@ -6,6 +6,7 @@ export const APPROVAL_STATUS = {
 };
 
 export const APPROVAL_ACTION = {
+  ATTRIBUTE_ANALYTICS: 'attribute_analytics',
   SEND_REPLY: 'send_reply',
   BLOCK_CONTACTS: 'block_contacts',
   MUTE: 'mute',

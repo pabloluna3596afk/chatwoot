@@ -74,6 +74,17 @@ RSpec.describe LlmFormatter::ConversationLlmFormatter do
       end
     end
 
+    it 'propagates the explicit Copilot exclusion to conversation and contact attributes' do
+      contact_definition = create(:custom_attribute_definition, account: account, attribute_model: :contact_attribute,
+                                                                attribute_display_name: 'Company')
+      conversation_definition = create(:custom_attribute_definition, account: account, attribute_display_name: 'Order ID')
+      conversation.contact.update!(custom_attributes: { contact_definition.attribute_key => 'Acme Inc' })
+      conversation.update!(custom_attributes: { conversation_definition.attribute_key => '12345' })
+
+      expect(formatter.format(include_contact_details: true, exclude_custom_attributes: true)).not_to include('Company: Acme Inc', 'Order ID: 12345')
+      expect(formatter.format(include_contact_details: true)).to include('Company: Acme Inc', 'Order ID: 12345')
+    end
+
     context 'when conversation has custom attributes' do
       it 'includes formatted custom attributes in the output' do
         create(

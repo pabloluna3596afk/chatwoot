@@ -26,8 +26,10 @@ module Captain::Copilot::Resources::Columns
   end
 
   def self.excluded(model)
-    polymorphic = model.reflect_on_all_associations(:belongs_to).select(&:polymorphic?).flat_map { |link| [link.foreign_key, link.foreign_type] }
-    ['account_id', *polymorphic.map(&:to_s), *Array(model.encrypted_attributes).map(&:to_s), *TABLES.fetch(model.table_name).fetch('exclude', [])]
+    links = model.reflect_on_all_associations(:belongs_to).select(&:polymorphic?)
+    polymorphic = links.flat_map { |link| [link.foreign_key, link.foreign_type] }
+    ['account_id', 'custom_attributes', *polymorphic.map(&:to_s), *Array(model.encrypted_attributes).map(&:to_s),
+     *TABLES.fetch(model.table_name).fetch('exclude', [])]
   end
 
   def self.names(model, types = SCALAR_TYPES)
@@ -74,12 +76,12 @@ module Captain::Copilot::Resources::Columns
 
   def self.schema_for(model, column)
     enum = model.defined_enums[column.name]
-    if enum then { type: %w[string null], enum: enum.keys + [nil] }
-    elsif column.type == :boolean then { type: 'boolean' }
-    elsif NUMBER_TYPES.include?(column.type) then { type: %w[number null] }
-    else
-      { type: %w[string null] }
-    end
+    return { type: %w[string null], enum: enum.keys + [nil] } if enum
+
+    return { type: 'boolean' } if column.type == :boolean
+    return { type: %w[number null] } if NUMBER_TYPES.include?(column.type)
+
+    { type: %w[string null] }
   end
 
   def self.apply(relation, filters, equality)

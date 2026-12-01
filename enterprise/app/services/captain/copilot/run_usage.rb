@@ -1,4 +1,4 @@
-# One quota unit per user turn, including all its tools and background runs.
+# One quota unit per user turn, plus an explicitly approved heavy analytics charge.
 # Shared lock order: turn -> child (if needed) -> account. The ledger locks
 # receipts and funding rows under the account lock, serializing its writers.
 # A caller holding a child lock must already hold the parent turn lock.
@@ -86,6 +86,31 @@ class Captain::Copilot::RunUsage
       close_receipt!(release) if @turn.context.fetch('usage_metered')
       @turn.update!(context: @turn.context.merge('usage_state' => release ? 'released' : 'finalized'))
       true
+    end
+  end
+
+  # The caller holds turn -> analytics run locks. The reservation, SQL result,
+  # settlement and terminal hand-off commit together. Worker death rolls them all
+  # back, leaving no additional receipt for terminal recovery to reclaim.
+  def with_analytics_charge!
+    raise ArgumentError, 'An approved analytics run is required' unless @run.is_a?(CopilotRun::Analytics) && @run.running?
+    return @run.context['result'] if @run.context.key?('result')
+
+    ensure_can_continue!
+    @account.with_lock do
+      reservation_id = SecureRandom.uuid
+      unless @account.reserve_captain_ai_usage!(bucket: :copilot, reservation_id: reservation_id,
+                                                units: Captain::Copilot::Aggregation::Attributes::EXTRA_UNITS)
+        raise Captain::Copilot::LimitExceededError, Llm::Entitlement.new(account: @account, feature: 'copilot').error_message(:usage_limit_reached)
+      end
+
+      result = yield
+      if AiUsageReservation.exists?(reservation_id: reservation_id)
+        closed = @account.finish_captain_ai_usage!(bucket: :copilot, reservation_id: reservation_id)
+        raise ActiveRecord::RecordNotFound, 'Analytics usage receipt is missing' unless closed
+      end
+      @run.update!(context: @run.context.merge('analytics_reservation_id' => reservation_id, 'analytics_usage_state' => 'finalized'))
+      result
     end
   end
 

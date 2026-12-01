@@ -71,6 +71,7 @@ class Captain::Copilot::Resources::Table < Captain::Copilot::Resources::BaseReso
     raise ArgumentError, "Only administrators can read #{self.class::NAME}" unless readable?
 
     rows = account_rows
+    rows = rows.where(ai_eligible: true).where.not(attribute_display_type: :multi_list) if self.class::MODEL == CustomAttributeDefinition
     VISIBLE.key?(self.class::NAME) ? VISIBLE[self.class::NAME].call(rows, @user) : rows
   end
 

@@ -11,6 +11,9 @@ json.default_value resource.default_value
 json.featured resource.featured
 json.category resource.category
 json.formula resource.formula
+json.ai_eligible resource.ai_eligible
+json.analytics_unit resource.analytics_unit
+json.analytics_unit_attribute_id resource.analytics_unit_attribute_id
 json.managed_by Variables::Ownership.for(resource)
 json.created_at resource.created_at
 json.updated_at resource.updated_at

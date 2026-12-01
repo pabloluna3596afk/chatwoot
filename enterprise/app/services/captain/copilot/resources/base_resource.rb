@@ -90,6 +90,14 @@ class Captain::Copilot::Resources::BaseResource
     true
   end
 
+  def attribute_definitions
+    raise ArgumentError, 'Attribute analytics requires contacts or conversations' unless [Contact, Conversation].include?(self.class::MODEL)
+    raise ArgumentError, 'Account membership is required' unless @user && @account.account_users.exists?(user_id: @user.id)
+    raise ArgumentError, 'Resource access is required' unless readable?
+
+    Captain::Copilot::Aggregation::AttributeField.definitions(@account, self.class::MODEL)
+  end
+
   def describe
     columns = Captain::Copilot::Resources::Columns
     keys = columns.json(self.class::MODEL).index_with { |column| columns.json_keys(scope, column) }
@@ -215,6 +223,8 @@ class Captain::Copilot::Resources::BaseResource
   end
 
   def permitted?(permission)
+    return false unless @user
+
     account_user = @account.account_users.find_by(user_id: @user.id)
     return false unless account_user
     return account_user.custom_role.permissions.include?(permission) if account_user.custom_role.present?

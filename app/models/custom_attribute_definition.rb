@@ -53,6 +53,10 @@ class CustomAttributeDefinition < ApplicationRecord
   validate :attribute_must_not_conflict, on: :create
   validate :validate_featured_limit
   validate :validate_formula
+  validate :validate_analytics_metadata
+  validate :validate_analytics_eligibility
+  validate :validate_analytics_currency
+  validate :validate_analytics_unit_reference
 
   enum :attribute_model, { conversation_attribute: 0, contact_attribute: 1, company_attribute: 2 }
   enum :attribute_display_type, {
@@ -61,6 +65,7 @@ class CustomAttributeDefinition < ApplicationRecord
   }
 
   belongs_to :account
+  belongs_to :analytics_unit_attribute, class_name: 'CustomAttributeDefinition', optional: true
   after_update :update_widget_pre_chat_custom_fields, unless: :company_attribute?
   after_destroy :sync_widget_pre_chat_custom_fields, unless: :company_attribute?
   after_update_commit :invalidate_filtered_unread_count_filters_update, if: :conversation_attribute_before_or_after?
@@ -72,6 +77,35 @@ class CustomAttributeDefinition < ApplicationRecord
   end
 
   private
+
+  def validate_analytics_metadata
+    return unless analytics_unit.present? && analytics_unit_attribute_id.present?
+
+    errors.add(:analytics_unit, 'choose a fixed unit or a unit attribute, not both')
+  end
+
+  def validate_analytics_eligibility
+    errors.add(:ai_eligible, 'requires a scalar contact or conversation attribute') if ai_eligible? && (company_attribute? || multi_list?)
+  end
+
+  def validate_analytics_currency
+    return unless ai_eligible? && currency? && analytics_unit.blank? && analytics_unit_attribute_id.nil?
+
+    errors.add(:analytics_unit, 'is required for currency analytics')
+  end
+
+  def validate_analytics_unit_reference
+    return unless analytics_unit_attribute_id
+
+    unit = analytics_unit_attribute
+    return if unit && analytics_unit_in_scope?(unit) && unit.ai_eligible? && !unit.multi_list?
+
+    errors.add(:analytics_unit_attribute_id, 'must reference another eligible scalar attribute in the same account and model')
+  end
+
+  def analytics_unit_in_scope?(unit)
+    unit.id != id && unit.account_id == account_id && unit.attribute_model == attribute_model
+  end
 
   def enqueue_formula_recompute
     return unless formula?

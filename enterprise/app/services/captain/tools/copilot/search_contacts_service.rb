@@ -9,7 +9,7 @@ class Captain::Tools::Copilot::SearchContactsService < Captain::Tools::BaseTool
   parameter :name, type: :string, description: 'Filter contacts by name (partial match)'
 
   def execute(email: nil, phone_number: nil, name: nil)
-    contacts = Contact.where(account_id: @assistant.account_id)
+    contacts = Captain::Copilot::Resources::Contacts.new(account: @assistant.account, user: @user).scope
     contacts = contacts.where(email: email) if email.present?
     contacts = contacts.where(phone_number: phone_number) if phone_number.present?
     contacts = contacts.where('LOWER(name) ILIKE ?', "%#{name.downcase}%") if name.present?
@@ -19,7 +19,7 @@ class Captain::Tools::Copilot::SearchContactsService < Captain::Tools::BaseTool
     contacts = contacts.limit(100)
 
     <<~RESPONSE
-      #{contacts.map(&:to_llm_text).join("\n---\n")}
+      #{contacts.map { |contact| contact.to_llm_text(exclude_custom_attributes: true) }.join("\n---\n")}
     RESPONSE
   end
 

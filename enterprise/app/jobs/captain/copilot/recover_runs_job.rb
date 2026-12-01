@@ -27,7 +27,7 @@ class Captain::Copilot::RecoverRunsJob < ApplicationJob
           elsif run.awaiting_approval?
             run.expire if run.approval_expired?
           elsif run.updated_at < STALE_AFTER.ago && (!run.lease_until || run.lease_until.past?)
-            Captain::Copilot::ActionJob.perform_later(run.id)
+            run.execution_job.perform_later(run.id)
           end
         end
       end
