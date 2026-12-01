@@ -74,8 +74,9 @@ class Calendar::TemplateResources
   end
 
   def preserve_existing_link?(record, remote_template_id, draft, preserve_existing)
-    preserve_existing && record.status_linked? &&
-      (record.remote_template_id != remote_template_id || record.whatsapp_template_draft_id != draft&.id)
+    preserve_existing && (record.status_incompatible? ||
+      (record.persisted? && record.whatsapp_template_draft_id != draft&.id) ||
+      (record.status_linked? && record.remote_template_id != remote_template_id))
   end
 
   def selected_template?(item, template_name, remote_template_id)

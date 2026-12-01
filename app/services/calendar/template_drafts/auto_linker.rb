@@ -9,6 +9,7 @@ class Calendar::TemplateDrafts::AutoLinker
                       .where("provider_config ->> 'business_account_id' = ?", @waba_id).order(:id).first
     return unless channel
 
+    prepare_direct_copies(channel)
     resources = @account.calendar_template_resources.includes(:whatsapp_template_draft)
                         .where(waba_id: @waba_id).where.not(whatsapp_template_draft_id: nil)
     resources.find_each { |resource| link_if_approved(resource, channel) }
@@ -16,8 +17,26 @@ class Calendar::TemplateDrafts::AutoLinker
 
   private
 
+  # Only the saved preparation and its unambiguous direct destination copies are
+  # authoritative. Generic duplicates and version chains need explicit selection.
+  def prepare_direct_copies(channel)
+    language = Calendar::TemplateDefinitions.language(@account)
+    results = (@account.calendar_template_preparation || {}).fetch('results', {})
+    Calendar::TemplateDefinitions::FUNCTIONS.each_key do |function|
+      source = @account.whatsapp_template_drafts.active.find_by(id: results.dig(function, 'draft_id'), language: language)
+      next unless source
+
+      copies = @account.whatsapp_template_drafts.active.where(source_draft_id: source.id, language: language,
+                                                              waba_id: @waba_id, name: source.name).limit(2).to_a
+      next unless copies.one?
+
+      Calendar::TemplateResources.new(account: @account, function: function, language: language, channel: channel)
+                                 .prepare!(template_name: copies.first.name, draft: copies.first)
+    end
+  end
+
   def link_if_approved(resource, channel)
-    return if resource.status_linked?
+    return unless resource.status_pending?
 
     draft = resource.whatsapp_template_draft
     return unless draft && draft.archived_at.nil? && draft.waba_id == @waba_id

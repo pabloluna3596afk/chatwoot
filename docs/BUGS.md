@@ -1,3 +1,11 @@
+### B-NEW-328 - Citas: identidad por WABA y vínculo de las copias enviadas (2026-12-01)
+
+- **Problema:** la preparación sin WhatsApp guardaba fuentes y recursos sin WABA; el envío creaba copias por WABA sin recurso de destino, por lo que su aprobación no producía el vínculo automático.
+- **Cambio:** Submitter prepara el recurso con la copia antes de enviar o devolver `already_submitted`, incluida la recuperación de carreras. Tras una sincronización WABA completa, AutoLinker recupera las copias directas de la preparación guardada con cuenta, nombre, idioma y WABA coincidentes; conserva pending durante la revisión y usa Linker con el contrato estricto y la identidad remota de la copia. Preserva selecciones manuales/incompatibles también bajo el lock de escritura. Sin nuevos POST de recuperación, migraciones ni backfill.
+- **Archivos:** `app/services/calendar/template_drafts/{submitter,auto_linker}.rb`, `app/services/calendar/template_resources.rb` y specs de identidad/selección.
+- **Cómo probar:** preparar antes de conectar WhatsApp, enviar a revisión y aprobar/sincronizar la copia: recurso WABA linked, fuente intacta. Repetir la sincronización sin duplicados ni POST; comprobar dos bandejas de la misma WABA, aislamiento de otra cuenta/WABA/idioma y selección incompatible preservada. Specs `calendar/template_drafts`, `calendar/template_resources*` y consumidores WhatsApp de sincronización/webhook.
+- **Alcance:** solo H1 y recuperación de copias directas en la sincronización completa existente; recuperación general de tareas/estados, interfaz y contrato legado quedan para los PR siguientes.
+
 ### B-NEW-327 - Calendario y Citas: legibilidad, horario compartido y accesibilidad (2026-11-30)
 
 - **Hallazgos:** H01-H08, H10, H11 y H13 de la revision visual de Citas.
