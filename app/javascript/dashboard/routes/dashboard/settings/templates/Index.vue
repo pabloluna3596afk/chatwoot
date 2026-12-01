@@ -827,7 +827,7 @@ onDeactivated(abortTemplateRequest);
           <span class="text-body-main text-n-slate-12">{{
             originLabels[templateOrigin(item)]
           }}</span>
-          <span v-if="item.mirror" class="text-body-main text-n-slate-11">
+          <span v-if="item.mirror" class="block text-body-main text-n-slate-11">
             {{ $t('WHATSAPP_TEMPLATE_MGMT.GROUPS.META') }}
           </span>
           <span class="block text-xs text-n-slate-11">{{ item.id }}</span>
