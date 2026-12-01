@@ -243,6 +243,7 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
     context 'when the user has team access without inbox access' do
       let(:user) { create(:user, account: account, role: :agent) }
       let(:team) { create(:team, account: account) }
+
       before do
         create(:conversation, :with_team, account: account, team: team)
         create(:team_member, team: team, user: user)

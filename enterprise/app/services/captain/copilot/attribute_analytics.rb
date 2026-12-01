@@ -61,10 +61,7 @@ class Captain::Copilot::AttributeAnalytics
   end
 
   def incomplete_saved_set?(set)
-    return true if set.source_incomplete? || (set.selection_truncated? && !set.rebuilt?)
-    return false unless set.is_a?(CopilotRun::Review)
-
-    !set.completed? || set.remaining_ids.any?
+    set.source_incomplete? || (set.selection_truncated? && !set.rebuilt?)
   end
 
   def analytics_filters(query)

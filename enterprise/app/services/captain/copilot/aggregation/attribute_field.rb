@@ -59,9 +59,9 @@ class Captain::Copilot::Aggregation::AttributeField
   end
 
   def validate_definition!
-    if Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key)
-      raise ArgumentError, 'Sensitive attribute keys are unavailable to Copilot'
-    end
+    return unless Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key)
+
+    raise ArgumentError, 'Sensitive attribute keys are unavailable to Copilot'
   end
 
   def sql_type
@@ -102,7 +102,7 @@ class Captain::Copilot::Aggregation::AttributeField
     case definition.attribute_display_type
     when 'link'
       "EXISTS (SELECT 1 FROM #{@link_table} AS valid_link WHERE valid_link.record_id = #{@record_id} " \
-        "AND valid_link.definition_id = #{definition.id} AND valid_link.value = #{@text})"
+      "AND valid_link.definition_id = #{definition.id} AND valid_link.value = #{@text})"
     when 'date' then civil_date_check(@text)
     when 'datetime'
       "#{@text} ~ #{@connection.quote(DATETIME_PATTERN)} AND #{civil_date_check("left(#{@text}, 10)")}"

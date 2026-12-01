@@ -75,8 +75,11 @@ RSpec.describe Captain::Copilot::Aggregation do
   end
 
   it 'materializes a link used only as a predicate on a numeric measure' do
-    numeric = create(:custom_attribute_definition, account: account, attribute_model: :contact_attribute,
-                                                  attribute_display_type: :number, ai_eligible: true)
+    numeric = create(:custom_attribute_definition,
+                     account: account,
+                     attribute_model: :contact_attribute,
+                     attribute_display_type: :number,
+                     ai_eligible: true)
     json = connection.quote({ numeric.attribute_key => 0.25 }.to_json)
     connection.execute("UPDATE contacts SET custom_attributes = custom_attributes || #{json}::jsonb WHERE account_id = #{account.id}")
     specification.merge!(measure: 'sum', attribute: { definition_id: numeric.id },
@@ -85,9 +88,12 @@ RSpec.describe Captain::Copilot::Aggregation do
   end
 
   it 'supports link unit dimensions without mixing or accepting invalid currencies' do
-    numeric = create(:custom_attribute_definition, account: account, attribute_model: :contact_attribute,
-                                                  attribute_display_type: :currency, ai_eligible: true,
-                                                  analytics_unit_attribute_id: definition.id)
+    numeric = create(:custom_attribute_definition,
+                     account: account,
+                     attribute_model: :contact_attribute,
+                     attribute_display_type: :currency,
+                     ai_eligible: true,
+                     analytics_unit_attribute_id: definition.id)
     json = connection.quote({ numeric.attribute_key => 0.25 }.to_json)
     connection.execute("UPDATE contacts SET custom_attributes = custom_attributes || #{json}::jsonb WHERE account_id = #{account.id}")
     specification.merge!(measure: 'sum', attribute: { definition_id: numeric.id })
@@ -161,17 +167,17 @@ RSpec.describe Captain::Copilot::Aggregation do
 
     it 'validates 501 candidates in bounded batches of 500 without an unlimited IN clause' do
       json = connection.quote({ definition.attribute_key => valid_links.first }.to_json)
-      connection.execute("INSERT INTO contacts (account_id, name, email, custom_attributes, created_at, updated_at) " \
+      connection.execute('INSERT INTO contacts (account_id, name, email, custom_attributes, created_at, updated_at) ' \
                          "SELECT #{account.id}, 'Batch', 'batch' || n || '@example.com', #{json}::jsonb, NOW(), NOW() " \
                          'FROM generate_series(1, 501) AS n')
       statements = []
       subscriber = ActiveSupport::Notifications.subscribe('sql.active_record') { |*, event| statements << event }
       expect(result).to include(value: 501, matched_rows: 501)
-      inserts = statements.select { |event| event[:sql].match?(/INSERT INTO "copilot_links_/) }
+      inserts = statements.select { |event| event[:sql].include?('INSERT INTO "copilot_links_') }
       expect(inserts.size).to eq(2)
       expect(inserts.map { |event| event[:binds].size }).to eq([500, 1])
       sql = statements.map { |event| event[:sql] }
-      expect(sql.grep(/IN \(/).all? { |statement| statement.scan(/, /).size < 501 }).to be(true)
+      expect(sql.grep(/IN \(/).all? { |statement| statement.scan(', ').size < 501 }).to be(true)
     ensure
       ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
     end

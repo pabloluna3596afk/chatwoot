@@ -75,7 +75,8 @@ module Captain::Copilot::Resources::Columns
   end
 
   def self.schema_for(model, column)
-    return { type: %w[string null], enum: enum.keys + [nil] } if (enum = model.defined_enums[column.name])
+    enum = model.defined_enums[column.name]
+    return { type: %w[string null], enum: enum.keys + [nil] } if enum
 
     if column.type == :boolean then { type: 'boolean' }
     elsif NUMBER_TYPES.include?(column.type) then { type: %w[number null] }

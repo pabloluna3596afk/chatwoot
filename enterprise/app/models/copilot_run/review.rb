@@ -51,7 +51,7 @@ class CopilotRun::Review < CopilotRun
   validate :text_within_limits
 
   # A review reads the selection saved on the collection it reviews instead of keeping its own copy.
-  delegate :selected_ids, :as_of, :filters, :selection_truncated?, :source_incomplete?, to: :source_run
+  delegate :selected_ids, :as_of, :filters, :selection_truncated?, to: :source_run
 
   # A review's records are always conversations.
   def resource
@@ -61,6 +61,11 @@ class CopilotRun::Review < CopilotRun
   # A step from a review starts from the conversations it matched so far, never from its collection's filters.
   def rebuilt?
     false
+  end
+
+  # A review covers its source only when it finished deciding every selected conversation.
+  def source_incomplete?
+    source_run.source_incomplete? || !completed? || remaining_ids.any?
   end
 
   # The matched conversations, or every conversation it decided on, including those screened out.
