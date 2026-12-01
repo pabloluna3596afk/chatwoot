@@ -1,5 +1,14 @@
 {
   "WHATSAPP_TEMPLATE_MGMT": {
+    "GROUPS": {
+      "ORIGIN": "Origen",
+      "SOURCE": "Fuente local",
+      "COPY": "Copia",
+      "META": "En Meta",
+      "OPEN": "Ver plantilla",
+      "OPEN_REMOTE": "Ver en Meta",
+      "CITAS_SHORT": "Citas"
+    },
     "TITLE": "Plantillas y Flows",
     "DESCRIPTION": "Prepara borradores locales de plantillas de WhatsApp, envíalos a revisión de Meta y consulta las plantillas instaladas.",
     "COUNT": "{n} plantilla | {n} plantillas",

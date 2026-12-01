@@ -2,6 +2,7 @@
 import Button from 'dashboard/components-next/button/Button.vue';
 
 defineProps({
+  compact: Boolean,
   canManage: { type: Boolean, default: false },
   canEdit: { type: Boolean, default: false },
   labels: { type: Object, required: true },
@@ -27,6 +28,7 @@ const actions = [
       :key="action.key"
       v-tooltip.top="labels[action.key]"
       v-bind="buttonProps"
+      :size="compact ? 'xs' : buttonProps.size"
       :icon="action.icon"
       :aria-label="labels[action.key]"
       :data-action="action.key"

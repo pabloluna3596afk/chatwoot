@@ -203,7 +203,7 @@ describe('Templates page', () => {
       expect(destinations[0].text()).toContain('GROUPS.SOURCE');
       expect(destinations[1].text()).toContain('GROUPS.COPY');
       expect(destinations[1].text()).toContain('GROUPS.META');
-      expect(destinations[1].text()).toContain('waba-a');
+      expect(destinations[1].text()).toContain('Support');
       expect(destinations[1].text()).toContain('+100');
       expect(destinations[1].text()).toContain(
         state === 'usable' ? 'GROUPS.READY' : 'GROUPS.NOT_READY'
@@ -231,8 +231,7 @@ describe('Templates page', () => {
       expect(visible[0].findAllComponents(TemplateRowActions)).toHaveLength(2);
       expect(visible[0].text()).toContain('GROUPS.META');
       await visible[0]
-        .findAll('button')
-        .find(button => button.text().includes('GROUPS.OPEN_REMOTE'))
+        .get('[data-testid="open-remote-template"]')
         .trigger('click');
       expect(openForm).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'meta-1' })

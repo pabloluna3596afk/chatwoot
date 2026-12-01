@@ -1,6 +1,7 @@
 {
   "WHATSAPP_TEMPLATE_MGMT": {
     "GROUPS": {
+      "CITAS_SHORT": "Appts.",
       "ORIGIN": "Origin",
       "SOURCE": "Local source",
       "COPY": "Copy",

@@ -16,6 +16,7 @@ import {
   groupTemplateRows,
   appointmentAvailability,
   templateOrigin,
+  templateInboxLabel,
 } from './templateGroups';
 import Button from 'dashboard/components-next/button/Button.vue';
 import DraftsAPI from 'dashboard/api/whatsappTemplateDrafts';
@@ -36,6 +37,7 @@ import TemplatesToolbar from './TemplatesToolbar.vue';
 import { templateTableColumns } from './templateTableColumns';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import TemplateRowActions from './TemplateRowActions.vue';
+import TemplateActionsMenu from './TemplateActionsMenu.vue';
 import TemplatePreviewDrawer from './TemplatePreviewDrawer.vue';
 import TemplateFormDrawer from './TemplateFormDrawer.vue';
 import PresetsPanel from './PresetsPanel.vue';
@@ -94,6 +96,13 @@ const originLabels = computed(() => ({
   COPY: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.COPY'),
   META: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.META'),
 }));
+const originDescription = item =>
+  [
+    `${originLabels.value[templateOrigin(item)]} \u00b7 #${item.id}`,
+    ...(item.mirror
+      ? [`${originLabels.value.META} \u00b7 #${item.mirror.id}`]
+      : []),
+  ].join(' \u00b7 ');
 const availabilityLabels = computed(() => ({
   READY: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.READY'),
   NOT_READY: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.NOT_READY'),
@@ -175,7 +184,10 @@ const columns = computed(() => {
       }
       if (column.key === 'ACTIONS') {
         return [
-          { key: 'CITAS', label: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.CITAS') },
+          {
+            key: 'CITAS',
+            label: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.CITAS_SHORT'),
+          },
           column,
         ];
       }
@@ -824,14 +836,14 @@ onDeactivated(abortTemplateRequest);
         @open="openPreview"
       >
         <template #NAME="{ item }">
-          <span class="text-body-main text-n-slate-12">{{
-            originLabels[templateOrigin(item)]
-          }}</span>
-          <span v-if="item.mirror" class="block text-body-main text-n-slate-11">
-            {{ $t('WHATSAPP_TEMPLATE_MGMT.GROUPS.META') }}
+          <span
+            class="inline-flex max-w-full items-center gap-1 rounded-md bg-n-alpha-2 px-1.5 py-1 text-xs text-n-slate-12"
+          >
+            <span class="truncate" :title="originDescription(item)">{{
+              originDescription(item)
+            }}</span>
+            <TemplatePendingIndicator :template="item.mirror || item" />
           </span>
-          <span class="block text-xs text-n-slate-11">{{ item.id }}</span>
-          <TemplatePendingIndicator :template="item.mirror || item" />
         </template>
         <template #CATEGORY="{ item }">
           <span
@@ -853,28 +865,48 @@ onDeactivated(abortTemplateRequest);
           <span v-else>{{ formatTemplateLabel(null) }}</span>
         </template>
         <template #LANGUAGE="{ item }">
-          {{
-            item.language
-              ? formatTemplateLanguage(item.language)
-              : formatTemplateLabel(null)
-          }}
+          <span
+            class="block truncate"
+            :title="
+              item.language
+                ? formatTemplateLanguage(item.language)
+                : formatTemplateLabel(null)
+            "
+            >{{
+              item.language
+                ? formatTemplateLanguage(item.language)
+                : formatTemplateLabel(null)
+            }}</span
+          >
         </template>
         <template #TYPE="{ item }">
-          {{ typeLabels[templateTypeKey(item)] || formatTemplateLabel(null) }}
+          <span
+            class="block truncate"
+            :title="
+              typeLabels[templateTypeKey(item)] || formatTemplateLabel(null)
+            "
+            >{{
+              typeLabels[templateTypeKey(item)] || formatTemplateLabel(null)
+            }}</span
+          >
         </template>
         <template #INBOX="{ item }">
-          <span class="block">{{
-            item.waba_id ||
-            item.inboxes[0]?.provider_config?.business_account_id
-          }}</span>
-          <span v-for="inbox in item.inboxes" :key="inbox.id" class="block">{{
-            inbox.phone_number
-          }}</span>
-          {{
-            item.inboxNames ||
-            item.waba_id ||
-            $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.NO_CHANNEL')
-          }}
+          <span
+            class="flex min-w-0 items-center gap-1"
+            :title="
+              templateInboxLabel(item) ||
+              $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.NO_CHANNEL')
+            "
+          >
+            <span class="truncate">{{
+              item.inboxes[0]?.name ||
+              item.waba_id ||
+              $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.NO_CHANNEL')
+            }}</span>
+            <span v-if="item.inboxes[0]?.phone_number" class="shrink-0 text-xs">
+              {{ item.inboxes[0].phone_number }}
+            </span>
+          </span>
         </template>
         <template #UPDATED="{ item }">
           {{
@@ -886,6 +918,12 @@ onDeactivated(abortTemplateRequest);
         <template #STATUS="{ item }">
           <span
             v-if="item.isLocalDraft && item.status"
+            :title="
+              $t(
+                'WHATSAPP_TEMPLATE_MGMT.DRAFTS.STATUS.' +
+                  item.status.toUpperCase()
+              )
+            "
             class="px-2 py-1 text-xs rounded-full bg-n-alpha-2 text-n-slate-11"
           >
             {{
@@ -903,43 +941,76 @@ onDeactivated(abortTemplateRequest);
           <span
             class="px-2 py-1 text-xs rounded-full"
             :class="templateStatusClasses(remoteStatus(item))"
+            :title="remoteStatusLabel(item)"
           >
             {{ remoteStatusLabel(item) }}
           </span>
         </template>
         <template #CITAS="{ item }">
-          <span class="text-body-main text-n-slate-11">{{
-            availabilityLabels[
-              appointmentAvailability(item, appointmentData) || 'UNKNOWN'
-            ]
-          }}</span>
+          <span
+            v-tooltip.top="
+              availabilityLabels[
+                appointmentAvailability(item, appointmentData) || 'UNKNOWN'
+              ]
+            "
+            :aria-label="
+              availabilityLabels[
+                appointmentAvailability(item, appointmentData) || 'UNKNOWN'
+              ]
+            "
+            role="img"
+            tabindex="0"
+            class="inline-flex items-center"
+          >
+            <span
+              class="size-4"
+              :class="
+                appointmentAvailability(item, appointmentData) === 'READY'
+                  ? 'i-lucide-circle-check text-n-teal-11'
+                  : 'i-lucide-circle-help text-n-slate-11'
+              "
+            />
+            <span class="sr-only">{{
+              availabilityLabels[
+                appointmentAvailability(item, appointmentData) || 'UNKNOWN'
+              ]
+            }}</span>
+          </span>
         </template>
         <template #ACTIONS="{ item }">
-          <TemplateRowActions
-            v-if="isAdmin"
-            :labels="rowLabels(item)"
-            :can-manage="canManage(item)"
-            :can-edit="canEdit(item)"
-            @edit="openEdit(item)"
-            @duplicate="duplicateTemplate(item)"
-            @delete="askDelete(item)"
-          />
-          <div v-if="item.mirror" class="mt-2">
-            <Button
-              intent="link"
-              :label="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN_REMOTE')"
-              @click="openPreview(item.mirror)"
-            />
+          <TemplateActionsMenu>
             <TemplateRowActions
               v-if="isAdmin"
-              :labels="rowLabels(item.mirror)"
-              :can-manage="canManage(item.mirror)"
-              :can-edit="canEdit(item.mirror)"
-              @edit="openEdit(item.mirror)"
-              @duplicate="duplicateTemplate(item.mirror)"
-              @delete="askDelete(item.mirror)"
+              compact
+              :labels="rowLabels(item)"
+              :can-manage="canManage(item)"
+              :can-edit="canEdit(item)"
+              @edit="openEdit(item)"
+              @duplicate="duplicateTemplate(item)"
+              @delete="askDelete(item)"
             />
-          </div>
+            <template v-if="item.mirror">
+              <Button
+                v-tooltip.top="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN_REMOTE')"
+                intent="tertiary"
+                size="xs"
+                icon="i-lucide-external-link"
+                :aria-label="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN_REMOTE')"
+                data-testid="open-remote-template"
+                @click="openPreview(item.mirror)"
+              />
+              <TemplateRowActions
+                v-if="isAdmin"
+                compact
+                :labels="rowLabels(item.mirror)"
+                :can-manage="canManage(item.mirror)"
+                :can-edit="canEdit(item.mirror)"
+                @edit="openEdit(item.mirror)"
+                @duplicate="duplicateTemplate(item.mirror)"
+                @delete="askDelete(item.mirror)"
+              />
+            </template>
+          </TemplateActionsMenu>
         </template>
       </TemplatesTable>
     </template>

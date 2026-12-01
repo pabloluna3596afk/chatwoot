@@ -17,6 +17,21 @@ defineProps({
   perPageOptions: { type: Array, default: () => [] },
 });
 const emit = defineEmits(['update:page', 'update:pageSize', 'open']);
+const groupedColumnClasses = key => {
+  const widths = {
+    NAME: 'w-[11%]',
+    CATEGORY: 'w-[8%]',
+    LANGUAGE: 'w-[6%]',
+    TYPE: 'w-[7%]',
+    INBOX: 'w-[16%]',
+    STATUS: 'w-[10%]',
+    META_STATUS: 'w-[8%]',
+    UPDATED: 'w-[8%]',
+    CITAS: 'w-[4%]',
+    ACTIONS: 'w-[22%]',
+  };
+  return widths[key] || '';
+};
 const columnClasses = key => {
   const widths = {
     NAME: 'w-[13rem] min-w-[13rem] max-w-[13rem]',
@@ -39,7 +54,83 @@ const columnClasses = key => {
 
 <template>
   <div>
-    <div v-if="grouped" class="grid gap-3" data-testid="template-groups">
+    <BaseTable
+      v-if="grouped"
+      class="hidden md:block"
+      data-testid="template-groups"
+      :headers="columns.map(column => column.label)"
+      :items="items"
+      :header-classes="
+        columns.map(
+          column => `${groupedColumnClasses(column.key)} !pe-2 !py-3 !text-xs`
+        )
+      "
+      fixed
+    >
+      <template
+        v-for="(column, index) in columns"
+        :key="column.key"
+        #[`header-${index}`]
+      >
+        <span class="block truncate" :title="column.label">
+          {{ column.label }}
+        </span>
+      </template>
+      <template #row>
+        <template v-for="group in items" :key="group.key">
+          <BaseTableRow :item="group" class="bg-n-alpha-2">
+            <BaseTableCell :colspan="columns.length" class="!py-2">
+              <h3
+                class="m-0 flex min-w-0 items-center gap-2 text-heading-3 text-n-slate-12"
+              >
+                <span class="truncate">{{
+                  group.name ||
+                  group.title ||
+                  $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.UNTITLED')
+                }}</span>
+                <span class="shrink-0 text-xs text-n-slate-11">{{
+                  group.language
+                }}</span>
+                <span
+                  class="shrink-0 rounded-full bg-n-alpha-2 px-2 text-xs text-n-slate-11"
+                  data-testid="template-group-count"
+                >
+                  {{ group.members.length }}
+                </span>
+              </h3>
+            </BaseTableCell>
+          </BaseTableRow>
+          <BaseTableRow
+            v-for="item in group.members"
+            :key="item.key"
+            :item="item"
+            data-testid="template-destination"
+            tabindex="0"
+            class="h-11 cursor-pointer hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-n-brand"
+            @click="emit('open', item)"
+            @keydown.enter.self="emit('open', item)"
+          >
+            <BaseTableCell
+              v-for="column in columns"
+              :key="column.key"
+              :class="groupedColumnClasses(column.key)"
+              class="!py-1.5 !pe-2 text-xs"
+            >
+              <div class="min-w-0 truncate">
+                <slot :name="column.key" :item="item">
+                  {{ item[column.key] }}
+                </slot>
+              </div>
+            </BaseTableCell>
+          </BaseTableRow>
+        </template>
+      </template>
+    </BaseTable>
+    <div
+      v-if="grouped"
+      class="grid gap-3 md:hidden"
+      data-testid="template-groups-mobile"
+    >
       <article
         v-for="group in items"
         :key="group.key"
@@ -54,15 +145,15 @@ const columnClasses = key => {
             $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.UNTITLED')
           }}
           <span class="text-body-main text-n-slate-11">
-            {{ group.language }}
+            {{ [group.language, group.members.length].join(' \u00b7 ') }}
           </span>
         </h3>
         <div class="divide-y divide-n-weak">
           <div
             v-for="item in group.members"
             :key="item.key"
-            class="grid min-w-0 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4"
-            data-testid="template-destination"
+            class="grid min-w-0 gap-3 p-4"
+            data-testid="template-destination-mobile"
           >
             <div
               v-for="column in columns"
