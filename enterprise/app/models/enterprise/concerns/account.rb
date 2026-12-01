@@ -4,6 +4,9 @@ module Enterprise::Concerns::Account
   included do
     store_accessor :settings, :conversation_required_attributes
 
+    before_create :mark_default_captain_assistant_eligible
+    after_update_commit :provision_default_captain_assistant_after_features
+
     has_many :sla_policies, dependent: :destroy_async
     has_many :applied_slas, dependent: :destroy_async
     has_many :custom_roles, dependent: :destroy_async
@@ -25,5 +28,23 @@ module Enterprise::Concerns::Account
     has_many :calls, dependent: :destroy_async
 
     has_one :saml_settings, dependent: :destroy_async, class_name: 'AccountSamlSettings'
+  end
+
+  private
+
+  def mark_default_captain_assistant_eligible
+    self.settings = settings.merge(Captain::DefaultAssistantProvisioner::ELIGIBLE_KEY => true)
+  end
+
+  def provision_default_captain_assistant_after_features
+    return if saved_change_to_plan_id?
+    return unless Featurable::FEATURE_FLAG_COLUMNS.any? { |column| saved_change_to_attribute?(column) }
+
+    provision_default_captain_assistant
+  end
+
+  def provision_default_captain_assistant
+    # A separate instance preserves saved_changes for the remaining account callbacks.
+    Captain::DefaultAssistantProvisioner.new(account: Account.find(id)).perform
   end
 end
