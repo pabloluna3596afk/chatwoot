@@ -3,7 +3,8 @@
 # Configure sensitive parameters which will be filtered from the log file.
 Rails.application.config.filter_parameters += [
   :password, :secret, :_key, :auth, :crypt, :salt, :certificate, :otp, :access, :private, :protected, :ssn,
-  :otp_secret, :otp_code, :backup_code, :mfa_token, :otp_backup_codes, :response_json
+  :otp_secret, :otp_code, :backup_code, :mfa_token, :otp_backup_codes, :response_json,
+  /\A(?:pan|cvv|cvc|card_?number|card_?holder|holder_(?:name|document|email|phone))\z/i
 ]
 
 # Regex to filter all occurrences of 'token' in keys except for 'website_token'

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_01_004947) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_01_120000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1983,6 +1983,60 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_004947) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
   end
 
+  create_table "payphone_billing_mandates", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "payphone_payment_method_id", null: false
+    t.bigint "consent_id", null: false
+    t.bigint "plan_id", null: false
+    t.string "status", default: "active", null: false
+    t.integer "amount_cents", null: false
+    t.string "currency", limit: 3, default: "USD", null: false
+    t.integer "interval_days", default: 30, null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_payphone_billing_mandates_on_account_id"
+    t.index ["consent_id"], name: "index_payphone_billing_mandates_on_consent_id", unique: true
+    t.index ["payphone_payment_method_id"], name: "index_payphone_billing_mandates_on_payphone_payment_method_id"
+    t.index ["payphone_payment_method_id"], name: "index_payphone_mandates_one_active_per_method", unique: true, where: "((status)::text = 'active'::text)"
+    t.index ["plan_id"], name: "index_payphone_billing_mandates_on_plan_id"
+  end
+
+  create_table "payphone_consents", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "actor_id", null: false
+    t.bigint "source_payment_id", null: false
+    t.string "purpose", null: false
+    t.string "text_version", null: false
+    t.string "text_digest", limit: 64, null: false
+    t.datetime "accepted_at", null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_payphone_consents_on_account_id"
+    t.index ["actor_id"], name: "index_payphone_consents_on_actor_id"
+    t.index ["source_payment_id"], name: "index_payphone_consents_on_source_payment_id"
+  end
+
+  create_table "payphone_payment_methods", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "storage_consent_id", null: false
+    t.string "status", default: "active", null: false
+    t.string "environment", null: false
+    t.string "store_id", null: false
+    t.text "card_token"
+    t.text "holder_name"
+    t.text "holder_document"
+    t.text "holder_email"
+    t.text "holder_phone"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_payphone_methods_one_active_per_account", unique: true, where: "((status)::text = 'active'::text)"
+    t.index ["account_id"], name: "index_payphone_payment_methods_on_account_id"
+    t.index ["storage_consent_id"], name: "index_payphone_payment_methods_on_storage_consent_id", unique: true
+  end
+
   create_table "payphone_payments", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "user_id", null: false
@@ -2540,6 +2594,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_01_004947) do
   add_foreign_key "internal_tasks", "teams"
   add_foreign_key "internal_tasks", "users", column: "assigned_to_id"
   add_foreign_key "internal_tasks", "users", column: "created_by_id"
+  add_foreign_key "payphone_billing_mandates", "accounts"
+  add_foreign_key "payphone_billing_mandates", "payphone_consents", column: "consent_id"
+  add_foreign_key "payphone_billing_mandates", "payphone_payment_methods"
+  add_foreign_key "payphone_billing_mandates", "plans"
+  add_foreign_key "payphone_consents", "accounts"
+  add_foreign_key "payphone_consents", "payphone_payments", column: "source_payment_id"
+  add_foreign_key "payphone_consents", "users", column: "actor_id"
+  add_foreign_key "payphone_payment_methods", "accounts"
+  add_foreign_key "payphone_payment_methods", "payphone_consents", column: "storage_consent_id"
   add_foreign_key "payphone_payments", "accounts", on_delete: :restrict
   add_foreign_key "payphone_payments", "plans", on_delete: :restrict
   add_foreign_key "payphone_payments", "users", on_delete: :restrict
