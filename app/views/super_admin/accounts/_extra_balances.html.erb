@@ -8,7 +8,7 @@
     <% if balances.empty? %>
       <p class="px-4 pb-4 text-body-main text-n-slate-11"><%= t('super_admin.extra_balances.empty') %></p>
     <% else %>
-      <div class="hidden md:block">
+      <div class="hidden md:block dark:[&_tbody_tr:hover]:bg-n-solid-3">
         <%= render "table", caption: t('super_admin.extra_balances.title') do %>
           <thead>
             <tr>

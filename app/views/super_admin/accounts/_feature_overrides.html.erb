@@ -4,13 +4,13 @@
       <p><%= t('super_admin.account_features.plan') %>: <strong class="break-all"><%= account.plan.name %></strong></p>
       <ul class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         <% Plan::LIMITS.each do |limit| %>
-          <li class="rounded-lg bg-n-slate-2 px-3 py-2 text-body-main"><%= limit["label_#{I18n.locale}".to_sym] || limit[:label_en] %>: <%= account.plan.limit(limit[:key]) || '∞' %></li>
+          <li class="rounded-lg bg-n-slate-2 px-3 py-2 text-body-main dark:bg-n-solid-3"><%= limit["label_#{I18n.locale}".to_sym] || limit[:label_en] %>: <%= account.plan.limit(limit[:key]) || '∞' %></li>
         <% end %>
-        <li class="rounded-lg bg-n-slate-2 px-3 py-2 text-body-main"><%= t('super_admin.plans.copilot_allowance') %>: <%= account.plan.copilot_available? ? '✓' : '—' %></li>
+        <li class="rounded-lg bg-n-slate-2 px-3 py-2 text-body-main dark:bg-n-solid-3"><%= t('super_admin.plans.copilot_allowance') %>: <%= account.plan.copilot_available? ? '✓' : '—' %></li>
       </ul>
     </div>
     <%# One responsive table keeps each interactive form in the DOM exactly once. %>
-    <div class="[&_table]:block lg:[&_table]:table [&_table]:table-fixed [&_thead]:hidden lg:[&_thead]:table-header-group [&_tbody]:block lg:[&_tbody]:table-row-group [&_tbody]:space-y-3 lg:[&_tbody]:space-y-0 [&_tbody]:p-3 lg:[&_tbody]:p-0 [&_tr]:block lg:[&_tr]:table-row [&_tbody_tr]:rounded-xl [&_tbody_tr]:border [&_tbody_tr]:border-n-weak lg:[&_tbody_tr]:border-0 [&_td]:block lg:[&_td]:table-cell [&_td]:break-words [&_td]:align-top">
+    <div class="[&_table]:block lg:[&_table]:table [&_table]:table-fixed [&_thead]:hidden lg:[&_thead]:table-header-group [&_tbody]:block lg:[&_tbody]:table-row-group [&_tbody]:space-y-3 lg:[&_tbody]:space-y-0 [&_tbody]:p-3 lg:[&_tbody]:p-0 [&_tr]:block lg:[&_tr]:table-row [&_tbody_tr]:rounded-xl [&_tbody_tr]:border [&_tbody_tr]:border-n-weak lg:[&_tbody_tr]:border-0 dark:[&_tbody_tr:hover]:bg-n-solid-3 [&_td]:block lg:[&_td]:table-cell [&_td]:break-words [&_td]:align-top">
       <%= render "table", caption: t('super_admin.account_features.title') do %>
         <thead><tr><th scope="col"><%= t('super_admin.account_features.feature') %></th><th scope="col"><%= t('super_admin.account_features.status') %></th><th scope="col"><%= t('super_admin.account_features.source') %></th><th scope="col" class="lg:w-1/3"><%= t('super_admin.account_features.action') %></th></tr></thead>
         <tbody>
