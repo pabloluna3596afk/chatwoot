@@ -19,7 +19,8 @@
       <% end %>
     </div>
     <% resources.each do |resource| %>
-      <%= render "card", title: @dashboard.display_resource(resource) do %>
+      <% title = resource.is_a?(AccountPlanUsage) ? "#{resource.class.model_name.human} ##{resource.id}" : @dashboard.display_resource(resource) %>
+      <%= render "card", title: title do %>
         <dl class="divide-y divide-n-weak px-4 text-body-main text-n-slate-12">
           <% collection_presenter.attributes_for(resource).each do |attribute| %>
             <div class="space-y-1 py-3">

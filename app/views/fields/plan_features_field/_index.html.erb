@@ -1,4 +1,4 @@
-<div class="min-w-48 whitespace-normal text-body-main text-n-slate-12">
-  <p class="mb-3 text-label text-n-slate-11"><%= render "badge", label: field.data.size, tone: :info %> <%= t('super_admin.plans.features') %></p>
-  <%= render 'fields/plan_features_field/show', field: field %>
-</div>
+<span class="inline-flex items-center gap-2 whitespace-nowrap text-label text-n-slate-11">
+  <%= render "badge", label: field.data.size, tone: :info %>
+  <%= t('super_admin.plans.features') %>
+</span>
