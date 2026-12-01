@@ -7,7 +7,7 @@ RSpec.describe Captain::Tools::Copilot::ListCustomAttributesService do
 
   it 'lists keys and display names for the requested resource' do
     definition = create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute',
-                                                      attribute_key: 'region', attribute_display_name: 'Region')
+                                                      attribute_key: 'region', attribute_display_name: 'Region', ai_eligible: true)
 
     expect(described_class.new(assistant, user: user).execute(resource: 'contacts')).to contain_exactly(
       hash_including(key: definition.attribute_key, name: definition.attribute_display_name)

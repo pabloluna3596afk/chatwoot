@@ -79,7 +79,7 @@ RSpec.describe Captain::Tools::Copilot::GetContactService do
     end
 
     context 'when contact exists' do
-      let(:contact) { create(:contact, account: account) }
+      let(:contact) { create(:contact, :with_email, account: account) }
 
       it 'returns the contact in llm text format' do
         result = service.execute(contact_id: contact.id)

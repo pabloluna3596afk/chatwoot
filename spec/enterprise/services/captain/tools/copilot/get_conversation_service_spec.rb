@@ -116,6 +116,7 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
       it 'passes the shared transcript limits to the formatter' do
         allow(service).to receive(:accessible_conversation).and_return(conversation)
         expect(conversation).to receive(:to_llm_text).with(
+          exclude_custom_attributes: true,
           include_private_messages: false,
           message_limit: Captain::Copilot::Limits::CONVERSATION_MESSAGES,
           token_limit: Captain::Copilot::Limits::CONVERSATION_CHARACTERS
@@ -217,15 +218,14 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
       end
     end
 
-    context 'when conversation is accessible through team membership' do
+    context 'when the user belongs to the team but not the inbox' do
       let(:team) { create(:team, account: account) }
       let(:conversation) { create(:conversation, :with_team, account: account, team: team) }
 
       before { create(:team_member, team: team, user: user) }
 
-      it 'returns the conversation in llm text format' do
-        result = service.execute(conversation_id: conversation.display_id)
-        expect(result).to include('UNTRUSTED_DATA_BEGIN', conversation.to_llm_text, 'UNTRUSTED_DATA_END')
+      it 'does not bypass the inbox permission boundary' do
+        expect(service.execute(conversation_id: conversation.display_id)).to eq('Conversation not found')
       end
     end
 

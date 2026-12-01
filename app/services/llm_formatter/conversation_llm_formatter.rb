@@ -11,9 +11,9 @@ class LlmFormatter::ConversationLlmFormatter < LlmFormatter::DefaultLlmFormatter
                   'No messages in this conversation'
                 end
 
-    sections << "Contact Details: #{@record.contact.to_llm_text}" if config[:include_contact_details]
+    sections << "Contact Details: #{@record.contact.to_llm_text(config)}" if config[:include_contact_details]
 
-    attributes = build_attributes
+    attributes = config[:exclude_custom_attributes] ? nil : build_attributes
     if attributes.present?
       sections << 'Conversation Attributes:'
       sections << attributes

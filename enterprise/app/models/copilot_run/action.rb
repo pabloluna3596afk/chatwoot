@@ -43,7 +43,7 @@ class CopilotRun::Action < CopilotRun
   has_many :action_items, class_name: 'CopilotActionItem', dependent: :delete_all, inverse_of: :copilot_run
 
   validates :status, inclusion: { in: STATUSES }
-  validates :target_ids, presence: true
+  validate :targets_present
   validate :action_name_present
 
   def action
@@ -72,7 +72,7 @@ class CopilotRun::Action < CopilotRun
   # Approving starts the action. Returns false when the action was already decided, or has expired, which also closes it.
   def approve
     decided = decide(:queued, check_expiry: true)
-    Captain::Copilot::ActionJob.perform_later(id) if decided
+    execution_job.perform_later(id) if decided
     decided
   end
 
@@ -144,7 +144,15 @@ class CopilotRun::Action < CopilotRun
     card.update!(message: card.message.deep_merge('approval' => { 'progress' => progress }))
   end
 
+  def execution_job
+    Captain::Copilot::ActionJob
+  end
+
   private
+
+  def targets_present
+    errors.add(:target_ids, :blank) if target_ids.empty?
+  end
 
   def action_name_present
     errors.add(:action, :blank) if context['action'].blank?

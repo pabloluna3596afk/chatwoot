@@ -3,14 +3,15 @@ class Captain::Tools::Copilot::ListCustomAttributesService < Captain::Tools::Bas
     'list_custom_attributes'
   end
 
-  description 'List up to 100 custom attribute definitions available for conversations or contacts in this account'
+  description 'List eligible scalar custom attribute definitions available for conversations or contacts in this account'
   parameter :resource, type: :string, description: 'Resource kind: conversations or contacts', required: true
 
   def execute(resource:)
     model = model_for(resource)
     authorize_resource!(model)
-    @assistant.account.custom_attribute_definitions.where(attribute_model: model).order(:attribute_display_name).limit(100).map do |definition|
-      { key: definition.attribute_key, name: definition.attribute_display_name, type: definition.attribute_display_type }
+    selector = Captain::Copilot::Resources.build(resource, account: @assistant.account, user: @user)
+    selector.attribute_definitions.reject { |definition| Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key) }.map do |definition|
+      { definition_id: definition.id, key: definition.attribute_key, name: definition.attribute_display_name, type: definition.attribute_display_type }
     end
   rescue ArgumentError => e
     { error: e.message }

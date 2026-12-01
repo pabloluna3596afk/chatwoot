@@ -13,6 +13,7 @@ class Captain::Tools::Copilot::GetConversationService < Captain::Tools::BaseTool
     return 'Conversation not found' if conversation.blank?
 
     conversation.to_llm_text(
+      exclude_custom_attributes: true,
       include_private_messages: false,
       message_limit: Captain::Copilot::Limits::CONVERSATION_MESSAGES,
       token_limit: Captain::Copilot::Limits::CONVERSATION_CHARACTERS

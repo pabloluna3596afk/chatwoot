@@ -31,6 +31,9 @@ const isSubmitting = ref(false);
 
 const approval = computed(() => props.message.approval);
 const status = computed(() => approval.value.status);
+const isAnalytics = computed(
+  () => approval.value.action === APPROVAL_ACTION.ATTRIBUTE_ANALYTICS
+);
 const isAwaitingApproval = computed(
   () => status.value === APPROVAL_STATUS.AWAITING
 );
@@ -55,6 +58,7 @@ const isDestructive = computed(() =>
 );
 const isNote = computed(() => NOTE_ACTIONS.includes(approval.value.action));
 const approveLabel = computed(() => {
+  if (isAnalytics.value) return t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.CONFIRM');
   if (approval.value.action === APPROVAL_ACTION.BLOCK_CONTACTS)
     return t('CAPTAIN.COPILOT.APPROVAL.CONFIRM.BLOCK_CONTACTS');
   if (approval.value.action === APPROVAL_ACTION.MUTE)
@@ -99,6 +103,17 @@ const outcome = computed(() => {
       color: 'text-n-slate-11',
       label: t('CAPTAIN.COPILOT.APPROVAL.STATUS.EXPIRED'),
       detail: t('CAPTAIN.COPILOT.APPROVAL.EXPIRED_HINT'),
+    };
+  }
+  if (isAnalytics.value) {
+    return {
+      icon: progress.value.not_changed
+        ? 'i-lucide-triangle-alert'
+        : 'i-lucide-check',
+      color: 'text-n-slate-11',
+      label: progress.value.not_changed
+        ? t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.FAILED')
+        : t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.COMPLETE'),
     };
   }
   const {
@@ -150,6 +165,7 @@ const warning = computed(() => {
 const coverage = computed(() => approval.value.coverage);
 
 const decide = async choice => {
+  if (isSubmitting.value) return;
   isSubmitting.value = true;
   try {
     const { data } = await CopilotRunsAPI[choice](props.message.run_id);
@@ -202,6 +218,48 @@ const decide = async choice => {
         </template>
       </div>
       <CopilotApprovalSummary v-if="!isAwaitingApproval" :approval="approval" />
+    </div>
+    <div v-if="isAnalytics" class="flex flex-col gap-1 text-sm break-words">
+      <p class="m-0">{{ t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.SCOPE') }}</p>
+      <p class="m-0">
+        {{
+          t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.MEASURE', {
+            measure: approval.query_summary.measure,
+          })
+        }}
+      </p>
+      <p v-if="approval.query_summary.unit" class="m-0">
+        {{
+          t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.UNIT', {
+            unit: approval.query_summary.unit,
+          })
+        }}
+      </p>
+      <p v-if="approval.query_summary.dimensions.length" class="m-0">
+        {{ t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.GROUPS') }}
+        {{ approval.query_summary.dimensions.join(', ') }}
+      </p>
+      <p class="m-0">
+        {{ t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.FILTERS') }}
+        {{
+          approval.query_summary.filters.join('; ') ||
+          t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.ALL')
+        }}
+      </p>
+      <p v-if="approval.query_summary.from" class="m-0">
+        {{
+          t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.SOURCE', {
+            id: approval.query_summary.from,
+          })
+        }}
+      </p>
+      <p v-if="approval.query_summary.exclude_from" class="m-0">
+        {{
+          t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.EXCLUDED', {
+            id: approval.query_summary.exclude_from,
+          })
+        }}
+      </p>
     </div>
     <p
       v-if="approval.content"

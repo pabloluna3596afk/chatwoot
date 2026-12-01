@@ -143,6 +143,7 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
 
     it 'passes the shared transcript limits for each search result' do
       expect(open_conversation).to receive(:to_llm_text).with(
+        exclude_custom_attributes: true,
         include_contact_details: true,
         include_private_messages: false,
         message_limit: Captain::Copilot::Limits::SEARCH_MESSAGES,

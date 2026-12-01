@@ -28,6 +28,68 @@ const message = {
 describe('CopilotApprovalMessage', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('shows analytics scope and filters and submits only one explicit approval', async () => {
+    const card = { id: 1, message: { approval: { status: 'approved' } } };
+    CopilotRunsAPI.approve.mockResolvedValue({ data: card });
+    const wrapper = shallowMount(CopilotApprovalMessage, {
+      props: {
+        message: {
+          ...message,
+          approval: {
+            ...message.approval,
+            action: 'attribute_analytics',
+            summary: 'ATTRIBUTE_ANALYTICS',
+            values: { units: 1, resource: 'contacts', attribute: 'Amount' },
+            targets: [],
+            query_summary: {
+              measure: 'sum',
+              dimensions: ['Currency'],
+              filters: ['Amount: Gt 100'],
+              unit: null,
+            },
+          },
+        },
+      },
+      global: { stubs: { RouterLink: true } },
+    });
+    expect(wrapper.text()).toContain('Currency');
+    expect(wrapper.text()).toContain('Amount: Gt 100');
+    expect(CopilotRunsAPI.approve).not.toHaveBeenCalled();
+    const button = wrapper.findAllComponents({ name: 'Button' })[0];
+    expect(button.props('label')).toBe(
+      'CAPTAIN.COPILOT.APPROVAL.ANALYTICS.CONFIRM'
+    );
+    button.vm.$emit('click');
+    button.vm.$emit('click');
+    await flushPromises();
+    expect(CopilotRunsAPI.approve).toHaveBeenCalledExactlyOnceWith(42);
+    expect(dispatch).toHaveBeenCalledWith('copilotMessages/upsert', card);
+    wrapper.unmount();
+  });
+
+  it('reports a failed analytics run without offering another approval', () => {
+    const wrapper = shallowMount(CopilotApprovalMessage, {
+      props: {
+        message: {
+          ...message,
+          approval: {
+            ...message.approval,
+            action: 'attribute_analytics',
+            status: 'approved',
+            query_summary: { measure: 'sum', dimensions: [], filters: [] },
+            progress: { finished: true, done: 0, total: 1, not_changed: 1 },
+          },
+        },
+      },
+      global: { stubs: { RouterLink: true } },
+    });
+    expect(wrapper.text()).toContain(
+      'CAPTAIN.COPILOT.APPROVAL.ANALYTICS.FAILED'
+    );
+    expect(wrapper.findAllComponents({ name: 'Button' })).toHaveLength(0);
+    wrapper.unmount();
+  });
+
   it('does nothing until the explicit button is pressed, then upserts the saved card', async () => {
     const card = { id: 1, message: { approval: { status: 'approved' } } };
     CopilotRunsAPI.approve.mockResolvedValue({ data: card });

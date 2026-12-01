@@ -2,6 +2,7 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
   before_action :fetch_custom_attributes_definitions, except: [:create]
   before_action :fetch_custom_attribute_definition, only: [:show, :update, :destroy, :recalculate, :preview]
   before_action :check_authorization
+  before_action :validate_analytics_payload, only: [:create, :update]
   DEFAULT_ATTRIBUTE_MODEL = 'conversation_attribute'.freeze
 
   def index; end
@@ -52,6 +53,16 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
 
   private
 
+  def validate_analytics_payload
+    payload = params.require(:custom_attribute_definition)
+    valid = (!payload.key?(:ai_eligible) || [true, false].include?(payload[:ai_eligible])) &&
+            (!payload.key?(:analytics_unit) || payload[:analytics_unit].nil? ||
+              (payload[:analytics_unit].is_a?(String) && payload[:analytics_unit].strip.present? && payload[:analytics_unit].length <= 64)) &&
+            (!payload.key?(:analytics_unit_attribute_id) || payload[:analytics_unit_attribute_id].nil? ||
+              (payload[:analytics_unit_attribute_id].is_a?(Integer) && payload[:analytics_unit_attribute_id].positive?))
+    render json: { error: 'Invalid analytics metadata' }, status: :unprocessable_entity unless valid
+  end
+
   def enqueue_recompute_for(definition)
     case definition.attribute_model
     when 'contact_attribute'
@@ -82,6 +93,9 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
       :regex_cue,
       :featured,
       :category,
+      :ai_eligible,
+      :analytics_unit,
+      :analytics_unit_attribute_id,
       attribute_values: [],
       formula: [:op, :source_attribute_key, :source_model]
     )

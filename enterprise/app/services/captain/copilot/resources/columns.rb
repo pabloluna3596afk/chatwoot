@@ -27,7 +27,8 @@ module Captain::Copilot::Resources::Columns
 
   def self.excluded(model)
     polymorphic = model.reflect_on_all_associations(:belongs_to).select(&:polymorphic?).flat_map { |link| [link.foreign_key, link.foreign_type] }
-    ['account_id', *polymorphic.map(&:to_s), *Array(model.encrypted_attributes).map(&:to_s), *TABLES.fetch(model.table_name).fetch('exclude', [])]
+    ['account_id', 'custom_attributes', *polymorphic.map(&:to_s), *Array(model.encrypted_attributes).map(&:to_s),
+     *TABLES.fetch(model.table_name).fetch('exclude', [])]
   end
 
   def self.names(model, types = SCALAR_TYPES)
