@@ -119,8 +119,9 @@ allowlist of ID, account ID and timestamps, ignoring `include`, `only` and
 existing clean billing URL, sets `Referrer-Policy: no-referrer` and `no-store`,
 including error responses. Only that return uses this policy, preserving Cajita's
 origin/referrer behavior elsewhere. Sentry error and transaction hooks strip the
-return's request query/body/headers and navigation breadcrumbs. Existing PII
-settings for other routes are unchanged.
+return's request query/body/headers and navigation breadcrumbs, including Rails'
+accepted trailing slashes, repeated slashes and format suffixes. Matching uses
+the normalized return path; other routes retain their telemetry and PII settings.
 
 Application filters cannot sanitize access logs already written by a proxy/CDN,
 browser history or a provider. Before accepting any tokenized return, configure

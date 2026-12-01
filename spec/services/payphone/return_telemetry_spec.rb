@@ -10,21 +10,38 @@ RSpec.describe Payphone::ReturnTelemetry do
     Sentry::TransactionEvent.new(configuration: configuration, transaction: transaction)
   end
 
-  it 'removes request queries, headers, bodies and breadcrumbs from return error and transaction events' do
-    [error_event, transaction_event].each do |event|
-      event.rack_env = Rack::MockRequest.env_for('https://example.test/payphone/response?ctoken=test-secret',
-                                                 'HTTP_REFERER' => 'https://example.test/?ctoken=test-secret')
-      expect(event.to_hash.to_json).to include('test-secret')
-      described_class.filter(event)
-      expect(event.request.url).to eq('https://example.test/payphone/response')
-      expect(event.to_hash.to_json).not_to include('test-secret')
-      expect(event.breadcrumbs).to be_nil
+  %w[/payphone/response /payphone/response/ /payphone/response.json /payphone/response.json/ /payphone//response///].each do |path|
+    it "removes sensitive data from return error and transaction events for #{path}" do
+      route = Rails.application.routes.recognize_path(path, method: :get)
+      expect(route).to include(controller: 'payphone/responses', action: 'show')
+
+      [error_event, transaction_event].each do |event|
+        event.rack_env = Rack::MockRequest.env_for("https://example.test#{path}?ctoken=test-secret",
+                                                   'HTTP_REFERER' => 'https://example.test/?ctoken=test-secret',
+                                                   'HTTP_COOKIE' => 'ctoken=test-secret', :input => 'test-secret')
+        event.breadcrumbs = Sentry::BreadcrumbBuffer.new
+        event.breadcrumbs.record(Sentry::Breadcrumb.new(message: 'test-secret'))
+        expect(event.to_hash.to_json).to include('test-secret')
+        described_class.filter(event)
+        expect(event.request.to_hash).to include(url: "https://example.test#{path}", query_string: nil, data: nil,
+                                                 headers: {}, cookies: {}, env: {})
+        expect(event.to_hash.to_json).not_to include('test-secret')
+        expect(event.breadcrumbs).to be_nil
+      end
     end
   end
 
-  it 'preserves telemetry for other requests' do
-    error_event.rack_env = Rack::MockRequest.env_for('https://example.test/app/accounts/1?test=kept')
-    expect(described_class.filter(error_event).request.query_string).to eq('test=kept')
+  %w[/app/accounts/1 /other/payphone/response /payphone/response-extra /payphone/response/other /payphone/response.json.extra].each do |path|
+    it "preserves error and transaction telemetry for #{path}" do
+      [error_event, transaction_event].each do |event|
+        event.rack_env = Rack::MockRequest.env_for("https://example.test#{path}?test=kept", 'HTTP_REFERER' => 'https://example.test/kept')
+        event.breadcrumbs = Sentry::BreadcrumbBuffer.new
+        event.breadcrumbs.record(Sentry::Breadcrumb.new(message: 'kept'))
+        original = event.to_hash
+        expect(described_class.filter(event)).to equal(event)
+        expect(event.to_hash).to eq(original)
+      end
+    end
   end
 
   it 'filters card secrets and holder data from nested Rails parameters and query strings' do

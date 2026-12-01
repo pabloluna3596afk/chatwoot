@@ -31,24 +31,34 @@ RSpec.describe 'Payphone response URL' do
     expect(response).to redirect_to("/app/accounts/#{account.id}/settings/billing?payphone=#{payment.status}")
   end
 
-  it 'ignores untrusted tokens and protects the clean redirect from referrer and cache leaks' do
-    confirmation = instance_double(Payphone::ConfirmPayment, call: payment)
-    allow(Payphone::ConfirmPayment).to receive(:new).with(payment: payment, transaction_id: '123',
-                                                          client_transaction_id: payment.client_transaction_id).and_return(confirmation)
+  shared_examples 'a private Payphone return' do |path|
+    it 'ignores untrusted tokens and protects the clean redirect from referrer and cache leaks' do
+      confirmation = instance_double(Payphone::ConfirmPayment, call: payment)
+      allow(Payphone::ConfirmPayment).to receive(:new).with(payment: payment, transaction_id: '123',
+                                                            client_transaction_id: payment.client_transaction_id).and_return(confirmation)
 
-    expect do
-      get '/payphone/response', params: { id: '123', clientTransactionId: payment.client_transaction_id, ctoken: 'untrusted-test-token' }
-    end.not_to change(PayphonePaymentMethod, :count)
+      expect do
+        get path, params: { id: '123', clientTransactionId: payment.client_transaction_id, ctoken: 'untrusted-test-token' }
+      end.not_to change(PayphonePaymentMethod, :count)
 
-    expect(response.location).not_to include('ctoken', 'untrusted-test-token')
-    expect(response.headers['Referrer-Policy']).to eq('no-referrer')
-    expect(response.headers['Cache-Control']).to include('no-store')
-    expect(payment.reload.card_token).to be_nil
+      expect(response).to redirect_to("/app/accounts/#{account.id}/settings/billing?payphone=#{payment.status}")
+      expect(response.location).not_to include('ctoken', 'untrusted-test-token')
+      expect(response.headers['Referrer-Policy']).to eq('no-referrer')
+      expect(response.headers['Cache-Control']).to include('no-store')
+      expect(payment.reload.card_token).to be_nil
+    end
+
+    it 'protects malformed returns as well' do
+      get path, params: { ctoken: 'untrusted-test-token' }
+      expect(response).to have_http_status(:bad_request)
+      expect(response.headers['Referrer-Policy']).to eq('no-referrer')
+      expect(response.headers['Cache-Control']).to include('no-store')
+    end
   end
 
-  it 'protects malformed returns as well' do
-    get '/payphone/response', params: { ctoken: 'untrusted-test-token' }
-    expect(response).to have_http_status(:bad_request)
-    expect(response.headers['Referrer-Policy']).to eq('no-referrer')
+  %w[/payphone/response /payphone/response/ /payphone/response.json /payphone/response.json/ /payphone//response///].each do |path|
+    context "with return path #{path}" do
+      it_behaves_like 'a private Payphone return', path
+    end
   end
 end
