@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required } from '@vuelidate/validators';
@@ -38,7 +38,7 @@ watch(
 const rules = {
   editedValue: {
     required,
-    isDate: value => new Date(value).toISOString(),
+    isDate: value => isValid(parseISO(value)),
   },
 };
 
@@ -53,7 +53,7 @@ const toDatetimeLocalValue = date => {
 
 const formattedDate = computed(() => {
   if (!props.attribute.value) return '';
-  const date = new Date(props.attribute.value);
+  const date = parseISO(props.attribute.value);
   if (Number.isNaN(date.getTime())) return String(props.attribute.value);
   return isDatetime.value ? date.toLocaleString() : date.toLocaleDateString();
 });
@@ -66,17 +66,18 @@ const defaultDateValue = computed({
     if (existingDate) {
       return isDatetime.value
         ? toDatetimeLocalValue(existingDate)
-        : new Date(existingDate).toISOString().slice(0, 10);
+        : format(parseISO(existingDate), 'yyyy-MM-dd');
     }
     if (isEditingValue.value && !hasError.value) {
       return isDatetime.value
         ? toDatetimeLocalValue(new Date())
-        : new Date().toISOString().slice(0, 10);
+        : format(new Date(), 'yyyy-MM-dd');
     }
     return '';
   },
   set(value) {
-    editedValue.value = value ? new Date(value).toISOString() : value;
+    editedValue.value =
+      value && isDatetime.value ? new Date(value).toISOString() : value;
   },
 });
 
@@ -88,15 +89,22 @@ const toggleEditValue = value => {
 
   if (isEditingValue.value && !editedValue.value) {
     v$.value.$reset();
-    editedValue.value = new Date().toISOString();
+    editedValue.value = isDatetime.value
+      ? new Date().toISOString()
+      : format(new Date(), 'yyyy-MM-dd');
   }
 };
 
 const handleInputUpdate = async () => {
-  const isValid = await v$.value.$validate();
-  if (!isValid) return;
+  const isValueValid = await v$.value.$validate();
+  if (!isValueValid) return;
 
-  emit('update', parseISO(editedValue.value));
+  emit(
+    'update',
+    isDatetime.value
+      ? parseISO(editedValue.value).toISOString()
+      : editedValue.value
+  );
   toggleEditValue(false);
 };
 
