@@ -47,4 +47,16 @@ RSpec.describe Variables::Writer do
         .to raise_error(ActionController::ParameterMissing)
     end
   end
+
+  %w[contact conversation company].each do |scope|
+    it "validates only incoming defined values in #{scope}, retaining unrelated legacy data" do
+      create(:custom_attribute_definition, account: account, attribute_model: "#{scope}_attribute", attribute_key: 'amount',
+                                           attribute_display_type: 'number')
+      current = { 'amount' => 'legacy-invalid', 'undefined' => { 'preserved' => true } }
+      expect(writer.patch(scope: scope, current: current, values: { unknown: false })).to eq(current.merge('unknown' => false))
+      expect { writer.patch(scope: scope, current: current, values: { amount: '12' }) }.to raise_error(ActionController::ParameterMissing)
+      expect(writer.patch(scope: scope, current: current, values: { amount: 0 })).to include('amount' => 0)
+      expect(writer.patch(scope: scope, current: current, values: { amount: nil })).to include('amount' => nil)
+    end
+  end
 end

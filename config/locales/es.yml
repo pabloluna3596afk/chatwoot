@@ -66,6 +66,9 @@ es:
     sessions:
       cannot_revoke_current: No puede revocar la sesión actual.
   errors:
+    custom_attribute_value:
+      invalid: "Valor no válido para el atributo personalizado %{key} (se espera %{type})."
+      csv_collision: "Las columnas CSV coinciden en la misma clave: %{key}."
     access_denied: 'No tienes permiso para acceder a este recurso.'
     device_verification:
       delivery_unavailable: 'No pudimos enviar un código de verificación. No se completó el inicio de sesión. Contacta con el administrador.'

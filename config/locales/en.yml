@@ -82,6 +82,9 @@ en:
       cannot_revoke_current: You cannot revoke the current session.
 
   errors:
+    custom_attribute_value:
+      invalid: "Invalid value for custom attribute %{key} (expected %{type})."
+      csv_collision: "CSV columns resolve to the same key: %{key}."
     access_denied: 'You do not have permission to access this resource.'
     device_verification:
       delivery_unavailable: 'We could not send a verification code. Sign-in was not completed. Contact your administrator.'

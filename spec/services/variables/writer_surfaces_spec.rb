@@ -33,4 +33,18 @@ RSpec.describe Variables::Writer do
     expect(contact.reload.custom_attributes['total_citas']).to eq(3)
     expect(incoming.reload.content_attributes['whatsapp_flow_saved']).to be(true)
   end
+
+  it 'validates rendered template results before writing, without converting arbitrary strings to booleans' do
+    create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute', attribute_key: 'flag',
+                                         attribute_display_type: 'checkbox')
+    contact.update!(identifier: 'not-a-boolean')
+    expect do
+      ActionService.new(conversation).update_contact_custom_attribute({ attribute_key: 'flag', value: '{{ contact.identifier }}' })
+    end.to raise_error(ActionController::ParameterMissing)
+    expect(contact.reload.custom_attributes).not_to have_key('flag')
+
+    contact.update!(identifier: 'false')
+    ActionService.new(conversation).update_contact_custom_attribute({ attribute_key: 'flag', value: '{{ contact.identifier }}' })
+    expect(contact.reload.custom_attributes['flag']).to be(false)
+  end
 end

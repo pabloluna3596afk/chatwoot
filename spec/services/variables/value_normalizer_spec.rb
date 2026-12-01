@@ -9,9 +9,9 @@ RSpec.describe Variables::ValueNormalizer do
       .to eq(%w[Ana literal VIP])
   end
 
-  it 'retains typed numbers, false, and date normalization' do
+  it 'retains typed numbers, false, and ISO civil dates' do
     expect(normalizer.normalize(build(:custom_attribute_definition, attribute_display_type: 'number'), '0')).to eq(0)
     expect(normalizer.normalize(build(:custom_attribute_definition, attribute_display_type: 'checkbox'), false)).to be(false)
-    expect(normalizer.normalize(build(:custom_attribute_definition, attribute_display_type: 'date'), '20/10/2026')).to eq('2026-10-20')
+    expect(normalizer.normalize(build(:custom_attribute_definition, attribute_display_type: 'date'), '2026-10-20')).to eq('2026-10-20')
   end
 end

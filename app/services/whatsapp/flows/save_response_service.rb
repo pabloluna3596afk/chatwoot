@@ -59,7 +59,7 @@ class Whatsapp::Flows::SaveResponseService
 
   def converted_value(field, target, value)
     value = value.join(', ') if field['type'] == 'checkbox'
-    value = BigDecimal(value.to_s) if field['input'] == 'number' && custom_attribute(target)&.number?
+    value = JSON.parse(value) if field['input'] == 'number' && custom_attribute(target)&.number?
     value
   end
 
@@ -105,7 +105,7 @@ class Whatsapp::Flows::SaveResponseService
     when 'date' then valid_date?(value)
     else valid_text?(field, value)
     end
-  rescue ArgumentError
+  rescue ArgumentError, JSON::ParserError
     false
   end
 
@@ -125,7 +125,7 @@ class Whatsapp::Flows::SaveResponseService
     return false unless value.is_a?(String)
     return true unless field['input'] == 'number'
 
-    BigDecimal(value).finite?
+    CustomAttributes::ValueContract.valid_number?(JSON.parse(value), nil)
   end
 
   def custom_attribute(target)
