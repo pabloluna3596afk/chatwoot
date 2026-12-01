@@ -6,15 +6,13 @@ class Captain::Tools::Copilot::DescribeSchemaService < Captain::Tools::BaseTool
   description 'Describe fields, custom attribute types and allowed analytical operations for a CRM resource'
   parameter :resource, type: :string, description: 'Resource kind: conversations or contacts', required: true
 
-  def execute(resource:)
+  parameter :cursor, type: :integer, description: 'Continue after next_cursor; pages contain 50 eligible definitions'
+
+  def execute(resource:, cursor: nil)
     _model, permission = resource_access(resource)
     authorize_resource!(permission)
     resource = Captain::Copilot::Resources.build(resource, account: @assistant.account, user: @user)
-    definitions = resource.attribute_definitions
-    definitions = definitions.reject { |definition| Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key) }
-
-    resource.describe.merge(custom_attributes: definitions.map { |definition| attribute_schema(definition) },
-                            aggregate_functions: Captain::Copilot::Aggregation::Attributes::ATTRIBUTE_MEASURES)
+    resource.describe(cursor: cursor)
   rescue ArgumentError => e
     { error: e.message }
   end
@@ -43,13 +41,5 @@ class Captain::Tools::Copilot::DescribeSchemaService < Captain::Tools::BaseTool
                 end
               end
     raise ArgumentError, "You do not have permission to view #{permission}s" unless allowed
-  end
-
-  def attribute_schema(definition)
-    type = definition.attribute_display_type
-    { definition_id: definition.id, key: definition.attribute_key, name: definition.attribute_display_name, type: type,
-      values: (%w[list multi_list].include?(type) ? definition.attribute_values : nil),
-      reference: { definition_id: definition.id }, analytics_unit: definition.analytics_unit,
-      analytics_unit_attribute_id: definition.analytics_unit_attribute_id }.compact
   end
 end
