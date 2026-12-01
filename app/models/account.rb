@@ -289,6 +289,10 @@ class Account < ApplicationRecord # rubocop:disable Metrics/ClassLength
     plan&.limit(key)
   end
 
+  def settings_for_api
+    settings
+  end
+
   private
 
   def assign_default_plan

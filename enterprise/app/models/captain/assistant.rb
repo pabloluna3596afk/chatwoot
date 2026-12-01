@@ -19,6 +19,8 @@
 # rubocop:disable Metrics/ClassLength
 class Captain::Assistant < ApplicationRecord
   DESCRIPTION_LENGTH_LIMIT = 500
+  DEFAULT_NAME_PREFIX = 'Asistente de '.freeze
+  NAME_LENGTH_LIMIT = DEFAULT_NAME_PREFIX.length + ApplicationRecord::MAX_STRING_COLUMN_LENGTH
   CITATION_SOURCES_STATE_KEY = :captain_v2_citation_sources
   AUTO_RESOLVE_MODES = %w[disabled legacy evaluated].freeze
   DEFAULT_INACTIVITY_THRESHOLD_MINUTES = 60
@@ -80,7 +82,7 @@ class Captain::Assistant < ApplicationRecord
   after_update_commit -> { account.update_cache_key('inbox') }, if: :saved_change_to_name?
   after_destroy_commit -> { account.update_cache_key('inbox') }
 
-  validates :name, presence: true
+  validates :name, presence: true, length: { maximum: NAME_LENGTH_LIMIT }
   validates :description, presence: true, length: { maximum: DESCRIPTION_LENGTH_LIMIT }
   validates :account_id, presence: true
   validates_with Captain::AudienceValidator
@@ -297,11 +299,10 @@ class Captain::Assistant < ApplicationRecord
   def ensure_within_plan_limit
     return if internal?
 
-    # Guard: do not enforce limit for accounts without a plan (fallback to unlimited)
+    # Serialize all visible creates with provisioning, including accounts without a plan.
+    Account.lock.find(account_id)
     return if account.plan.blank?
 
-    # Lock the account row to serialize concurrent creates and prevent exceeding the cap
-    Account.lock.find(account_id)
     limit = account.plan_limit(:max_captain_assistants)
     return if limit.nil? || account.captain_assistants.customer_visible.count < limit
 

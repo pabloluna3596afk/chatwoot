@@ -33,6 +33,8 @@ import {
 const CURRENT_STEP = 3;
 const EXAMPLE_IDS = [1, 2, 3];
 const GOAL_MAX_LENGTH = 2000;
+// Captain::Assistant::NAME_LENGTH_LIMIT includes the default account-name prefix.
+const NAME_MAX_LENGTH = 268;
 const { t, tm, rt } = useI18n();
 const {
   remaining,
@@ -156,7 +158,7 @@ const initialize = async () => {
     goal.value = assistant.value?.config.onboarding?.goal || '';
     tone.value = assistant.value?.config.onboarding?.tone || 'friendly';
     website.value = currentAccount.value.custom_attributes?.website || '';
-    editing.value = !assistant.value;
+    editing.value = !active.value && !goal.value.trim();
     await refreshUsage();
   } catch {
     loadError.value = true;
@@ -394,7 +396,7 @@ const usesProviderBilling = computed(
             id="assistant-name"
             v-model="name"
             required
-            maxlength="120"
+            :maxlength="NAME_MAX_LENGTH"
             :disabled="busy"
             :label="t('ONBOARDING_ASSISTANT.NAME')"
           />

@@ -5,13 +5,42 @@ RSpec.describe 'Onboarding assistant API', type: :request do
   let(:account) do
     create(:account, plan: plan, locale: 'es', custom_attributes: {
              'onboarding_version' => 2, 'onboarding_step' => 'assistant', 'business_type' => 'commerce'
-           })
+           }).reload
   end
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:path) { "/api/v1/accounts/#{account.id}/onboarding/assistant" }
   let(:attributes) { { name: 'Asistente', goal: 'Explica mis productos', tone: 'professional' } }
 
   before { allow(Llm::Config).to receive(:api_key_configured?).and_return(false) }
+
+  it 'edits the provisioned assistant with the maximum name and rejects one character more' do
+    assistant = account.captain_assistants.sole
+    name = Captain::Assistant::DEFAULT_NAME_PREFIX + ('a' * ApplicationRecord::MAX_STRING_COLUMN_LENGTH)
+    post path, params: attributes.merge(name: name), headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response.parsed_body['assistant']).to include('id' => assistant.id, 'name' => name, 'inbox_ids' => [])
+
+    post path, params: attributes.merge(name: "#{name}a"), headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(assistant.reload.name).to eq(name)
+  end
+
+  it 'preserves Captain edits on GET and provisioning but replaces instructions on explicit draft save' do
+    assistant = account.captain_assistants.sole
+    assistant.update!(response_guidelines: ['Owner instructions'], guardrails: ['Owner guardrail'])
+    original = assistant.reload.attributes
+    Captain::DefaultAssistantProvisioner.new(account: account).perform
+    get path, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:success)
+    expect(assistant.reload.attributes).to eq(original)
+
+    post path, params: attributes, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response.parsed_body['assistant']['id']).to eq(assistant.id)
+    expect(assistant.reload.response_guidelines).not_to eq(['Owner instructions'])
+    expect(assistant.guardrails).to eq(Onboarding::CaptainDraftTemplates::GUARDRAILS)
+    expect(assistant.inboxes).to be_empty
+  end
 
   it 'creates and resumes a draft with its input and AI availability, without activation' do
     2.times do
@@ -28,18 +57,19 @@ RSpec.describe 'Onboarding assistant API', type: :request do
     expect(account.onboarding_step).to eq('assistant')
   end
 
-  it 'returns an empty state without creating anything on read' do
+  it 'returns the provisioned assistant without creating another one on read' do
+    assistant = account.captain_assistants.sole
     get path, headers: admin.create_new_auth_token, as: :json
 
-    expect(response.parsed_body).to eq('assistant' => nil)
-    expect(account.captain_assistants.count).to eq(0)
+    expect(response.parsed_body['assistant']['id']).to eq(assistant.id)
+    expect(account.captain_assistants.count).to eq(1)
 
     get "/api/v1/accounts/#{account.id}", headers: admin.create_new_auth_token, as: :json
-    expect(response.parsed_body['custom_attributes']).not_to have_key('onboarding_assistant_id')
+    expect(response.parsed_body['custom_attributes']['onboarding_assistant_id']).to eq(assistant.id)
 
     get '/api/v1/profile', headers: admin.create_new_auth_token, as: :json
     membership = response.parsed_body['accounts'].find { |item| item['id'] == account.id }
-    expect(membership).not_to have_key('onboarding_assistant_id')
+    expect(membership['onboarding_assistant_id']).to eq(assistant.id)
   end
 
   it 'keeps WhatsApp without an assistant until the explicit Captain inbox request' do
@@ -64,7 +94,7 @@ RSpec.describe 'Onboarding assistant API', type: :request do
   end
 
   it 'returns a translated plan limit with a stable code' do
-    create(:captain_assistant, account: account)
+    account.update!(custom_attributes: account.custom_attributes.except('onboarding_assistant_id'))
 
     post path, params: attributes, headers: admin.create_new_auth_token, as: :json
 
@@ -79,7 +109,7 @@ RSpec.describe 'Onboarding assistant API', type: :request do
       post path, params: attributes.merge(invalid), headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(account.captain_assistants.count).to eq(0)
+      expect(account.captain_assistants.count).to eq(1)
     end
   end
 
@@ -88,7 +118,7 @@ RSpec.describe 'Onboarding assistant API', type: :request do
     post path, params: attributes, headers: agent.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:unauthorized)
-    expect(account.captain_assistants.count).to eq(0)
+    expect(account.captain_assistants.count).to eq(1)
   end
 
   it 'does not allow a legacy account to enter this step' do
@@ -97,7 +127,7 @@ RSpec.describe 'Onboarding assistant API', type: :request do
     post path, params: attributes, headers: admin.create_new_auth_token, as: :json
 
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(account.captain_assistants.count).to eq(0)
+    expect(account.captain_assistants.count).to eq(1)
   end
 
   it 'exposes only the assistant pointer in account and membership payloads when present' do

@@ -5,7 +5,7 @@ RSpec.describe Onboarding::CaptainDraftService do
   let(:account) do
     create(:account, plan: plan, locale: 'es', custom_attributes: {
              'onboarding_version' => 2, 'onboarding_step' => 'assistant', 'business_type' => 'appointments'
-           })
+           }).reload
   end
   let(:attributes) { { name: 'Asistente de Acme', goal: 'Ayuda a solicitar una cita', tone: 'friendly' } }
   let(:service) { described_class.new(account: account, **attributes) }
@@ -52,7 +52,8 @@ RSpec.describe Onboarding::CaptainDraftService do
   end
 
   it 'respects an existing assistant and the trial limit instead of claiming or duplicating it' do
-    existing = create(:captain_assistant, account: account)
+    existing = account.captain_assistants.sole
+    account.update!(custom_attributes: account.custom_attributes.except('onboarding_assistant_id'))
 
     expect { service.perform }.to(raise_error { |error| expect(error.class.name).to eq('Captain::Assistant::LimitExceededError') })
     expect(account.reload.custom_attributes).not_to have_key('onboarding_assistant_id')
@@ -60,6 +61,8 @@ RSpec.describe Onboarding::CaptainDraftService do
   end
 
   it 'rolls back creation if saving the pointer fails' do
+    account.captain_assistants.sole.destroy!
+    account.update!(custom_attributes: account.custom_attributes.except('onboarding_assistant_id'))
     allow(account).to receive(:save!).and_raise(ActiveRecord::RecordInvalid.new(account))
 
     expect { service.perform }.to raise_error(ActiveRecord::RecordInvalid)
@@ -72,7 +75,7 @@ RSpec.describe Onboarding::CaptainDraftService do
     account.update!(custom_attributes: account.custom_attributes.merge('onboarding_assistant_id' => other.id))
 
     expect { service.perform }.to raise_error(ActiveRecord::RecordNotFound)
-    expect(account.captain_assistants.count).to eq(0)
+    expect(account.captain_assistants.count).to eq(1)
     expect(other.reload.name).not_to eq(attributes[:name])
   end
 
@@ -90,14 +93,14 @@ RSpec.describe Onboarding::CaptainDraftService do
     account.update!(custom_attributes: { 'onboarding_step' => 'inbox_setup' })
 
     expect { service.perform }.to(raise_error { |error| expect(error.class.name).to eq('Onboarding::CaptainDraftService::Unavailable') })
-    expect(account.captain_assistants.count).to eq(0)
+    expect(account.captain_assistants.count).to eq(1)
   end
 
   it 'requires the Captain features at the shared entry point' do
     account.disable_features!('captain_integration_v2')
 
     expect { service.perform }.to(raise_error { |error| expect(error.class.name).to eq('Onboarding::CaptainDraftService::Unavailable') })
-    expect(account.captain_assistants.count).to eq(0)
+    expect(account.captain_assistants.count).to eq(1)
   end
 
   it 'keeps the short description valid without truncating the full goal' do

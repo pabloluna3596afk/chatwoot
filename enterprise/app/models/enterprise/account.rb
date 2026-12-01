@@ -66,6 +66,10 @@ module Enterprise::Account
 
   def auto_translate_enabled? = feature_enabled?('auto_translate') && auto_translate == true && translation_service_available?
 
+  def settings_for_api
+    super.except(Captain::DefaultAssistantProvisioner::ELIGIBLE_KEY, Captain::DefaultAssistantProvisioner::COMPLETED_KEY)
+  end
+
   def translation_service = translation_provider.presence
 
   def report_time_zone = reporting_timezone.presence || 'UTC'

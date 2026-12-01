@@ -160,6 +160,7 @@ describe('CopilotContainer', () => {
     vi.mocked(useAlert).mockClear();
     testState.refs.getCurrentAccountId.value = 1;
     testState.refs.getSelectedChat.value = { id: 1 };
+    testState.refs.getCopilotAssistant.value = null;
     testState.refs['captainAssistants/getRecords'].value = [{ id: 7 }];
     testState.uiSettings.value = {
       is_copilot_panel_open: true,
@@ -301,6 +302,72 @@ describe('CopilotContainer', () => {
       ([action]) => action === 'copilotThreads/create'
     );
     expect(createCall[1]).not.toHaveProperty('assistant_id');
+  });
+
+  it.each([
+    [null, null, 7],
+    [8, 7, 8],
+    [99, 8, 8],
+    [99, 99, 7],
+  ])(
+    'selects preference %s, inbox %s, then the first visible assistant',
+    async (preferredId, inboxId, expectedId) => {
+      testState.refs['captainAssistants/getRecords'].value = [
+        { id: 7 },
+        { id: 8 },
+      ];
+      testState.refs.getCopilotAssistant.value = inboxId
+        ? { id: inboxId }
+        : null;
+      testState.uiSettings.value.preferred_captain_assistant_id = preferredId;
+      testState.dispatch.mockImplementation(action =>
+        action === 'copilotThreads/create'
+          ? Promise.resolve({ id: 99 })
+          : Promise.resolve()
+      );
+      const wrapper = mountComponent();
+      await flushPromises();
+      const copilot = wrapper.findComponent({ name: 'Copilot' });
+
+      expect(await copilot.props('onSendMessage')('Help me')).toBe(true);
+      expect(testState.dispatch).toHaveBeenCalledWith(
+        'copilotThreads/create',
+        expect.objectContaining({ assistant_id: expectedId })
+      );
+    }
+  );
+
+  it('selects only listed assistants across account A to B to A', async () => {
+    testState.uiSettings.value.preferred_captain_assistant_id = 7;
+    testState.refs.getCopilotAssistant.value = { id: 7 };
+    testState.dispatch.mockImplementation(action =>
+      action === 'copilotThreads/create'
+        ? Promise.resolve({ id: 99 })
+        : Promise.resolve()
+    );
+    const wrapper = mountComponent();
+    await flushPromises();
+    await [
+      [1, 7],
+      [2, 20],
+      [1, 7],
+    ].reduce(async (previous, [accountId, assistantId]) => {
+      await previous;
+      testState.refs.getCurrentAccountId.value = accountId;
+      testState.refs['captainAssistants/getRecords'].value = [
+        { id: assistantId },
+      ];
+      testState.uiSettings.value.copilot_active_threads = {};
+      await flushPromises();
+      const copilot = wrapper.findComponent({ name: 'Copilot' });
+      copilot.vm.$emit('reset');
+      await flushPromises();
+      await copilot.props('onSendMessage')('Help me');
+      const calls = testState.dispatch.mock.calls.filter(
+        ([action]) => action === 'copilotThreads/create'
+      );
+      expect(calls.at(-1)[1].assistant_id).toBe(assistantId);
+    }, Promise.resolve());
   });
 
   it('keeps the floating panel available with or without a selected conversation', async () => {
