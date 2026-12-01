@@ -9,6 +9,9 @@ if ENV['SENTRY_DSN'].present?
 
     config.excluded_exceptions += ['Rack::Timeout::RequestTimeoutException', 'MutexApplicationJob::LockAcquisitionError']
 
+    config.before_send = ->(event, _hint) { Payphone::ReturnTelemetry.filter(event) }
+    config.before_send_transaction = ->(event, _hint) { Payphone::ReturnTelemetry.filter(event) }
+
     # to track post data in sentry
     config.send_default_pii = true unless ENV['DISABLE_SENTRY_PII']
   end

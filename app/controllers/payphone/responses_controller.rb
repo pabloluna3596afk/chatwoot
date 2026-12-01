@@ -1,5 +1,6 @@
 class Payphone::ResponsesController < ApplicationController
   skip_before_action :authenticate_user!, :set_current_user, only: :show, raise: false
+  before_action :protect_return_url
 
   def show
     transaction_id = params[:id]
@@ -23,6 +24,11 @@ class Payphone::ResponsesController < ApplicationController
   end
 
   private
+
+  def protect_return_url
+    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Cache-Control'] = 'no-store'
+  end
 
   def preview_fake?
     ENV['PAYPHONE_PREVIEW_FAKE'] == '1'
