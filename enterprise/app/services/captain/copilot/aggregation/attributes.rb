@@ -33,6 +33,7 @@ module Captain::Copilot::Aggregation::Attributes
       @attribute_deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + TIMEOUT_SECONDS
       attribute_timeout!
       result = yield
+      attribute_timeout!
       connection.execute("SET LOCAL statement_timeout = #{connection.quote(previous)}")
       result
     end

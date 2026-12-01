@@ -279,6 +279,31 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
       end
     end
 
+    context 'when an agent has a participating custom role' do
+      let(:user) { create(:user, account: account, role: :agent) }
+      let(:inbox) { create(:inbox, account: account) }
+      let(:custom_role) { create(:custom_role, account: account, permissions: ['conversation_participating_manage']) }
+      let(:conversation) { create(:conversation, account: account, inbox: inbox) }
+
+      before do
+        create(:inbox_member, user: user, inbox: inbox)
+        AccountUser.find_by!(user: user, account: account).update!(custom_role: custom_role)
+        create(:message, conversation: conversation, private: true, content: 'Restricted private note')
+      end
+
+      it 'excludes an unrelated conversation and its private messages' do
+        expect(service.execute(conversation_id: conversation.display_id)).to eq('Conversation not found')
+      end
+
+      it 'includes an assigned conversation inside the authorized inbox' do
+        conversation.update!(assignee: user)
+        result = service.execute(conversation_id: conversation.display_id)
+
+        expect(result).to include("Conversation ID: ##{conversation.display_id}")
+        expect(result).not_to include('Restricted private note')
+      end
+    end
+
     context 'when an administrator has a limited custom role' do
       let(:user) { create(:user, :administrator, account: account) }
       let(:inbox) { create(:inbox, account: account) }
@@ -291,8 +316,11 @@ RSpec.describe Captain::Tools::Copilot::GetConversationService do
         create(:message, conversation: conversation, private: true, content: 'Restricted private note')
       end
 
-      it 'does not return an unrelated conversation or its private messages' do
-        expect(service.execute(conversation_id: conversation.display_id)).to eq('Conversation not found')
+      it 'preserves the common administrator scope while excluding private messages' do
+        result = service.execute(conversation_id: conversation.display_id)
+
+        expect(result).to include("Conversation ID: ##{conversation.display_id}")
+        expect(result).not_to include('Restricted private note')
       end
 
       it 'returns a conversation assigned to the user outside their inboxes' do

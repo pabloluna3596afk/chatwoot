@@ -193,13 +193,14 @@ RSpec.describe Captain::Copilot::Aggregation do
 
   it 'rejects datetime predicate offsets PostgreSQL cannot parse' do
     definition.update!(attribute_display_type: :datetime)
+    specification[:measure] = 'count_present'
     specification[:predicates] = [{ definition_id: definition.id, operator: 'eq', value: '2026-12-01T12:00:00+23:00' }]
     expect { result }.to raise_error(ArgumentError, /offset/)
   end
 
   it 'separates units and includes coverage in every group and the total' do
     unit = create(:custom_attribute_definition, account: account, attribute_model: :contact_attribute,
-                                              attribute_display_type: :text, ai_eligible: true)
+                                                attribute_display_type: :text, ai_eligible: true)
     definition.update!(attribute_display_type: :currency, analytics_unit_attribute_id: unit.id)
     [['USD', 0.1], ['USD', 0.2], ['EUR', 9], [nil, 12]].each do |currency, value|
       attributes = { definition.attribute_key => value, unit.attribute_key => currency }
@@ -244,7 +245,7 @@ RSpec.describe Captain::Copilot::Aggregation do
         [{ definition_id: dimension.id, present_rows: 2, valid_rows: 1, invalid_rows: 1, missing_rows: 2 }]
       )
       expect(result[:groups]).to contain_exactly(
-        include(group: [Date.new(2026, 12, 1)], value: '100', valid_rows: 1, invalid_rows: 0),
+        include(group: ['2026-12-01'], value: '100', valid_rows: 1, invalid_rows: 0),
         include(group: [nil], value: '200', valid_rows: 2, invalid_rows: 1,
                 dimension_coverage: [include(present_rows: 1, valid_rows: 0, invalid_rows: 1, missing_rows: 2)])
       )
@@ -258,28 +259,6 @@ RSpec.describe Captain::Copilot::Aggregation do
     it 'excludes invalid dimensions from count while retaining the group without a dimension' do
       specification[:measure] = 'count'
       expect(result[:groups].sum { |group| group[:value] }).to eq(3)
-    end
-  end
-
-  context 'with link attributes pending an exact SQL contract' do
-    let(:definition) do
-      create(:custom_attribute_definition, account: account, attribute_model: :contact_attribute,
-                                           attribute_display_type: :link, ai_eligible: true)
-    end
-
-    it 'rejects link measures rather than counting malformed legacy URLs as valid' do
-      expect { result }.to raise_error(ArgumentError, /Link analytics requires exact ValueContract/)
-    end
-
-    it 'rejects link dimensions and predicates through the same entry point' do
-      measure = create(:custom_attribute_definition, account: account, attribute_model: :contact_attribute,
-                                                    attribute_display_type: :number, ai_eligible: true)
-      specification[:attribute] = { definition_id: measure.id }
-      specification[:group_by] = [{ definition_id: definition.id }]
-      expect { result }.to raise_error(ArgumentError, /Link analytics/)
-      specification.delete(:group_by)
-      specification[:predicates] = [{ definition_id: definition.id, operator: 'present' }]
-      expect { result }.to raise_error(ArgumentError, /Link analytics/)
     end
   end
 

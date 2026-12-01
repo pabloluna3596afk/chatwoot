@@ -2,6 +2,14 @@ module Captain::Copilot::Aggregation::AttributeResults
   include Captain::Copilot::Aggregation::AttributeStatistics
 
   def calculate_attributes
+    links = @attribute_fields.map(&:definition).select(&:link?).uniq(&:id)
+    materialization = Captain::Copilot::Aggregation::AttributeLinks.new(@relation, links, @attribute_link_table)
+    materialization.with_valid_links(method(:attribute_timeout!)) { calculate_attribute_results }
+  end
+
+  private
+
+  def calculate_attribute_results
     attribute_timeout!
     groups = @attribute_groups.map(&:value_sql)
     rows = attribute_group_rows(groups)
@@ -12,16 +20,13 @@ module Captain::Copilot::Aggregation::AttributeResults
     result
   end
 
-  private
-
   def attribute_group_rows(groups)
     columns = groups.each_with_index.map { |sql, index| "#{sql} AS dimension_#{index}" }
     grouped = @attribute_relation.unscope(:select, :order).select(*(columns + attribute_statistics))
-    if groups.any?
-      grouped = grouped.group(*groups.map { |sql| Arel.sql(sql) }).limit(Captain::Copilot::Aggregation::MAX_GROUPS + 1)
-    end
+    grouped = grouped.group(*groups.map { |sql| Arel.sql(sql) }).limit(Captain::Copilot::Aggregation::MAX_GROUPS + 1) if groups.any?
 
     rows = @model.connection.select_all(grouped.to_sql).to_a
+    attribute_timeout!
     return rows unless rows.size > Captain::Copilot::Aggregation::MAX_GROUPS
 
     raise ArgumentError, 'More than 200 groups; narrow the filters. No partial totals were returned.'

@@ -65,7 +65,7 @@ module Captain::Assistant::RunnerStateHelper
   end
 
   def slice_attrs(record, keys)
-    keys = keys - [:custom_attributes] if reply_suggestion?
+    keys -= [:custom_attributes] if reply_suggestion?
     record.attributes.symbolize_keys.slice(*keys)
   end
 end

@@ -17,8 +17,9 @@ class Captain::Copilot::AnalyticsJob < ApplicationJob
         finalize(run, token)
       end
     end
-  rescue ArgumentError, ActiveRecord::RecordNotFound, ActiveRecord::StatementInvalid => e
-    finalize(run, token, error: e.message)
+  rescue ArgumentError, ActiveRecord::RecordNotFound, ActiveRecord::StatementInvalid, Captain::Copilot::LimitExceededError => e
+    # Rollback restores the database, but Rails can retain dirty lease/result attributes in memory.
+    finalize(run.reload, token, error: e.message)
   end
 
   def incomplete?(_run)

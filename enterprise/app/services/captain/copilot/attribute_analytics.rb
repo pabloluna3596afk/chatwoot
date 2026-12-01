@@ -33,8 +33,9 @@ class Captain::Copilot::AttributeAnalytics
   def aggregate(query)
     resource = Captain::Copilot::Resources.build(query.fetch('resource'), account: @run.account, user: @run.user)
     relation = resource.scope
-    aggregation = Captain::Copilot::Aggregation.new(resource, relation, time_zone: @run.account.reporting_timezone.presence || 'UTC',
-                                                    date_field: 'created_at')
+    aggregation = Captain::Copilot::Aggregation.new(
+      resource, relation, time_zone: @run.account.reporting_timezone.presence || 'UTC', date_field: 'created_at'
+    )
     aggregation.with_attribute_timeout do
       aggregation.prepare_attribute_relation(attribute_selection(resource, query), query.fetch('aggregate'))
       yield aggregation
@@ -54,9 +55,7 @@ class Captain::Copilot::AttributeAnalytics
     return unless id
 
     set = @run.copilot_thread.saved_set(id)
-    if incomplete_saved_set?(set)
-      raise ArgumentError, 'Attribute analytics requires a complete saved selection; this source cannot be reconstructed'
-    end
+    raise ArgumentError, 'Attribute analytics requires a complete saved selection; this source cannot be reconstructed' if incomplete_saved_set?(set)
 
     set
   end

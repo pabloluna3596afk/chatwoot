@@ -4,7 +4,7 @@ RSpec.describe Captain::Copilot::Resources::Contacts do
   let(:account) { create(:account) }
   let(:user) { create(:user, :administrator, account: account) }
   let(:assistant) { create(:captain_assistant, account: account) }
-  let(:resource) { Captain::Copilot::Resources::Contacts.new(account: account, user: user) }
+  let(:resource) { described_class.new(account: account, user: user) }
   let!(:eligible) do
     create(:custom_attribute_definition, account: account, attribute_model: :contact_attribute,
                                          attribute_display_type: :text, ai_eligible: true)

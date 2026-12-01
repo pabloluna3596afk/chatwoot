@@ -11,9 +11,11 @@ class Captain::Copilot::Aggregation::AttributeField
            .where.not(attribute_display_type: :multi_list).order(:id)
   end
 
-  def initialize(resource, reference)
+  def initialize(resource, reference, link_table:)
     @definition = resource.attribute_definitions.find(reference_id(reference))
     validate_definition!
+    @link_table = link_table
+    @record_id = "#{resource.class::MODEL.quoted_table_name}.id"
     @connection = resource.class::MODEL.connection
     key = @connection.quote(definition.attribute_key)
     column = "#{@connection.quote_table_name(resource.class::MODEL.table_name)}.custom_attributes"
@@ -60,10 +62,6 @@ class Captain::Copilot::Aggregation::AttributeField
     if Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key)
       raise ArgumentError, 'Sensitive attribute keys are unavailable to Copilot'
     end
-
-    return unless definition.link?
-
-    raise ArgumentError, 'Link analytics requires exact ValueContract validation and is unavailable pending that implementation'
   end
 
   def sql_type
@@ -102,6 +100,9 @@ class Captain::Copilot::Aggregation::AttributeField
 
   def string_check
     case definition.attribute_display_type
+    when 'link'
+      "EXISTS (SELECT 1 FROM #{@link_table} AS valid_link WHERE valid_link.record_id = #{@record_id} " \
+        "AND valid_link.definition_id = #{definition.id} AND valid_link.value = #{@text})"
     when 'date' then civil_date_check(@text)
     when 'datetime'
       "#{@text} ~ #{@connection.quote(DATETIME_PATTERN)} AND #{civil_date_check("left(#{@text}, 10)")}"

@@ -243,9 +243,10 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
     context 'when the user has team access without inbox access' do
       let(:user) { create(:user, account: account, role: :agent) }
       let(:team) { create(:team, account: account) }
-      let!(:team_conversation) { create(:conversation, :with_team, account: account, team: team) }
-
-      before { create(:team_member, team: team, user: user) }
+      before do
+        create(:conversation, :with_team, account: account, team: team)
+        create(:team_member, team: team, user: user)
+      end
 
       it 'excludes team conversations without inbox membership' do
         result = service.execute
@@ -278,6 +279,30 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
       end
     end
 
+    context 'when an agent has a participating custom role' do
+      let(:user) { create(:user, account: account, role: :agent) }
+      let(:custom_role) { create(:custom_role, account: account, permissions: ['conversation_participating_manage']) }
+
+      before do
+        create(:inbox_member, user: user, inbox: open_conversation.inbox)
+        AccountUser.find_by!(user: user, account: account).update!(custom_role: custom_role)
+        create(:message, conversation: open_conversation, private: true, content: 'Restricted private note')
+      end
+
+      it 'does not return or count unrelated conversations in an authorized inbox' do
+        expect(service.execute).to eq('No conversations found')
+      end
+
+      it 'returns and counts only assigned conversations inside an authorized inbox' do
+        open_conversation.update!(assignee: user)
+        create(:conversation, account: account, assignee: user)
+        result = service.execute
+
+        expect(result).to include('Total number of conversations: 1', "Conversation ID: ##{open_conversation.display_id}")
+        expect(result).not_to include('Restricted private note')
+      end
+    end
+
     context 'when an administrator has a limited custom role' do
       let(:custom_role) { create(:custom_role, account: account, permissions: ['conversation_participating_manage']) }
 
@@ -286,10 +311,10 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
         create(:message, conversation: open_conversation, private: true, content: 'Restricted private note')
       end
 
-      it 'does not return or count unrelated conversations' do
+      it 'preserves the common administrator scope while excluding private messages' do
         result = service.execute
 
-        expect(result).to eq('No conversations found')
+        expect(result).to include('Total number of conversations: 2')
         expect(result).not_to include('Restricted private note')
       end
 
@@ -298,7 +323,7 @@ RSpec.describe Captain::Tools::Copilot::SearchConversationsService do
 
         result = service.execute
 
-        expect(result).to include('Total number of conversations: 1')
+        expect(result).to include('Total number of conversations: 3')
         expect(result).to include("Conversation ID: ##{assigned_conversation.display_id}")
         expect(result).not_to include('Restricted private note')
       end

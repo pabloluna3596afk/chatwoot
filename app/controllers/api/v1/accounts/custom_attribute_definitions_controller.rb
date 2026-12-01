@@ -90,21 +90,20 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
 
   def permitted_payload
     params.expect(custom_attribute_definition: [
-      :attribute_display_name,
-      :attribute_description,
-      :attribute_display_type,
-      :attribute_key,
-      :attribute_model,
-      :regex_pattern,
-      :regex_cue,
-      :featured,
-      :category,
-      :ai_eligible,
-      :analytics_unit,
-      :analytics_unit_attribute_id,
-      attribute_values: [],
-      formula: [:op, :source_attribute_key, :source_model]
-    ])
+                    :attribute_display_name,
+                    :attribute_description,
+                    :attribute_display_type,
+                    :attribute_key,
+                    :attribute_model,
+                    :regex_pattern,
+                    :regex_cue,
+                    :featured,
+                    :category,
+                    :ai_eligible,
+                    :analytics_unit,
+                    :analytics_unit_attribute_id,
+                    { attribute_values: [], formula: [:op, :source_attribute_key, :source_model] }
+                  ])
   end
 
   def permitted_params

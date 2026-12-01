@@ -1,12 +1,12 @@
 module Captain::Copilot::Aggregation::AttributePreparation
   def prepare_attributes(spec)
+    @attribute_fields = []
+    @attribute_link_table = @model.connection.quote_table_name("copilot_links_#{SecureRandom.hex(12)}")
     spec = spec.deep_stringify_keys
     validate_attribute_options!(spec)
     @attribute = attribute_field(spec.fetch('attribute'))
     @attribute_measure = spec.fetch('measure')
-    if %w[count count_present].exclude?(@attribute_measure) && !@attribute.numeric?
-      raise ArgumentError, 'This measure requires a numeric attribute'
-    end
+    raise ArgumentError, 'This measure requires a numeric attribute' if %w[count count_present].exclude?(@attribute_measure) && !@attribute.numeric?
 
     prepare_dimensions(spec.fetch('group_by', []))
     prepare_units
@@ -17,7 +17,9 @@ module Captain::Copilot::Aggregation::AttributePreparation
   private
 
   def attribute_field(reference)
-    Captain::Copilot::Aggregation::AttributeField.new(@resource, reference)
+    field = Captain::Copilot::Aggregation::AttributeField.new(@resource, reference, link_table: @attribute_link_table)
+    @attribute_fields << field
+    field
   end
 
   def validate_attribute_options!(spec)
@@ -29,9 +31,7 @@ module Captain::Copilot::Aggregation::AttributePreparation
   end
 
   def prepare_dimensions(groups)
-    unless groups.is_a?(Array) && groups.size <= 2
-      raise ArgumentError, 'group_by must be an array of at most two attribute references'
-    end
+    raise ArgumentError, 'group_by must be an array of at most two attribute references' unless groups.is_a?(Array) && groups.size <= 2
 
     @attribute_groups = groups.map { |reference| attribute_field(reference) }
   end
@@ -40,9 +40,7 @@ module Captain::Copilot::Aggregation::AttributePreparation
     definition = @attribute.definition
     @fixed_unit = definition.analytics_unit
     @unit_field = nil
-    if @fixed_unit.present? && definition.analytics_unit_attribute_id
-      raise ArgumentError, 'Choose a fixed unit or a unit attribute, not both'
-    end
+    raise ArgumentError, 'Choose a fixed unit or a unit attribute, not both' if @fixed_unit.present? && definition.analytics_unit_attribute_id
 
     add_unit_dimension(definition) if definition.analytics_unit_attribute_id
     validate_currency_unit!

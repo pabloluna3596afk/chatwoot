@@ -35,8 +35,9 @@ module Captain::Copilot::Aggregation::AttributeStatistics
   end
 
   def extract_dimension_coverage(row)
+    counters = %w[present valid invalid missing]
     row[:dimension_coverage] = @attribute_groups.each_with_index.map do |field, index|
-      coverage = %w[present valid invalid missing].to_h do |counter|
+      coverage = counters.to_h do |counter|
         key = "#{counter}_rows"
         [key.to_sym, row.delete("dimension_#{index}_#{key}".to_sym)]
       end

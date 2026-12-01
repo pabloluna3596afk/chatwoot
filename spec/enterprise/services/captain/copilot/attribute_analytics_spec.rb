@@ -60,7 +60,8 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
   end
 
   it 'does not run aggregate SQL when no extra balance is available' do
-    put_account_on_plan(account, captain_copilot_responses: 1)
+    put_account_on_plan(account, captain_copilot_responses: 1, copilot_used: 1)
+    expect(account.reload.copilot_responses_available?).to be(false)
     service.create(query)
     turn.release!(:awaiting_background_run)
     analytics.approve
@@ -95,6 +96,7 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
     definition.update!(ai_eligible: false)
     Captain::Copilot::AnalyticsJob.perform_now(analytics.id)
     expect(analytics.reload).to be_incomplete
+    expect(analytics.context).not_to have_key('result')
     expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
     expect(AiUsageReservation.count).to eq(1)
   end
@@ -138,8 +140,8 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
     context "with #{reference}" do
       let(:source) do
         CopilotRun::Collection.create!(account: account, user: user, copilot_thread: thread, status: :completed,
-                                      context: { resource: 'conversations', selected_ids: [], as_of: Time.current.iso8601,
-                                                 selection_truncated: true, filters: { newest: 5000 } })
+                                       context: { resource: 'conversations', selected_ids: [], as_of: Time.current.iso8601,
+                                                  selection_truncated: true, filters: { newest: 5000 } })
       end
 
       it 'rejects non-reconstructible selections before approval, charging or aggregate SQL' do
@@ -164,7 +166,7 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
 
       it 'rejects a review of a truncated source' do
         review = CopilotRun::Review.create!(account: account, user: user, copilot_thread: thread, source_run: source,
-                                           status: :completed, context: { criteria: 'Match', turn_start: 0, turn_limit: 300 })
+                                            status: :completed, context: { criteria: 'Match', turn_start: 0, turn_limit: 300 })
         query[reference] = review.id
         expect { service.create(query) }.to raise_error(ArgumentError, /complete saved selection/)
       end
@@ -172,10 +174,70 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
       it 'rejects an incomplete review even without truncation' do
         source.update!(context: source.context.merge('selection_truncated' => false))
         review = CopilotRun::Review.create!(account: account, user: user, copilot_thread: thread, source_run: source,
-                                           status: :incomplete, context: { criteria: 'Match', turn_start: 0, turn_limit: 300 })
+                                            status: :incomplete, context: { criteria: 'Match', turn_start: 0, turn_limit: 300 })
         query[reference] = review.id
         expect { service.create(query) }.to raise_error(ArgumentError, /complete saved selection/)
       end
+    end
+  end
+
+  context 'with a heavy link dimension' do
+    before do
+      dimension.update!(attribute_display_type: :link)
+      attributes = { definition.attribute_key => 2, dimension.attribute_key => 'https://[2001:db8::1]/?q=one#part' }
+      account.conversations.first.update!(custom_attributes: attributes)
+    end
+
+    it 'warns before materializing and charges before validating links, exactly once on replay' do
+      service.create(query)
+      expect(statements.grep(/CREATE TEMPORARY TABLE/)).to be_empty
+      turn.release!(:awaiting_background_run)
+      analytics.approve
+      allow(CustomAttributes::ValueContract).to receive(:valid?).and_wrap_original do |original, *args|
+        expect(account.current_usage_period.copilot_responses_consumed).to eq(2)
+        original.call(*args)
+      end
+      2.times { Captain::Copilot::AnalyticsJob.perform_now(analytics.id) }
+      expect(analytics.reload).to be_completed
+      expect(analytics.context.dig('result', 'aggregate', 'valid_rows')).to eq(1)
+      expect(account.current_usage_period.copilot_responses_consumed).to eq(2)
+      expect(statements.grep(/CREATE TEMPORARY TABLE/).size).to eq(1)
+    end
+
+    it 'never materializes links when the confirmed charge cannot be reserved' do
+      put_account_on_plan(account, captain_copilot_responses: 1, copilot_used: 1)
+      expect(account.reload.copilot_responses_available?).to be(false)
+      service.create(query)
+      turn.release!(:awaiting_background_run)
+      analytics.approve
+      Captain::Copilot::AnalyticsJob.perform_now(analytics.id)
+      expect(analytics.reload).to be_incomplete
+      expect(statements.grep(/CREATE TEMPORARY TABLE/)).to be_empty
+      expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
+    end
+
+    it 'rolls back the extra charge, result and table when link validation exceeds the deadline' do
+      service.create(query)
+      turn.release!(:awaiting_background_run)
+      analytics.approve
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      allow(Process).to receive(:clock_gettime).and_call_original
+      allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC).and_return(start)
+      allow(CustomAttributes::ValueContract).to receive(:valid?).and_wrap_original do |original, *args|
+        value = original.call(*args)
+        allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC).and_return(start + 6)
+        value
+      end
+      Captain::Copilot::AnalyticsJob.perform_now(analytics.id)
+      expect(analytics.reload).to be_incomplete
+      expect(analytics.error).to match(/five second deadline/)
+      expect(analytics.context).not_to have_key('result')
+      expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
+      expect(AiUsageReservation.count).to eq(1)
+      tables = Conversation.connection.select_values(
+        "SELECT relname FROM pg_class WHERE relnamespace = pg_my_temp_schema() AND relname LIKE 'copilot_links_%'"
+      )
+      expect(tables).to be_empty
     end
   end
 
