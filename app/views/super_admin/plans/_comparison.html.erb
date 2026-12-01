@@ -4,94 +4,45 @@
       <p class="p-4 text-body-main text-n-slate-11"><%= t('super_admin.collection.empty', resource: display_resource_name(:plans).downcase) %></p>
     <% end %>
   <% else %>
-    <div class="hidden md:block">
-      <%= render "card", title: t('super_admin.plans.comparison') do %>
-        <div class="overflow-x-auto">
-          <%= render "table" do %>
-            <thead>
-              <tr>
-                <th scope="col"><%= t('super_admin.plans.feature') %></th>
-                <% plans.each do |plan| %>
-                  <th scope="col"><%= link_to plan.name, super_admin_plan_path(plan) %></th>
-                <% end %>
-              </tr>
-            </thead>
-            <tbody>
+    <h2 class="mb-3 text-heading-3 text-n-slate-12"><%= t('super_admin.plans.comparison') %></h2>
+    <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+      <% plans.each do |plan| %>
+        <div class="min-w-0 break-words">
+          <%= render "card", title: plan.name do %>
+            <dl class="divide-y divide-n-weak px-4 text-body-main text-n-slate-12">
               <% [
-                ['price_monthly', ->(plan) { number_to_currency(plan.price_monthly, unit: '$') }],
-                ['price_yearly', ->(plan) { number_to_currency(plan.price_yearly, unit: '$') }],
-                ['accounts', ->(plan) { plan.accounts_count }]
-              ].each do |key, formatter| %>
-                <tr>
-                  <th scope="row"><%= t("super_admin.plans.#{key}") %></th>
-                  <% plans.each do |plan| %><td class="tabular-nums"><%= formatter.call(plan) %></td><% end %>
-                </tr>
+                ['price_monthly', number_to_currency(plan.price_monthly, unit: '$')],
+                ['price_yearly', number_to_currency(plan.price_yearly, unit: '$')],
+                ['accounts', plan.accounts_count]
+              ].each do |key, value| %>
+                <div class="flex justify-between gap-3 py-3">
+                  <dt class="min-w-0 text-n-slate-11"><%= t("super_admin.plans.#{key}") %></dt>
+                  <dd class="shrink-0 tabular-nums"><%= value %></dd>
+                </div>
               <% end %>
               <% Plan::LIMITS.each do |limit| %>
-                <tr>
-                  <th scope="row"><%= limit["label_#{I18n.locale}".to_sym] || limit[:label_en] %></th>
-                  <% plans.each do |plan| %>
-                    <% value = plan.limit(limit[:key]) %>
-                    <td class="tabular-nums"><%= value.nil? ? '∞' : number_with_delimiter(value) %></td>
-                  <% end %>
-                </tr>
+                <div class="flex justify-between gap-3 py-3">
+                  <dt class="min-w-0 text-n-slate-11"><%= limit["label_#{I18n.locale}".to_sym] || limit[:label_en] %></dt>
+                  <% value = plan.limit(limit[:key]) %>
+                  <dd class="shrink-0 tabular-nums"><%= value.nil? ? '∞' : number_with_delimiter(value) %></dd>
+                </div>
               <% end %>
               <% Plan::FEATURES.each do |feature| %>
-                <tr>
-                  <th scope="row"><%= feature["label_#{I18n.locale}".to_sym] || feature[:label_en] %></th>
-                  <% plans.each do |plan| %>
-                    <td class="tabular-nums"><%= plan.feature_keys.include?(feature[:key]) ? '✓' : '—' %></td>
-                  <% end %>
-                </tr>
+                <div class="flex justify-between gap-3 py-3">
+                  <dt class="min-w-0 text-n-slate-11"><%= feature["label_#{I18n.locale}".to_sym] || feature[:label_en] %></dt>
+                  <dd><%= plan.feature_keys.include?(feature[:key]) ? '✓' : '—' %></dd>
+                </div>
               <% end %>
-              <tr>
-                <th scope="row"><%= t('super_admin.plans.copilot_allowance') %></th>
-                <% plans.each do |plan| %>
-                  <td class="tabular-nums"><%= plan.copilot_available? ? '✓' : '—' %></td>
-                <% end %>
-              </tr>
-            </tbody>
+              <div class="flex justify-between gap-3 py-3">
+                <dt class="min-w-0 text-n-slate-11"><%= t('super_admin.plans.copilot_allowance') %></dt>
+                <dd><%= plan.copilot_available? ? '✓' : '—' %></dd>
+              </div>
+            </dl>
+            <div class="border-t border-n-weak p-3">
+              <%= render "button", label: t('administrate.actions.show_resource', name: plan.name), url: super_admin_plan_path(plan), intent: :secondary if existing_action?(:plans, :show) && authorized_action?(plan, :show) %>
+            </div>
           <% end %>
         </div>
-      <% end %>
-    </div>
-    <div class="space-y-3 md:hidden">
-      <h2 class="text-heading-3 text-n-slate-12"><%= t('super_admin.plans.comparison') %></h2>
-      <% plans.each do |plan| %>
-        <%= render "card", title: plan.name do %>
-          <dl class="divide-y divide-n-weak px-4 text-body-main text-n-slate-12">
-            <% [
-              ['price_monthly', number_to_currency(plan.price_monthly, unit: '$')],
-              ['price_yearly', number_to_currency(plan.price_yearly, unit: '$')],
-              ['accounts', plan.accounts_count]
-            ].each do |key, value| %>
-              <div class="flex justify-between gap-3 py-3">
-                <dt class="text-n-slate-11"><%= t("super_admin.plans.#{key}") %></dt>
-                <dd class="tabular-nums"><%= value %></dd>
-              </div>
-            <% end %>
-            <% Plan::LIMITS.each do |limit| %>
-              <div class="flex justify-between gap-3 py-3">
-                <dt class="text-n-slate-11"><%= limit["label_#{I18n.locale}".to_sym] || limit[:label_en] %></dt>
-                <% value = plan.limit(limit[:key]) %>
-                <dd class="tabular-nums"><%= value.nil? ? '∞' : number_with_delimiter(value) %></dd>
-              </div>
-            <% end %>
-            <% Plan::FEATURES.each do |feature| %>
-              <div class="flex justify-between gap-3 py-3">
-                <dt class="text-n-slate-11"><%= feature["label_#{I18n.locale}".to_sym] || feature[:label_en] %></dt>
-                <dd><%= plan.feature_keys.include?(feature[:key]) ? '✓' : '—' %></dd>
-              </div>
-            <% end %>
-            <div class="flex justify-between gap-3 py-3">
-              <dt class="text-n-slate-11"><%= t('super_admin.plans.copilot_allowance') %></dt>
-              <dd><%= plan.copilot_available? ? '✓' : '—' %></dd>
-            </div>
-          </dl>
-          <div class="border-t border-n-weak p-3">
-            <%= render "button", label: t('administrate.actions.show_resource', name: plan.name), url: super_admin_plan_path(plan), intent: :secondary if existing_action?(:plans, :show) && authorized_action?(plan, :show) %>
-          </div>
-        <% end %>
       <% end %>
     </div>
   <% end %>
