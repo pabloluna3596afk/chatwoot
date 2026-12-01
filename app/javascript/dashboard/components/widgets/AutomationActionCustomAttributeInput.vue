@@ -1,4 +1,5 @@
 <script>
+import { format, parseISO } from 'date-fns';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { useVariableCatalog } from 'dashboard/composables/useVariableCatalog';
 import VariablePicker from 'dashboard/components-next/variable-picker/VariablePicker.vue';
@@ -77,6 +78,13 @@ export default {
     selectedValue: {
       get() {
         const value = this.payload.value;
+        if (
+          this.isDatetimeAttribute &&
+          value &&
+          !String(value).includes('{{')
+        ) {
+          return format(parseISO(value), "yyyy-MM-dd'T'HH:mm");
+        }
         return value === undefined || value === null ? '' : value;
       },
       set(value) {
@@ -190,6 +198,13 @@ export default {
       ) {
         const asNumber = Number(nextValue);
         nextValue = Number.isFinite(asNumber) ? asNumber : nextValue;
+      }
+      if (
+        this.isDatetimeAttribute &&
+        nextValue !== '' &&
+        !String(nextValue).includes('{{')
+      ) {
+        nextValue = new Date(nextValue).toISOString();
       }
       this.$emit('update:modelValue', {
         attribute_key: attributeKey || '',

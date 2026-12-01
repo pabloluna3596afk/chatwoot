@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, reactive, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { format, parseISO } from 'date-fns';
 import { useVuelidate } from '@vuelidate/core';
 import { required, url, helpers } from '@vuelidate/validators';
 import { getRegexp } from 'shared/helpers/Validators';
@@ -263,7 +264,9 @@ const valueFromSeed = attribute => {
   ) {
     return undefined;
   }
-  return presetValue;
+  return attribute.type === ATTRIBUTE_TYPES.DATETIME
+    ? format(parseISO(presetValue), "yyyy-MM-dd'T'HH:mm")
+    : presetValue;
 };
 
 /** Prefer conversation value; otherwise empty (open) or smart default (chain). */
@@ -312,7 +315,11 @@ const collectDraftAttributes = () => {
   const conversationAttributes = {};
   const contactAttributes = {};
   visibleAttributes.value.forEach(attribute => {
-    const value = formValues[fieldKey(attribute)];
+    const rawValue = formValues[fieldKey(attribute)];
+    const value =
+      attribute.type === ATTRIBUTE_TYPES.DATETIME && rawValue
+        ? new Date(rawValue).toISOString()
+        : rawValue;
     if (attribute.attributeModel === 'contact') {
       contactAttributes[attribute.value] = value;
     } else {
