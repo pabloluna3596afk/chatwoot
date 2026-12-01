@@ -1383,6 +1383,35 @@ en:
       details: Details
     collection:
       actions: Actions
+      open: Open
+      closed: Closed
+      headers:
+        account_plan_usage:
+          period_start: Period
+          responses_consumed: Responses
+          copilot_responses_consumed: Copilot
+          documents_consumed: Documents
+          internal_calls_consumed: Internal calls
+          closed_at: Status
+        ai_model_price:
+          input_per_million: Input / 1M
+          cached_input_per_million: Cache / 1M
+          output_per_million: Output / 1M
+          effective_from: Effective
+        plan:
+          price_monthly: Monthly
+          price_yearly: Yearly
+          limit_values: Limits
+          feature_keys: Features
+          is_active: Active
+          is_public: Public
+          is_recommended: Recommended
+        account_extra_balance:
+          units_total: Total
+          units_remaining: Remaining
+          expires_at: Expires
+        extra_pack:
+          display_order: Order
       empty: No %{resource} found.
       showing: Showing %{from}–%{to} of %{total}
     filters:

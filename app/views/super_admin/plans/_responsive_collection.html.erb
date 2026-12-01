@@ -1,4 +1,7 @@
-<div class="min-w-0 space-y-3">
+<div class="hidden md:block">
+  <%= render "super_admin/application/collection", local_assigns %>
+</div>
+<div class="min-w-0 space-y-3 md:hidden">
   <% resource_name = collection_presenter.resource_name %>
   <% button_classes = "!h-auto min-h-9 min-w-0 max-w-full !whitespace-normal break-words py-2" %>
   <% if resources.empty? %>

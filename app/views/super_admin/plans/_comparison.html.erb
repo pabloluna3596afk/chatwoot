@@ -5,7 +5,56 @@
     <% end %>
   <% else %>
     <h2 class="mb-3 text-heading-3 text-n-slate-12"><%= t('super_admin.plans.comparison') %></h2>
-    <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+    <div class="hidden rounded-xl border border-n-weak bg-n-solid-1 md:block">
+      <% plans.each_slice(4) do |group| %>
+        <%= render "table", caption: t('super_admin.plans.comparison'), compact: true do %>
+          <thead>
+            <tr>
+              <th scope="col"><%= t('super_admin.plans.comparison') %></th>
+              <% group.each do |plan| %>
+                <th scope="col" title="<%= plan.name %>"><%= link_to plan.name, super_admin_plan_path(plan) %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% %w[price_monthly price_yearly accounts].each do |key| %>
+              <tr>
+                <td title="<%= t("super_admin.plans.#{key}") %>"><%= t("super_admin.plans.#{key}") %></td>
+                <% group.each do |plan| %>
+                  <td class="tabular-nums"><%= key == 'accounts' ? plan.accounts_count : number_to_currency(plan.public_send(key), unit: '$') %></td>
+                <% end %>
+              </tr>
+            <% end %>
+            <% Plan::LIMITS.each do |limit| %>
+              <% label = limit["label_#{I18n.locale}".to_sym] || limit[:label_en] %>
+              <tr>
+                <td title="<%= label %>"><%= label %></td>
+                <% group.each do |plan| %>
+                  <% value = plan.limit(limit[:key]) %>
+                  <td class="tabular-nums"><%= value.nil? ? '?' : number_with_delimiter(value) %></td>
+                <% end %>
+              </tr>
+            <% end %>
+            <% Plan::FEATURES.each do |feature| %>
+              <% label = feature["label_#{I18n.locale}".to_sym] || feature[:label_en] %>
+              <tr>
+                <td title="<%= label %>"><%= label %></td>
+                <% group.each do |plan| %>
+                  <td><%= plan.feature_keys.include?(feature[:key]) ? '?' : '?' %></td>
+                <% end %>
+              </tr>
+            <% end %>
+            <tr>
+              <td title="<%= t('super_admin.plans.copilot_allowance') %>"><%= t('super_admin.plans.copilot_allowance') %></td>
+              <% group.each do |plan| %>
+                <td><%= plan.copilot_available? ? '?' : '?' %></td>
+              <% end %>
+            </tr>
+          </tbody>
+        <% end %>
+      <% end %>
+    </div>
+    <div class="grid grid-cols-1 items-start gap-3 md:hidden">
       <% plans.each do |plan| %>
         <div class="min-w-0 break-words">
           <%= render "card", title: plan.name do %>
