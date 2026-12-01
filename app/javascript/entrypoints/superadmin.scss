@@ -65,23 +65,30 @@ main form {
     [data-field]:has(> div > input[type='checkbox']) {
     @apply flex items-center justify-between gap-4;
 
+    // scss-lint:disable QualifyingElement
     input[type='checkbox'] {
       @apply mt-0;
     }
+    // scss-lint:enable QualifyingElement
   }
 
   input,
   select {
+    // scss-lint:disable PropertySpelling
     color-scheme: light;
+    // scss-lint:enable PropertySpelling
   }
 }
 
 .dark main form {
   input,
   select {
+    // scss-lint:disable PropertySpelling
     color-scheme: dark;
+    // scss-lint:enable PropertySpelling
   }
 }
+
 @import '../dashboard/assets/scss/next-colors';
 @import '../dashboard/assets/scss/typography';
 @import 'shared/assets/fonts/InterDisplay/inter-display';
