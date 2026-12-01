@@ -34,6 +34,64 @@ en:
     attributes:
       plan:
         is_recommended: 'Recommended plan'
+        name: 'Name'
+        slug: 'URL identifier'
+        description: 'Description'
+        coming_soon: 'Coming soon'
+        feature_keys: 'Included features'
+        limit_values: 'Usage limits'
+        price_monthly: :super_admin.plans.price_monthly
+        price_yearly: :super_admin.plans.price_yearly
+        is_default_trial: 'Default trial plan'
+        addon_agent_price: 'Additional agent price (USD)'
+        addon_bot_price: 'Additional bot price (USD)'
+        addon_inbox_price: 'Additional inbox price (USD)'
+        addon_storage_100mb_price: 'Additional storage price: 100 MB (USD)'
+        addon_storage_250mb_price: 'Additional storage price: 250 MB (USD)'
+        credit_unit_price: 'Price per credit (USD)'
+        is_active: 'Active'
+        is_public: 'Publicly listed'
+        display_order: 'Display order'
+      extra_pack:
+        bucket: 'Credit category'
+        units: 'Credits included'
+        price_usd: 'Price (USD)'
+        active: 'Active'
+        display_order: 'Display order'
+      ai_model_price:
+        model: :super_admin.ai_usage.model
+        input_per_million: 'Input price per million tokens (USD)'
+        cached_input_per_million: 'Cached input price per million tokens (USD)'
+        output_per_million: 'Output price per million tokens (USD)'
+        effective_from: 'Effective from'
+        active: 'Active'
+      account_plan_usage:
+        account: :super_admin.ai_usage.account
+        plan: :super_admin.account_features.plan
+        closed_at: 'Closed at'
+        responses_consumed: 'AI responses used'
+        copilot_responses_consumed: 'Copilot responses used'
+        internal_calls_consumed: 'Internal AI calls used'
+        customer_responses_consumed: 'Customer responses used'
+        documents_consumed: 'Documents used'
+        limit_responses: 'AI response limit'
+        limit_copilot_responses: 'Copilot response limit'
+        limit_internal_calls: 'Internal AI call limit'
+        limit_documents: 'Document limit'
+        period_start: 'Period start'
+        period_end: 'Period end'
+      account_extra_balance:
+        account: :super_admin.ai_usage.account
+        source: :super_admin.account_features.source
+        bucket: 'Credit category'
+        units_total: 'Total credits'
+        units_remaining: 'Remaining credits'
+        expires_at: :super_admin.account_features.expires_at
+        extra_pack: 'Extra pack'
+        external_reference: 'External reference'
+      account:
+        plan: :super_admin.account_features.plan
+        web_widget_branding: 'Web widget branding'
   onboarding:
     assistant:
       invalid: 'Invalid assistant details'

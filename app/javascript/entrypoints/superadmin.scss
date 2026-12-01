@@ -1,5 +1,76 @@
 @config "../../../tailwind.superadmin.config.js";
 @import '../dashboard/assets/scss/super_admin/index';
+
+// Administrate's fallback number/date fields emit legacy label/control pairs
+// without a field-unit wrapper. Keep them in the same flow as data-field.
+main form {
+  .field-unit__label,
+  .field-unit__field {
+    @apply float-none clear-both m-0 w-full max-w-none min-w-0 text-start px-5;
+  }
+
+  .field-unit__label {
+    @apply pt-4 pb-1.5 text-label text-n-slate-12;
+  }
+
+  .field-unit__field {
+    @apply pb-4 border-t-0;
+  }
+
+  .field-unit__field input {
+    @apply block min-h-9 w-full min-w-0 rounded-lg border border-n-slate-6 bg-n-solid-1 px-3 py-1.5 text-body-main text-n-slate-12 outline-none transition-colors;
+    @apply placeholder:text-n-slate-10 touch:min-h-11 touch:text-base;
+    @apply hover:border-n-slate-8 focus:border-n-brand focus:ring-2 focus:ring-n-brand/25;
+    @apply disabled:cursor-not-allowed disabled:bg-n-slate-3 disabled:text-n-slate-10;
+  }
+
+  &:is(
+      .new_plan,
+      .edit_plan,
+      .new_extra_pack,
+      .edit_extra_pack,
+      .new_ai_model_price,
+      .edit_ai_model_price,
+      .new_account_extra_balance,
+      .new_account,
+      .edit_account
+    )
+    [data-field] {
+    @apply clear-both min-w-0 grid-cols-1;
+
+    > div {
+      @apply max-w-none min-w-0;
+    }
+  }
+
+  &:is(
+      .new_plan,
+      .edit_plan,
+      .new_extra_pack,
+      .edit_extra_pack,
+      .new_ai_model_price,
+      .edit_ai_model_price
+    )
+    [data-field]:has(> div > input[type='checkbox']) {
+    @apply flex items-center justify-between gap-4;
+
+    input[type='checkbox'] {
+      @apply mt-0;
+    }
+  }
+
+  input,
+  select {
+    color-scheme: light;
+  }
+}
+
+.dark main form {
+  input,
+  select {
+    color-scheme: dark;
+  }
+}
 @import '../dashboard/assets/scss/next-colors';
 @import '../dashboard/assets/scss/typography';
 @import 'shared/assets/fonts/InterDisplay/inter-display';
