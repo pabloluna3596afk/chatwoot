@@ -142,7 +142,16 @@ describe('Citas screen', () => {
     ).toHaveLength(4);
   });
 
-  it('keeps the new Spanish and English screen keys in parity', () => {
-    expect(keyPaths(en.CITAS_SCREEN)).toEqual(keyPaths(es.CITAS_SCREEN));
+  it('keeps English sources for Spanish keys while Crowdin catches up', () => {
+    expect(keyPaths(en.CITAS_SCREEN)).toEqual(
+      expect.arrayContaining(keyPaths(es.CITAS_SCREEN))
+    );
+    const { t } = createI18n({
+      legacy: false,
+      locale: 'es',
+      fallbackLocale: 'en',
+      messages: { en, es },
+    }).global;
+    expect(t('CITAS_SCREEN.SUBMIT.WABA_ID', { id: 'A1' })).toBe('WABA ID: A1');
   });
 });

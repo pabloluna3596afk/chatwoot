@@ -58,6 +58,7 @@ class Calendar::TemplateDrafts::Status
     draft = @account.whatsapp_template_drafts.find_by(id: saved['draft_id'])
     targets = destination_summary(function)
     saved.reverse_merge('status' => 'pending', 'draft_id' => nil).merge(
+      'draft_name' => draft&.name, 'draft_language' => draft&.language,
       'draft_exists' => draft.present?, 'archived' => draft&.archived_at.present?
     ).merge(targets).merge(language_status(saved.fetch('prepared_language', preparation['language'])))
          .merge(resource_status(saved, draft)).merge(submission_status(draft))

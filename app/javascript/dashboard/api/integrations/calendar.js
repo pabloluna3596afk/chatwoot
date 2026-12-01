@@ -51,8 +51,8 @@ class CalendarAPI extends ApiClient {
     return axios.patch(`${this.url}/invitation`, { template, location });
   }
 
-  getTemplateDrafts() {
-    return axios.get(`${this.url}/template_drafts`);
+  getTemplateDrafts({ signal } = {}) {
+    return axios.get(`${this.url}/template_drafts`, { signal });
   }
 
   prepareTemplateDrafts(language) {

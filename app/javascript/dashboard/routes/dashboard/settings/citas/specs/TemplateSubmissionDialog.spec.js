@@ -166,4 +166,69 @@ describe('TemplateSubmissionDialog', () => {
       wrapper.get('[data-testid="submit-templates"]').attributes('disabled')
     ).toBeDefined();
   });
+  it('shows WABA identity, all affected numbers and template identity', async () => {
+    const wrapper = render({
+      accounts: [{ ...accounts[1], number: '+200, +201' }],
+      templates: templates.map(template => ({
+        ...template,
+        name: `cita_${template.key}`,
+        language: 'es',
+      })),
+    });
+    await wrapper.vm.open();
+    expect(
+      wrapper.get('[data-testid="submission-destination"]').text()
+    ).toContain('Support');
+    expect(wrapper.text()).toContain('WABA ID: two');
+    expect(wrapper.text()).toContain('Affected numbers: +200, +201');
+    expect(wrapper.text()).toContain('cita_confirmation / es');
+  });
+
+  it('preserves destination and explicit selections through refresh and reopening', async () => {
+    const wrapper = render({ accounts });
+    await wrapper.vm.open();
+    await wrapper.findAll('input')[1].setValue(false);
+    await wrapper.setProps({
+      accounts: accounts.map(account => ({ ...account })),
+    });
+    await wrapper.get('[data-testid="submit-templates"]').trigger('click');
+    expect(wrapper.emitted('submit')[0][0].functions).toEqual(['confirmation']);
+    await wrapper.setProps({
+      accounts: accounts.map(account =>
+        account.waba_id === 'two'
+          ? {
+              ...account,
+              templates: {
+                ...account.templates,
+                confirmation: { state: 'review' },
+              },
+            }
+          : account
+      ),
+    });
+    wrapper.findComponent(DialogStub).vm.close();
+    await wrapper.vm.open();
+    expect(wrapper.get('select').element.value).toBe('two');
+    expect(
+      wrapper.get('[data-testid="submit-templates"]').attributes('disabled')
+    ).toBeDefined();
+    expect(wrapper.text()).toContain(en.CITAS_SCREEN.SUBMIT.NONE_SELECTED);
+    await wrapper.get('select').setValue('three');
+    await wrapper.get('[data-testid="submit-templates"]').trigger('click');
+    expect(wrapper.emitted('submit')[1][0]).toEqual({
+      waba_ids: ['three'],
+      functions: ['reminder'],
+    });
+  });
+
+  it('does not silently replace a destination that disappears on refresh', async () => {
+    const wrapper = render({ accounts });
+    await wrapper.vm.open();
+    await wrapper.setProps({ accounts: [accounts[2]] });
+    expect(
+      wrapper.get('[data-testid="submit-templates"]').attributes('disabled')
+    ).toBeDefined();
+    await wrapper.get('[data-testid="submit-templates"]').trigger('click');
+    expect(wrapper.emitted('submit')).toBeUndefined();
+  });
 });

@@ -35,7 +35,12 @@ const pendingTemplates = computed(() =>
       )
   )
 );
-const selectedCount = computed(() => selectedTemplates.value.length);
+const sendableTemplates = computed(() =>
+  pendingTemplates.value.filter(template =>
+    selectedTemplates.value.includes(template.key)
+  )
+);
+const selectedCount = computed(() => sendableTemplates.value.length);
 const templateDisabled = template =>
   !template.draftExists ||
   !['unsent', 'rejected', 'failed'].includes(
@@ -101,32 +106,18 @@ const setAccount = wabaId => {
 watch(
   () => props.accounts,
   accounts => {
-    if (!accounts.some(account => account.waba_id === selectedWaba.value)) {
+    if (!selectedWaba.value) {
       const firstPending = accounts.find(account =>
         Object.values(account.templates || {}).some(item =>
           ['unsent', 'rejected', 'failed'].includes(item.state)
         )
       );
       setAccount(firstPending?.waba_id || accounts[0]?.waba_id);
-      return;
     }
-    const pending = new Set(
-      pendingTemplates.value.map(template => template.key)
-    );
-    const remaining = selectedTemplates.value.filter(key => pending.has(key));
-    selectedTemplates.value = remaining.length
-      ? remaining
-      : pendingTemplates.value.map(template => template.key);
   },
   { immediate: true, deep: true }
 );
 const open = async () => {
-  const firstPending = props.accounts.find(account =>
-    Object.values(account.templates || {}).some(item =>
-      ['unsent', 'rejected', 'failed'].includes(item.state)
-    )
-  );
-  setAccount(firstPending?.waba_id || props.accounts[0]?.waba_id);
   await dialog.value?.open();
   await nextTick();
   const focusTarget =
@@ -137,11 +128,15 @@ const open = async () => {
 };
 const selectAccount = wabaId => setAccount(wabaId);
 const submit = () => {
-  if (props.isLoading || !selectedTemplates.value.length || !selectedWaba.value)
+  if (
+    props.isLoading ||
+    !sendableTemplates.value.length ||
+    !currentAccount.value
+  )
     return;
   emit('submit', {
     waba_ids: [selectedWaba.value],
-    functions: [...selectedTemplates.value],
+    functions: sendableTemplates.value.map(template => template.key),
   });
 };
 defineExpose({
@@ -159,14 +154,17 @@ defineExpose({
     :description="description"
     :cancel-button-label="$t('CITAS_SCREEN.SUBMIT.CANCEL')"
     :confirm-button-label="$t('CITAS_SCREEN.SUBMIT.SEND')"
-    :disable-confirm-button="!selectedCount || !pendingTemplates.length"
+    :disable-confirm-button="!sendableTemplates.length || !currentAccount"
     :is-loading="isLoading"
     body-scroll
     @confirm="submit"
     @close="emit('close')"
   >
     <div class="flex flex-col gap-4">
-      <div v-if="accounts.length > 1" class="flex flex-col gap-1">
+      <div
+        v-if="accounts.length > 1 || (!currentAccount && accounts.length)"
+        class="flex flex-col gap-1"
+      >
         <label class="text-sm font-medium text-n-slate-12">{{
           $t('CITAS_SCREEN.SUBMIT.ACCOUNT')
         }}</label>
@@ -176,6 +174,7 @@ defineExpose({
           :options="options"
           :show-search="false"
           :allow-deselect="false"
+          :disabled="isLoading"
           :aria-label="$t('CITAS_SCREEN.SUBMIT.ACCOUNT')"
           @update:model-value="setAccount"
         />
@@ -190,6 +189,21 @@ defineExpose({
           />
           {{ accountSummary.text }}
         </span>
+      </div>
+      <div
+        v-if="currentAccount"
+        class="grid gap-1 rounded-lg border border-n-weak bg-n-alpha-1 p-3 text-body-main break-words"
+        data-testid="submission-destination"
+      >
+        <strong class="text-n-slate-12">{{
+          currentAccount.name || currentAccount.waba_id
+        }}</strong>
+        <span class="text-n-slate-11">{{
+          $t('CITAS_SCREEN.SUBMIT.WABA_ID', { id: currentAccount.waba_id })
+        }}</span>
+        <span class="text-n-slate-11">{{
+          $t('CITAS_SCREEN.SUBMIT.NUMBERS', { numbers: currentAccount.number })
+        }}</span>
       </div>
       <p class="m-0 text-body-main text-n-slate-11">
         {{ $t('CITAS_SCREEN.SUBMIT.TEMPLATES') }}
@@ -217,7 +231,12 @@ defineExpose({
           <span
             class="flex min-w-0 flex-1 items-center justify-between gap-3 text-body-main text-n-slate-12"
           >
-            {{ template.title }}
+            <span class="min-w-0 break-words">
+              {{ template.title }}
+              <span class="block text-sm text-n-slate-11">{{
+                [template.name, template.language].filter(Boolean).join(' / ')
+              }}</span>
+            </span>
             <span
               class="flex min-w-0 items-center gap-2 text-sm text-n-slate-11"
             >
@@ -268,7 +287,7 @@ defineExpose({
           intent="primary"
           type="button"
           :label="$t('CITAS_SCREEN.SUBMIT.SEND')"
-          :disabled="!selectedCount || !pendingTemplates.length || isLoading"
+          :disabled="!sendableTemplates.length || !currentAccount || isLoading"
           :is-loading="isLoading"
           data-testid="submit-templates"
           @click="submit"
