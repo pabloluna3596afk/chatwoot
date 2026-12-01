@@ -11,6 +11,7 @@ import FilterDropdown from 'dashboard/components-next/filter-dropdown/FilterDrop
 import InboxesAPI from 'dashboard/api/inboxes';
 import WhatsappTemplatesAPI from 'dashboard/api/whatsappTemplates';
 import DraftsAPI from 'dashboard/api/whatsappTemplateDrafts';
+import CalendarAPI from 'dashboard/api/integrations/calendar';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { useAlert } from 'dashboard/composables';
 import { ref } from 'vue';
@@ -52,6 +53,7 @@ vi.mock('dashboard/composables/useWhatsAppTemplateSync', () => ({
           channel_id: 70,
           provider_config: { business_account_id: 'waba-a' },
           name: 'Support',
+          phone_number: '+100',
           provider: 'whatsapp_cloud',
           channel_type: 'Channel::Whatsapp',
         },
@@ -61,6 +63,11 @@ vi.mock('dashboard/composables/useWhatsAppTemplateSync', () => ({
     isSyncing: false,
     syncTemplates: vi.fn(),
   }),
+}));
+vi.mock('dashboard/api/integrations/calendar', () => ({
+  default: {
+    getTemplateDrafts: vi.fn().mockResolvedValue({ data: { results: {} } }),
+  },
 }));
 vi.mock('dashboard/api/inboxes', () => ({
   default: { getMessageTemplates: vi.fn() },
@@ -131,6 +138,165 @@ describe('Templates page', () => {
     await flushPromises();
     return wrapper;
   };
+
+  it.each([
+    ['usable', 'submitted'],
+    ['usable', 'APPROVED'],
+    ['incompatible', 'submitted'],
+    ['incompatible', 'APPROVED'],
+  ])(
+    'groups source, copy and mirror with %s availability and %s filtering',
+    async (state, status) => {
+      const source = {
+        ...draftFromForm(emptyForm(), []),
+        id: 31,
+        name: 'appointment',
+        language: 'es',
+        status: 'draft',
+        submissions: [],
+      };
+      const copy = {
+        ...source,
+        id: 32,
+        source_draft_id: 31,
+        waba_id: 'waba-a',
+        status: 'submitted',
+        lock_version: 0,
+        submissions: [
+          {
+            revision: 0,
+            remote_id: 'meta-1',
+            remote_status: 'APPROVED',
+            waba_id: 'waba-a',
+            language: 'es',
+          },
+        ],
+      };
+      DraftsAPI.get.mockResolvedValue({
+        data: { payload: [source, copy], meta: { total_count: 2 } },
+      });
+      CalendarAPI.getTemplateDrafts.mockResolvedValueOnce({
+        data: {
+          effective_language: 'es',
+          results: {
+            confirmation: {
+              destinations: [{ draft_id: 32, waba_id: 'waba-a', state }],
+            },
+          },
+        },
+      });
+      const wrapper = await render([
+        {
+          id: 'meta-1',
+          name: 'appointment',
+          language: 'es',
+          status: 'APPROVED',
+          category: 'UTILITY',
+          components: [{ type: 'BODY', text: 'Hello' }],
+        },
+      ]);
+      expect(wrapper.findComponent(TemplatesTable).props('total')).toBe(1);
+      const destinations = wrapper.findAll(
+        '[data-testid="template-destination"]'
+      );
+      expect(destinations).toHaveLength(2);
+      expect(destinations[0].text()).toContain('GROUPS.SOURCE');
+      expect(destinations[1].text()).toContain('GROUPS.COPY');
+      expect(destinations[1].text()).toContain('GROUPS.META');
+      expect(destinations[1].text()).toContain('waba-a');
+      expect(destinations[1].text()).toContain('+100');
+      expect(destinations[1].text()).toContain(
+        state === 'usable' ? 'GROUPS.READY' : 'GROUPS.NOT_READY'
+      );
+      const actions = destinations[1].findAllComponents(TemplateRowActions);
+      expect(actions).toHaveLength(2);
+      await actions[0].get('[data-action="edit"]').trigger('click');
+      expect(openDraft).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 32 })
+      );
+      await actions[1].get('[data-action="edit"]').trigger('click');
+      expect(openBindings).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'meta-1' })
+      );
+      await actions[1].get('[data-action="duplicate"]').trigger('click');
+      expect(openDuplicate).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'meta-1' })
+      );
+      expect(WhatsappTemplatesAPI.createTemplate).not.toHaveBeenCalled();
+      const filter = wrapper.findComponent('[data-testid="status-filter"]');
+      filter.vm.$emit('update:modelValue', status);
+      await flushPromises();
+      const visible = wrapper.findAll('[data-testid="template-destination"]');
+      expect(visible).toHaveLength(1);
+      expect(visible[0].findAllComponents(TemplateRowActions)).toHaveLength(2);
+      expect(visible[0].text()).toContain('GROUPS.META');
+      await visible[0]
+        .findAll('button')
+        .find(button => button.text().includes('GROUPS.OPEN_REMOTE'))
+        .trigger('click');
+      expect(openForm).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'meta-1' })
+      );
+      wrapper.unmount();
+    }
+  );
+
+  it('does not show historical approval on a failed current revision without a remote id', async () => {
+    DraftsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            ...draftFromForm(emptyForm(), []),
+            id: 32,
+            name: 'appointment',
+            language: 'es',
+            waba_id: 'waba-a',
+            lock_version: 1,
+            status: 'failed',
+            submissions: [
+              {
+                revision: 1,
+                status: 'failed',
+                waba_id: 'waba-a',
+                language: 'es',
+              },
+              {
+                revision: 0,
+                remote_id: 'meta-1',
+                remote_status: 'APPROVED',
+                waba_id: 'waba-a',
+                language: 'es',
+              },
+            ],
+          },
+        ],
+        meta: { total_count: 1 },
+      },
+    });
+    const wrapper = await render([
+      {
+        id: 'meta-1',
+        name: 'appointment',
+        language: 'es',
+        status: 'APPROVED',
+        category: 'UTILITY',
+        components: [{ type: 'BODY', text: 'Hello' }],
+      },
+    ]);
+    expect(
+      wrapper.findAll('[data-testid="template-destination"]')
+    ).toHaveLength(2);
+    wrapper
+      .findComponent('[data-testid="status-filter"]')
+      .vm.$emit('update:modelValue', 'failed');
+    await flushPromises();
+    const visible = wrapper.findAll('[data-testid="template-destination"]');
+    expect(visible).toHaveLength(1);
+    expect(visible[0].text()).not.toContain('APPROVED');
+    expect(visible[0].text()).not.toContain('GROUPS.OPEN_REMOTE');
+    expect(visible[0].findAllComponents(TemplateRowActions)).toHaveLength(1);
+    wrapper.unmount();
+  });
 
   it('leaves task recovery to the global tray instead of the templates list', async () => {
     DraftsAPI.get.mockResolvedValue({
@@ -306,7 +472,9 @@ describe('Templates page', () => {
     const actions = wrapper.findAllComponents(TemplateRowActions);
     expect(actions[0].props('canEdit')).toBe(true);
     expect(
-      wrapper.findAll('tbody [data-testid="template-pending"]')
+      wrapper.findAll(
+        '[data-testid="template-groups"] [data-testid="template-pending"]'
+      )
     ).toHaveLength(2);
     await wrapper.get('button[aria-pressed]').trigger('click');
     const table = wrapper.findComponent(TemplatesTable);
@@ -393,7 +561,7 @@ describe('Templates page', () => {
     ).toBe(false);
     await wrapper.get('[data-testid="page-create"]').trigger('click');
     expect(openForm).toHaveBeenCalled();
-    await wrapper.get('tbody tr').trigger('click');
+    await wrapper.get('[data-testid="open-template"]').trigger('click');
     expect(openForm).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'template_0' })
     );
@@ -500,9 +668,10 @@ describe('Templates page', () => {
     role.value = false;
     const wrapper = await render();
     expect(DraftsAPI.get).not.toHaveBeenCalled();
+    expect(CalendarAPI.getTemplateDrafts).not.toHaveBeenCalled();
     expect(wrapper.findComponent(TemplateRowActions).exists()).toBe(false);
     expect(wrapper.find('[data-testid="page-create"]').exists()).toBe(false);
-    await wrapper.get('tbody tr').trigger('click');
+    await wrapper.get('[data-testid="open-template"]').trigger('click');
     expect(openPreview).toHaveBeenCalled();
     wrapper.unmount();
   });

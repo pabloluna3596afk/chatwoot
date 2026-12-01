@@ -54,4 +54,55 @@ RSpec.describe 'Calendar template submission API', type: :request do
     expect(response.parsed_body['failed']).to include(hash_including('reason' => 'submission_failed'))
     expect(response.body).not_to include('secret queue details')
   end
+
+  context 'with account A owning A1/A2 and account B owning B1' do
+    let!(:second_destination) do
+      create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                validate_provider_config: false, provider_config: { 'business_account_id' => 'A2' }, message_templates: [])
+    end
+    let!(:foreign_destination) do
+      create(:channel_whatsapp, provider: 'whatsapp_cloud', sync_templates: false,
+                                validate_provider_config: false, provider_config: { 'business_account_id' => 'B1' }, message_templates: [])
+    end
+
+    before do
+      second_destination.update!(provider_config: second_destination.provider_config.merge('business_account_id' => 'A2'))
+      foreign_destination.update!(provider_config: foreign_destination.provider_config.merge('business_account_id' => 'B1'))
+    end
+
+    it 'creates exactly one submission and job only for the selected A1 destination' do
+      expect { post path, headers: admin.create_new_auth_token, params: params, as: :json }
+        .to change(WhatsappTemplateSubmission, :count).by(1)
+        .and have_enqueued_job(Whatsapp::SubmitTemplateDraftJob).exactly(:once)
+
+      expect(response).to have_http_status(:accepted)
+      expect(WhatsappTemplateSubmission.where(account: account).pluck(:waba_id)).to eq(['waba-1'])
+      expect(foreign_destination.account.whatsapp_template_drafts.count).to eq(0)
+      expect(second_destination.reload.message_templates).to eq([])
+      expect(foreign_destination.reload.message_templates).to eq([])
+    end
+
+    it 'rejects a mixed A1/B1 selection before creating any submission or job' do
+      expect do
+        post path, headers: admin.create_new_auth_token,
+                   params: { functions: %w[confirmation], waba_ids: %w[waba-1 B1] }, as: :json
+      end.not_to change(WhatsappTemplateSubmission, :count)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(Whatsapp::SubmitTemplateDraftJob).not_to have_been_enqueued
+      expect(account.whatsapp_template_drafts.where.not(waba_id: nil)).to be_empty
+      expect(foreign_destination.account.whatsapp_template_drafts.count).to eq(0)
+    end
+
+    it 'creates one submission and job when two numbers share A1' do
+      sibling = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                          validate_provider_config: false, provider_config: channel.provider_config)
+      sibling.update!(provider_config: channel.provider_config)
+      expect { post path, headers: admin.create_new_auth_token, params: params, as: :json }
+        .to change(WhatsappTemplateSubmission, :count).by(1)
+        .and have_enqueued_job(Whatsapp::SubmitTemplateDraftJob).exactly(:once)
+      expect(response).to have_http_status(:accepted)
+      expect(response.parsed_body['submissions'].size).to eq(1)
+      expect(response.parsed_body['submissions'].sole['waba_id']).to eq('waba-1')
+    end
+  end
 end

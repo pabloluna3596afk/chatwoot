@@ -176,7 +176,7 @@ describe('CitasStepMessages', () => {
     expect(CalendarAPI.updateReminderEnabled).toHaveBeenCalledWith(true);
   });
 
-  it('moves to another account with pending templates after a successful send', async () => {
+  it('keeps the destination selected after a successful send', async () => {
     const accountData = {
       effective_language: 'en',
       results: Object.fromEntries(
@@ -236,11 +236,11 @@ describe('CitasStepMessages', () => {
     });
     expect(
       wrapper.findComponent(SubmissionDialogStub).vm.setAccount
-    ).toHaveBeenCalledWith('b');
-    expect(wrapper.text()).toContain('Choose another account.');
+    ).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain('This destination remains selected.');
   });
 
-  it('closes after the refresh shows no remaining pending templates', async () => {
+  it('keeps the dialog open after the refresh shows no remaining pending templates', async () => {
     const approvedData = {
       ...data,
       results: Object.fromEntries(
@@ -273,7 +273,7 @@ describe('CitasStepMessages', () => {
 
     expect(
       wrapper.findComponent(SubmissionDialogStub).vm.close
-    ).toHaveBeenCalled();
+    ).not.toHaveBeenCalled();
   });
 
   it('keeps the dialog open and reports partial and network failures', async () => {

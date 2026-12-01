@@ -97,6 +97,8 @@ const reviewNotice = computed(() =>
 const templates = computed(() => [
   {
     key: 'confirmation',
+    name: props.templateData?.results?.confirmation?.draft_name,
+    language: props.templateData?.results?.confirmation?.draft_language,
     title: t('CALENDAR_ACTIVATION_KIT.CONFIRMATION'),
     draftExists: Boolean(
       props.templateData?.results?.confirmation?.draft_exists
@@ -104,6 +106,8 @@ const templates = computed(() => [
   },
   {
     key: 'cancellation',
+    name: props.templateData?.results?.cancellation?.draft_name,
+    language: props.templateData?.results?.cancellation?.draft_language,
     title: t('CALENDAR_ACTIVATION_KIT.CANCELLATION'),
     draftExists: Boolean(
       props.templateData?.results?.cancellation?.draft_exists
@@ -111,6 +115,8 @@ const templates = computed(() => [
   },
   {
     key: 'reminder',
+    name: props.templateData?.results?.reminder?.draft_name,
+    language: props.templateData?.results?.reminder?.draft_language,
     title: t('CALENDAR_ACTIVATION_KIT.REMINDER'),
     draftExists: Boolean(props.templateData?.results?.reminder?.draft_exists),
   },
@@ -120,12 +126,6 @@ const accountByWaba = wabaId =>
     account => account.waba_id === String(wabaId)
   );
 const isPending = state => ['unsent', 'rejected', 'failed'].includes(state);
-const accountHasPending = account =>
-  Boolean(account) &&
-  templates.value.some(
-    template =>
-      template.draftExists && isPending(account.templates[template.key]?.state)
-  );
 const hasPending = computed(
   () =>
     props.templateData?.results &&
@@ -302,28 +302,10 @@ const submit = async selection => {
       });
       return;
     }
-    const otherPending = templateState.value.accounts.find(
-      account =>
-        account.waba_id !== selection.waba_ids[0] && accountHasPending(account)
-    );
-    const current = templateState.value.accounts.find(
-      account => account.waba_id === selection.waba_ids[0]
-    );
-    const next = otherPending || (accountHasPending(current) ? current : null);
-    if (next) {
-      dialog.value?.setAccount(next.waba_id);
-      const params = {
-        n: selection.functions.length,
-        account: next.name || next.number || '',
-      };
-      feedback.value =
-        next.waba_id === current?.waba_id
-          ? t('CITAS_SCREEN.SUBMIT.SENT_REMAINING', params)
-          : t('CITAS_SCREEN.SUBMIT.SENT_NEXT', params);
-      return;
-    }
-    dialog.value?.close();
-    useAlert(t('CITAS_SCREEN.SUBMIT.SENT', { n: selection.functions.length }));
+    feedback.value = t('CITAS_SCREEN.SUBMIT.SENT_STAY', {
+      n: selection.functions.length,
+      id: selection.waba_ids[0],
+    });
   } catch {
     submitError.value = true;
   } finally {

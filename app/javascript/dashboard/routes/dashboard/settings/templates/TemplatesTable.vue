@@ -1,4 +1,5 @@
 <script setup>
+import Button from 'dashboard/components-next/button/Button.vue';
 import BaseTable from 'dashboard/components-next/table/BaseTable.vue';
 import BaseTableRow from 'dashboard/components-next/table/BaseTableRow.vue';
 import BaseTableCell from 'dashboard/components-next/table/BaseTableCell.vue';
@@ -6,6 +7,7 @@ import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 
 defineProps({
+  grouped: Boolean,
   cardsOnMobile: { type: Boolean, default: false },
   columns: { type: Array, required: true },
   items: { type: Array, required: true },
@@ -37,7 +39,55 @@ const columnClasses = key => {
 
 <template>
   <div>
+    <div v-if="grouped" class="grid gap-3" data-testid="template-groups">
+      <article
+        v-for="group in items"
+        :key="group.key"
+        class="min-w-0 rounded-xl border border-n-weak bg-n-solid-1"
+      >
+        <h3
+          class="m-0 border-b border-n-weak px-4 py-3 text-heading-3 text-n-slate-12 break-words"
+        >
+          {{
+            group.name ||
+            group.title ||
+            $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.UNTITLED')
+          }}
+          <span class="text-body-main text-n-slate-11">
+            {{ group.language }}
+          </span>
+        </h3>
+        <div class="divide-y divide-n-weak">
+          <div
+            v-for="item in group.members"
+            :key="item.key"
+            class="grid min-w-0 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4"
+            data-testid="template-destination"
+          >
+            <div
+              v-for="column in columns"
+              :key="column.key"
+              class="min-w-0 break-words"
+            >
+              <div class="mb-1 text-xs text-n-slate-11">{{ column.label }}</div>
+              <div class="text-sm text-n-slate-12">
+                <slot :name="column.key" :item="item">
+                  {{ item[column.key] }}
+                </slot>
+              </div>
+            </div>
+            <Button
+              intent="link"
+              :label="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN')"
+              data-testid="open-template"
+              @click="emit('open', item)"
+            />
+          </div>
+        </div>
+      </article>
+    </div>
     <BaseTable
+      v-else
       :class="{ 'hidden md:block': cardsOnMobile }"
       :headers="['', ...columns.map(column => column.label)]"
       :items="items"
@@ -80,7 +130,7 @@ const columnClasses = key => {
       </template>
     </BaseTable>
     <div
-      v-if="cardsOnMobile"
+      v-if="cardsOnMobile && !grouped"
       class="grid gap-3 md:hidden"
       data-testid="template-cards"
     >

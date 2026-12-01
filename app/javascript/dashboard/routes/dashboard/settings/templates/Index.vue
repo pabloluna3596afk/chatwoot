@@ -11,6 +11,13 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { useWhatsAppTemplateSync } from 'dashboard/composables/useWhatsAppTemplateSync';
 import InboxesAPI from 'dashboard/api/inboxes';
 import WhatsappTemplatesAPI from 'dashboard/api/whatsappTemplates';
+import CalendarAPI from 'dashboard/api/integrations/calendar';
+import {
+  groupTemplateRows,
+  appointmentAvailability,
+  templateOrigin,
+} from './templateGroups';
+import Button from 'dashboard/components-next/button/Button.vue';
 import DraftsAPI from 'dashboard/api/whatsappTemplateDrafts';
 import { draftRow, LOCAL_STATUSES, META_STATUSES } from './templateDrafts';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -81,6 +88,17 @@ const canEdit = template =>
 
 const templates = ref([]);
 const drafts = ref([]);
+const appointmentData = ref(null);
+const originLabels = computed(() => ({
+  SOURCE: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.SOURCE'),
+  COPY: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.COPY'),
+  META: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.META'),
+}));
+const availabilityLabels = computed(() => ({
+  READY: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.READY'),
+  NOT_READY: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.NOT_READY'),
+  UNKNOWN: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.UNKNOWN'),
+}));
 const allTemplates = computed(() => [
   ...(isAdmin.value
     ? drafts.value.map(draft => draftRow(draft, cloudInboxes.value))
@@ -104,7 +122,7 @@ const stateOptions = computed(() => [
   })),
 ]);
 const remoteStatus = item =>
-  item.isLocalDraft ? item.remoteStatus : item.status;
+  item.mirror?.status || (item.isLocalDraft ? item.remoteStatus : item.status);
 const remoteStatusLabel = item => {
   const status = remoteStatus(item);
   if (!status) return formatTemplateLabel(null);
@@ -139,22 +157,30 @@ const categoryOptions = computed(() => [
 ]);
 const columns = computed(() => {
   const labels = {
+    NAME: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.ORIGIN'),
     STATUS: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.LOCAL_STATUS'),
     UPDATED: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.LAST_EDITED'),
   };
   return templateTableColumns(t, ['LANGUAGE', 'TYPE'])
     .map(column => ({ ...column, label: labels[column.key] || column.label }))
-    .flatMap(column =>
-      column.key === 'STATUS'
-        ? [
-            column,
-            {
-              key: 'META_STATUS',
-              label: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.META_STATUS'),
-            },
-          ]
-        : [column]
-    );
+    .flatMap(column => {
+      if (column.key === 'STATUS') {
+        return [
+          column,
+          {
+            key: 'META_STATUS',
+            label: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.META_STATUS'),
+          },
+        ];
+      }
+      if (column.key === 'ACTIONS') {
+        return [
+          { key: 'CITAS', label: t('WHATSAPP_TEMPLATE_MGMT.GROUPS.CITAS') },
+          column,
+        ];
+      }
+      return [column];
+    });
 });
 const actionLabels = computed(() => ({
   edit: t('WHATSAPP_TEMPLATE_MGMT.EDIT'),
@@ -403,8 +429,29 @@ const filteredTemplates = computed(() => {
   return picoSearch(records, query, FUZZY_SEARCH_KEYS);
 });
 
+const groupedTemplates = computed(() => {
+  const positions = new Map(
+    filteredTemplates.value.map((item, index) => [item.key, index])
+  );
+  const position = group =>
+    Math.min(
+      ...group.members.flatMap(item => [
+        positions.get(item.key) ?? Infinity,
+        positions.get(item.mirror?.key) ?? Infinity,
+      ])
+    );
+  return groupTemplateRows(allTemplates.value)
+    .map(group => ({
+      ...group,
+      members: group.members.filter(
+        item => positions.has(item.key) || positions.has(item.mirror?.key)
+      ),
+    }))
+    .filter(group => group.members.length)
+    .sort((first, second) => position(first) - position(second));
+});
 const pagedTemplates = computed(() =>
-  filteredTemplates.value.slice(
+  groupedTemplates.value.slice(
     (templatePage.value - 1) * templatePageSize.value,
     templatePage.value * templatePageSize.value
   )
@@ -425,7 +472,7 @@ watch(
   }
 );
 watch(
-  () => filteredTemplates.value.length,
+  () => groupedTemplates.value.length,
   count => {
     templatePage.value = Math.min(
       templatePage.value,
@@ -444,6 +491,13 @@ const fetchTemplates = async () => {
       if (signal.aborted) return;
 
       if (isAdmin.value) {
+        try {
+          const { data } = await CalendarAPI.getTemplateDrafts({ signal });
+          if (!signal.aborted) appointmentData.value = data;
+        } catch {
+          if (!signal.aborted) appointmentData.value = null;
+        }
+        if (signal.aborted) return;
         try {
           const records = [];
           let page = 1;
@@ -760,32 +814,24 @@ onDeactivated(abortTemplateRequest);
         v-else-if="showTemplates"
         v-model:page="templatePage"
         v-model:page-size="templatePageSize"
+        grouped
         cards-on-mobile
         :columns="columns"
         :items="pagedTemplates"
-        :total="filteredTemplates.length"
+        :total="groupedTemplates.length"
         :page-size="templatePageSize"
         :per-page-options="[10, 25, 50]"
         @open="openPreview"
       >
         <template #NAME="{ item }">
-          <span class="flex w-full min-w-0 items-center gap-2">
-            <span
-              class="block min-w-0 flex-1 truncate text-heading-3 text-n-slate-12"
-              :title="
-                item.name ||
-                item.title ||
-                $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.UNTITLED')
-              "
-            >
-              {{
-                item.name ||
-                item.title ||
-                $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.UNTITLED')
-              }}
-            </span>
-            <TemplatePendingIndicator :template="item" />
+          <span class="text-body-main text-n-slate-12">{{
+            originLabels[templateOrigin(item)]
+          }}</span>
+          <span v-if="item.mirror" class="text-body-main text-n-slate-11">
+            {{ $t('WHATSAPP_TEMPLATE_MGMT.GROUPS.META') }}
           </span>
+          <span class="block text-xs text-n-slate-11">{{ item.id }}</span>
+          <TemplatePendingIndicator :template="item.mirror || item" />
         </template>
         <template #CATEGORY="{ item }">
           <span
@@ -817,6 +863,13 @@ onDeactivated(abortTemplateRequest);
           {{ typeLabels[templateTypeKey(item)] || formatTemplateLabel(null) }}
         </template>
         <template #INBOX="{ item }">
+          <span class="block">{{
+            item.waba_id ||
+            item.inboxes[0]?.provider_config?.business_account_id
+          }}</span>
+          <span v-for="inbox in item.inboxes" :key="inbox.id" class="block">{{
+            inbox.phone_number
+          }}</span>
           {{
             item.inboxNames ||
             item.waba_id ||
@@ -854,6 +907,13 @@ onDeactivated(abortTemplateRequest);
             {{ remoteStatusLabel(item) }}
           </span>
         </template>
+        <template #CITAS="{ item }">
+          <span class="text-body-main text-n-slate-11">{{
+            availabilityLabels[
+              appointmentAvailability(item, appointmentData) || 'UNKNOWN'
+            ]
+          }}</span>
+        </template>
         <template #ACTIONS="{ item }">
           <TemplateRowActions
             v-if="isAdmin"
@@ -864,6 +924,22 @@ onDeactivated(abortTemplateRequest);
             @duplicate="duplicateTemplate(item)"
             @delete="askDelete(item)"
           />
+          <div v-if="item.mirror" class="mt-2">
+            <Button
+              intent="link"
+              :label="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN_REMOTE')"
+              @click="openPreview(item.mirror)"
+            />
+            <TemplateRowActions
+              v-if="isAdmin"
+              :labels="rowLabels(item.mirror)"
+              :can-manage="canManage(item.mirror)"
+              :can-edit="canEdit(item.mirror)"
+              @edit="openEdit(item.mirror)"
+              @duplicate="duplicateTemplate(item.mirror)"
+              @delete="askDelete(item.mirror)"
+            />
+          </div>
         </template>
       </TemplatesTable>
     </template>

@@ -504,7 +504,7 @@ describe('LibraryPanel', () => {
     );
   });
 
-  it('keeps every English and Spanish template management translation path in sync', () => {
+  it('keeps English sources for translated paths while Crowdin catches up', () => {
     const paths = value =>
       Object.entries(value).flatMap(([key, child]) =>
         typeof child === 'object'
@@ -512,7 +512,7 @@ describe('LibraryPanel', () => {
           : [key]
       );
     expect(paths(english.WHATSAPP_TEMPLATE_MGMT).sort()).toEqual(
-      paths(spanish.WHATSAPP_TEMPLATE_MGMT).sort()
+      expect.arrayContaining(paths(spanish.WHATSAPP_TEMPLATE_MGMT))
     );
   });
 

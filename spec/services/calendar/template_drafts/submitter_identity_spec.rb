@@ -90,6 +90,29 @@ RSpec.describe Calendar::TemplateDrafts::Submitter do
     expect(WebMock).not_to have_requested(:post, /graph.facebook.com/)
   end
 
+  it 'recovers historical pending resources still pointing at the original without WABA or remote identity' do
+    original_resource = account.calendar_template_resources.find_by!(function: 'confirmation', waba_id: nil)
+    expect(original_resource).to have_attributes(status: 'pending', remote_template_id: nil, whatsapp_template_draft_id: source.id)
+    submission.update!(status: 'submitted', remote_status: 'APPROVED', remote_id: 'meta-destination')
+    sibling = create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                        validate_provider_config: false, provider_config: channel.provider_config)
+    sibling.update!(provider_config: channel.provider_config)
+    approved = remote.merge('status' => 'APPROVED')
+    stub_request(:get, endpoint).with(query: hash_including('limit' => '100')).to_return(
+      status: 200, body: { data: [approved] }.to_json, headers: { 'Content-Type' => 'application/json' }
+    )
+    source_attributes = original_resource.attributes
+
+    expect { 2.times { sync.perform } }.not_to change(WhatsappTemplateSubmission, :count)
+
+    expect(resource).to have_attributes(status: 'linked', waba_id: waba_id, remote_template_id: 'meta-destination',
+                                        whatsapp_template_draft_id: copy.id)
+    expect(original_resource.reload.attributes).to eq(source_attributes)
+    expect(channel.reload.message_templates).to eq(sibling.reload.message_templates)
+    expect(Calendar::TemplateDrafts::Status.new(account: account).perform.dig('results', 'confirmation', 'aggregate_state')).to eq('usable')
+    expect(WebMock).not_to have_requested(:post, /graph.facebook.com/)
+  end
+
   it 'preserves an explicit incompatible selection instead of adopting an approved copy' do
     submission.update!(status: 'submitted', remote_status: 'APPROVED', remote_id: 'meta-destination')
     selection = Calendar::TemplateResources.new(account: account, function: 'confirmation', language: 'es', channel: channel)
