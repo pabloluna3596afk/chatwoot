@@ -1569,6 +1569,7 @@ en:
       title: "Extra AI balances"
       validity: "Courtesy balances expire after 90 days. Expired balances cannot be used."
       grant: "Grant courtesy units"
+      empty: "This account has no extra AI balances."
     ai_usage:
       dashboard: 'Dashboard'
       title: 'AI usage'

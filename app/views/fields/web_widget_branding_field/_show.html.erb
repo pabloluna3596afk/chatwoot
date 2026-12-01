@@ -2,17 +2,17 @@
 <% if widgets.any? %>
   <div class="grid grid-cols-1 gap-2">
     <% widgets.each do |widget| %>
-      <div class="flex items-center justify-between p-2">
-        <div class="flex flex-col">
-          <span class="text-sm font-medium text-n-slate-12"><%= widget.inbox.name %></span>
-          <span class="text-xs text-n-slate-11"><%= widget.website_url %></span>
+      <div class="flex min-w-0 flex-col gap-3 rounded-xl border border-n-weak bg-n-solid-1 p-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex min-w-0 flex-col">
+          <span class="break-all text-label text-n-slate-12"><%= widget.inbox.name %></span>
+          <span class="break-all text-label-small text-n-slate-11"><%= widget.website_url %></span>
         </div>
-        <span class="text-sm text-n-slate-11">
+        <span class="text-body-main text-n-slate-11">
           <%= t("super_admin.accounts.#{widget.disable_branding ? 'branding_disabled' : 'branding_enabled'}") %>
         </span>
       </div>
     <% end %>
   </div>
 <% else %>
-  <p class="text-sm text-n-slate-11"><%= t("super_admin.accounts.no_widgets") %></p>
+  <p class="text-body-main text-n-slate-11"><%= t("super_admin.accounts.no_widgets") %></p>
 <% end %>

@@ -11,11 +11,11 @@
       <% @allowed_configs.each do |key| %>
         <% config = @installation_configs[key] || {} %>
         <% field_id = "app_config_#{key}" %>
-        <div class="grid gap-x-8 gap-y-1.5 px-5 py-4 sm:grid-cols-2">
-          <div class="text-label text-n-slate-12">
-            <%= form.label "app_config[#{key}]", config['display_title'] || key, for: field_id %>
+        <div class="<%= class_names('grid gap-x-8 gap-y-1.5 px-5 py-4 sm:grid-cols-2', 'min-w-0' => @config == 'payphone') %>">
+          <div class="<%= class_names('text-label text-n-slate-12', 'min-w-0 break-words' => @config == 'payphone') %>">
+            <%= form.label "app_config[#{key}]", @config == 'payphone' ? t(config.fetch('display_title')) : config['display_title'] || key, for: field_id %>
             <% if config['description'].present? %>
-              <p class="mt-0.5 max-w-xl text-label-small text-n-slate-11"><%= config['description'] %></p>
+              <p class="mt-0.5 max-w-xl text-label-small text-n-slate-11"><%= @config == 'payphone' ? t(config['description']) : config['description'] %></p>
             <% end %>
           </div>
           <fieldset class="min-w-0">
@@ -48,7 +48,7 @@
         </div>
       <% end %>
 
-      <div class="sticky bottom-0 z-10 flex items-center gap-2 rounded-b-xl bg-n-solid-1 px-5 py-3" data-form-actions>
+      <div class="<%= class_names('sticky bottom-0 z-10 flex items-center gap-2 rounded-b-xl bg-n-solid-1 px-5 py-3', 'flex-wrap' => @config == 'payphone') %>" data-form-actions>
         <%= render "button", label: @config == 'payphone' ? t('super_admin.payphone.save_button') : t("super_admin.actions.save_changes"), submit: form %>
         <% if @config == 'payphone' %>
           <%= render "button", label: t('super_admin.payphone.test_button'), submit: form, intent: :secondary, formaction: test_super_admin_app_config_path, formmethod: :post, name: 'test_configuration' %>
@@ -59,8 +59,16 @@
 <% end %>
 
 <% if @test_result %>
-  <div class="mt-4 rounded-xl border border-n-weak bg-n-solid-1 p-4 text-body-main" role="status">
-    <p class="text-label"><%= t(@test_result.valid? ? 'super_admin.payphone.test_success' : 'super_admin.payphone.test_failure') %></p>
-    <% @test_result.errors.each do |error| %><p><%= error %></p><% end %>
+  <div class="mt-4" role="status">
+    <%= render "card", title: t('super_admin.payphone.title') do %>
+      <div class="space-y-3 p-4 text-body-main text-n-slate-12">
+        <div class="[&>span]:h-auto [&>span]:min-h-5 [&>span]:whitespace-normal [&>span]:py-1 [&>span]:before:shrink-0">
+          <%= render "badge", label: t(@test_result.valid? ? 'super_admin.payphone.test_success' : 'super_admin.payphone.test_failure'), tone: @test_result.valid? ? :success : :danger %>
+        </div>
+        <% @test_result.errors.each do |error| %>
+          <p class="break-all"><%= error %></p>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 <% end %>

@@ -1,24 +1,48 @@
-<section class="mt-6 space-y-3 rounded-xl border border-n-weak bg-n-solid-1 p-4 text-body-main text-n-slate-12">
-  <h2><%= t('super_admin.extra_balances.title') %></h2>
-  <p><%= t('super_admin.extra_balances.validity') %></p>
-  <%= render 'button', label: t('super_admin.extra_balances.grant'), url: new_super_admin_account_extra_balance_path(account_id: account.id) %>
-  <div class="overflow-x-auto"><%= render "table" do %>
-    <thead>
-      <tr>
-        <% %w[bucket units_remaining expires_at source].each do |attribute| %>
-          <th><%= AccountExtraBalance.human_attribute_name(attribute) %></th>
+<div class="mt-6">
+  <%= render "card", title: t('super_admin.extra_balances.title') do %>
+    <div class="space-y-3 p-4 text-body-main text-n-slate-11">
+      <p><%= t('super_admin.extra_balances.validity') %></p>
+      <%= render 'button', label: t('super_admin.extra_balances.grant'), url: new_super_admin_account_extra_balance_path(account_id: account.id) %>
+    </div>
+    <% balances = account.account_extra_balances.order(expires_at: :desc) %>
+    <% if balances.empty? %>
+      <p class="px-4 pb-4 text-body-main text-n-slate-11"><%= t('super_admin.extra_balances.empty') %></p>
+    <% else %>
+      <div class="hidden md:block dark:[&_tbody_tr:hover]:bg-n-solid-3">
+        <%= render "table", caption: t('super_admin.extra_balances.title') do %>
+          <thead>
+            <tr>
+              <% %w[bucket units_remaining expires_at source].each do |attribute| %>
+                <th scope="col"><%= AccountExtraBalance.human_attribute_name(attribute) %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% balances.each do |balance| %>
+              <tr>
+                <td class="break-all"><%= link_to balance.bucket, super_admin_account_extra_balance_path(balance) %></td>
+                <td class="tabular-nums"><%= balance.units_remaining %> / <%= balance.units_total %></td>
+                <td><%= l(balance.expires_at, format: :short) %></td>
+                <td class="break-all"><%= balance.source %></td>
+              </tr>
+            <% end %>
+          </tbody>
         <% end %>
-      </tr>
-    </thead>
-    <tbody>
-      <% account.account_extra_balances.order(expires_at: :desc).each do |balance| %>
-        <tr>
-          <td><%= link_to balance.bucket, super_admin_account_extra_balance_path(balance) %></td>
-          <td><%= balance.units_remaining %> / <%= balance.units_total %></td>
-          <td><%= l(balance.expires_at, format: :short) %></td>
-          <td><%= balance.source %></td>
-        </tr>
-      <% end %>
-    </tbody>
-  <% end %></div>
-</section>
+      </div>
+      <div class="space-y-3 p-4 pt-0 md:hidden">
+        <% balances.each do |balance| %>
+          <dl class="space-y-3 rounded-xl border border-n-weak p-4 text-body-main text-n-slate-12">
+            <% { 'bucket' => link_to(balance.bucket, super_admin_account_extra_balance_path(balance), class: 'text-n-blue-11 hover:underline'),
+                 'units_remaining' => "#{balance.units_remaining} / #{balance.units_total}",
+                 'expires_at' => l(balance.expires_at, format: :short), 'source' => balance.source }.each do |attribute, value| %>
+              <div class="min-w-0">
+                <dt class="text-label-small text-n-slate-11"><%= AccountExtraBalance.human_attribute_name(attribute) %></dt>
+                <dd class="mt-1 break-all"><%= value %></dd>
+              </div>
+            <% end %>
+          </dl>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>
