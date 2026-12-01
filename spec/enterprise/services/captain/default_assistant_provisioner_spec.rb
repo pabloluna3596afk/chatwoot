@@ -26,7 +26,7 @@ RSpec.describe Captain::DefaultAssistantProvisioner do
     expect(account).to receive(:clear_unread_conversation_counts_cache).and_call_original
 
     travel_to(1.hour.from_now) do
-      account.update!(plan: plan)
+      account.update!(plan: plan, feature_conversation_unread_counts: false)
       expect(previous_usage.reload.closed_at).to eq(Time.current)
       expect(account.reload.current_usage_period.id).not_to eq(previous_usage.id)
       expect(account.captain_assistants.count).to eq(1)
