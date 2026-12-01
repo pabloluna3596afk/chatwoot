@@ -1,4 +1,10 @@
-<%= render 'section', title: t('super_admin.ai_usage.message_title') do %>
+<div class="space-y-6 pt-6 lg:pt-8">
+  <header class="flex min-w-0 items-center gap-3">
+    <div class="min-w-0">
+      <h1 class="text-heading-1 text-n-slate-12"><%= t('super_admin.ai_usage.message_title') %></h1>
+    </div>
+  </header>
+
   <%= render 'button', label: t('super_admin.ai_usage.back'), url: super_admin_ai_usage_path, intent: :link %>
   <% rows = @events.map do |event|
     [
@@ -12,4 +18,4 @@
     ]
   end %>
   <%= render 'records', title: t('super_admin.ai_usage.message_title'), columns: %w[date model input_tokens output_tokens latency status_error cost], rows: rows %>
-<% end %>
+</div>

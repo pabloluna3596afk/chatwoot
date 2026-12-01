@@ -1,4 +1,11 @@
-<%= render 'section', title: t('super_admin.ai_usage.title'), description: t('super_admin.ai_usage.subtitle') do %>
+<div class="space-y-6 pt-6 lg:pt-8">
+  <header class="flex min-w-0 items-center gap-3">
+    <div class="min-w-0">
+      <h1 class="text-heading-1 text-n-slate-12"><%= t('super_admin.ai_usage.title') %></h1>
+      <p class="mt-1 max-w-2xl text-body-main text-n-slate-11"><%= t('super_admin.ai_usage.subtitle') %></p>
+    </div>
+  </header>
+
   <%= render 'card', title: t('super_admin.ai_usage.filter') do %>
     <%= form_with url: super_admin_ai_usage_path, method: :get, class: 'grid min-w-0 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4 xl:items-end' do %>
       <div class="min-w-0 space-y-1">
@@ -78,4 +85,4 @@
   end %>
   <%= render 'records', title: t('super_admin.ai_usage.call_details'), columns: %w[date account bucket feature model tokens cost], rows: rows %>
   <%= paginate @events %>
-<% end %>
+</div>
