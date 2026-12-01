@@ -369,7 +369,7 @@ const initializeSettings = () => {
 };
 
 const onUpdate = async (key, value) => {
-  const updatedAttributes = { ...customAttributes.value, [key]: value };
+  const updatedAttributes = { [key]: value };
   try {
     if (props.attributeType === 'conversation_attribute') {
       await store.dispatch('updateCustomAttributes', {
@@ -397,6 +397,7 @@ const onDelete = async key => {
       await store.dispatch('updateCustomAttributes', {
         conversationId: conversationId.value,
         customAttributes: updatedAttributes,
+        merge: false,
       });
     } else {
       store.dispatch('contacts/deleteCustomAttributes', {

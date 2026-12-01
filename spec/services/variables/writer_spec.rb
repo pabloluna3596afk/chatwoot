@@ -58,5 +58,17 @@ RSpec.describe Variables::Writer do
       expect(writer.patch(scope: scope, current: current, values: { amount: 0 })).to include('amount' => 0)
       expect(writer.patch(scope: scope, current: current, values: { amount: nil })).to include('amount' => nil)
     end
+
+    it "keeps echoed invalid history but validates changed keys in #{scope}" do
+      create(:custom_attribute_definition, account: account, attribute_model: "#{scope}_attribute", attribute_key: 'amount',
+                                           attribute_display_type: 'number')
+      current = { 'amount' => 'legacy-invalid', 'other' => 'before' }
+      [false, true].freeze.each do |replace|
+        expect(writer.patch(scope: scope, current: current, values: current.merge('other' => 'after'), replace: replace))
+          .to eq('amount' => 'legacy-invalid', 'other' => 'after')
+        expect { writer.patch(scope: scope, current: current, values: current.merge('amount' => 'still-invalid'), replace: replace) }
+          .to raise_error(ActionController::ParameterMissing)
+      end
+    end
   end
 end

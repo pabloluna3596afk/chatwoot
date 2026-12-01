@@ -189,6 +189,22 @@ describe('#ConversationAPI', () => {
         '/api/v1/conversations/45/custom_attributes',
         {
           custom_attributes: { order_d: '1001' },
+          merge: true,
+        }
+      );
+    });
+
+    it('can explicitly replace attributes when deleting a key', () => {
+      conversationAPI.updateCustomAttributes({
+        conversationId: 45,
+        customAttributes: { keep: 'value' },
+        merge: false,
+      });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/45/custom_attributes',
+        {
+          custom_attributes: { keep: 'value' },
+          merge: false,
         }
       );
     });

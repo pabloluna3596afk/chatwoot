@@ -34,8 +34,9 @@ class Variables::Writer
 
     values = values.to_unsafe_h if values.is_a?(ActionController::Parameters)
     values = values.stringify_keys
-    validate_keys!(scope: scope, keys: values.keys)
-    @account.custom_attribute_definitions.where(attribute_model: "#{scope}_attribute", attribute_key: values.keys).find_each do |definition|
+    changed_keys = values.keys.reject { |key| current.key?(key) && current[key] == values[key] }
+    validate_keys!(scope: scope, keys: changed_keys)
+    @account.custom_attribute_definitions.where(attribute_model: "#{scope}_attribute", attribute_key: changed_keys).find_each do |definition|
       CustomAttributes::ValueContract.validate!(definition, values.fetch(definition.attribute_key))
     end
     if replace

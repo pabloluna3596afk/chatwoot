@@ -87,7 +87,11 @@ class Api::V1::Accounts::CompaniesController < Api::V1::Accounts::EnterpriseAcco
 
   def company_params
     company = params.require(:company)
-    Variables::Writer.new(account: Current.account).patch(scope: 'company', values: company[:custom_attributes]) if company.key?(:custom_attributes)
+    if company.key?(:custom_attributes)
+      Variables::Writer.new(account: Current.account).patch(
+        scope: 'company', current: @company&.custom_attributes || {}, values: company[:custom_attributes]
+      )
+    end
 
     company.permit(
       :name,

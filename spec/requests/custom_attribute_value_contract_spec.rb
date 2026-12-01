@@ -112,4 +112,57 @@ RSpec.describe 'Custom attribute value contract', type: :request do
     expect(response).to have_http_status(:unprocessable_entity)
     expect(conversation.reload.custom_attributes['amount']).to eq('legacy')
   end
+
+  it 'merges a conversation patch and tolerates unchanged invalid history in a full payload' do
+    create(:custom_attribute_definition, account: account, attribute_key: 'amount', attribute_display_type: 'number')
+    create(:custom_attribute_definition, account: account, attribute_key: 'day', attribute_display_type: 'date')
+    conversation.update!(custom_attributes: { amount: 'legacy', unrelated: 'keep' })
+    headers = admin.create_new_auth_token
+    path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/custom_attributes"
+
+    post path, headers: headers, params: { custom_attributes: { day: '2026-12-01' }, merge: true }, as: :json
+    expect(response).to have_http_status(:success)
+    expect(conversation.reload.custom_attributes).to eq('amount' => 'legacy', 'unrelated' => 'keep', 'day' => '2026-12-01')
+
+    post path, headers: headers, params: { custom_attributes: conversation.custom_attributes.merge('day' => '2026-12-02') }, as: :json
+    expect(response).to have_http_status(:success)
+    expect(conversation.reload.custom_attributes).to include('amount' => 'legacy', 'day' => '2026-12-02')
+
+    post path, headers: headers, params: { custom_attributes: { amount: 'changed-invalid' }, merge: true }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(conversation.reload.custom_attributes['amount']).to eq('legacy')
+  end
+
+  it 'accepts echoed invalid contact history without allowing new invalid values' do
+    create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute', attribute_key: 'amount',
+                                         attribute_display_type: 'number')
+    contact.update!(custom_attributes: { amount: 'legacy', unrelated: 'keep' })
+    headers = admin.create_new_auth_token
+    path = "/api/v1/accounts/#{account.id}/contacts/#{contact.id}"
+
+    patch path, headers: headers, params: { custom_attributes: { amount: 'legacy', other: 'after' } }, as: :json
+    expect(response).to have_http_status(:success)
+    expect(contact.reload.custom_attributes).to eq('amount' => 'legacy', 'unrelated' => 'keep', 'other' => 'after')
+
+    patch path, headers: headers, params: { custom_attributes: { amount: 'changed-invalid' } }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(contact.reload.custom_attributes['amount']).to eq('legacy')
+  end
+
+  it 'accepts unchanged invalid company history and rejects a changed invalid value' do
+    account.enable_features!(:companies)
+    create(:custom_attribute_definition, account: account, attribute_model: 'company_attribute', attribute_key: 'amount',
+                                         attribute_display_type: 'number')
+    company = create(:company, account: account, custom_attributes: { amount: 'legacy', unrelated: 'keep' })
+    headers = admin.create_new_auth_token
+    path = "/api/v1/accounts/#{account.id}/companies/#{company.id}"
+
+    patch path, headers: headers, params: { company: { custom_attributes: { amount: 'legacy', other: 'after' } } }, as: :json
+    expect(response).to have_http_status(:success)
+    expect(company.reload.custom_attributes).to eq('amount' => 'legacy', 'unrelated' => 'keep', 'other' => 'after')
+
+    patch path, headers: headers, params: { company: { custom_attributes: { amount: 'changed-invalid' } } }, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(company.reload.custom_attributes['amount']).to eq('legacy')
+  end
 end

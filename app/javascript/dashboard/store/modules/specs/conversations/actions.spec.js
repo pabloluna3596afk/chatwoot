@@ -662,6 +662,41 @@ describe('#actions', () => {
   });
 
   describe('#toggleStatus', () => {
+    it('merges only the changed attributes before resolving and retains the server result', async () => {
+      axios.post.mockResolvedValueOnce({
+        data: {
+          custom_attributes: { amount: 'invalid history', day: '2026-12-01' },
+        },
+      });
+      axios.post.mockResolvedValueOnce({
+        data: { payload: { current_status: 'resolved', snoozed_until: null } },
+      });
+      await actions.toggleStatus(
+        { commit },
+        {
+          conversationId: 1,
+          status: 'resolved',
+          customAttributes: { day: '2026-12-01' },
+        }
+      );
+      expect(axios.post.mock.calls[0][1]).toEqual({
+        custom_attributes: { day: '2026-12-01' },
+        merge: true,
+      });
+      expect(commit).toHaveBeenCalledWith(
+        'UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES',
+        {
+          conversationId: 1,
+          customAttributes: { amount: 'invalid history', day: '2026-12-01' },
+        }
+      );
+      expect(commit).toHaveBeenCalledWith('CHANGE_CONVERSATION_STATUS', {
+        conversationId: 1,
+        status: 'resolved',
+        snoozedUntil: null,
+      });
+    });
+
     it('sends correct mutations if toggle status is successful', async () => {
       axios.post.mockResolvedValue({
         data: {

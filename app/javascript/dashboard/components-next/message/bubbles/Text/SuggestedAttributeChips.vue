@@ -40,15 +40,9 @@ const applySuggestion = async (suggestion, index) => {
         customAttributes: { [suggestion.key]: suggestion.value },
       });
     } else {
-      // The conversation endpoint replaces the whole hash unless merged
-      // client-side first (see ConversationCustomAttributesConcern#custom_attributes).
-      const merged = {
-        ...(currentChat.value.custom_attributes || {}),
-        [suggestion.key]: suggestion.value,
-      };
       await store.dispatch('conversation/updateCustomAttributes', {
         conversationId: currentChat.value.id,
-        customAttributes: merged,
+        customAttributes: { [suggestion.key]: suggestion.value },
       });
     }
     appliedKeys.value.add(key);

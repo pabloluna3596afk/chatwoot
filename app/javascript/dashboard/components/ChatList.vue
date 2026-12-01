@@ -873,14 +873,11 @@ function handleResolveWithAttributes({
   const existingConversation = getConversationById.value(context.id);
   const contactId = existingConversation?.meta?.sender?.id;
   const runToggle = () => {
-    const currentCustomAttributes =
-      existingConversation?.custom_attributes || {};
-    const mergedAttributes = { ...currentCustomAttributes, ...attributes };
     toggleConversationStatus(
       context.id,
       context.status || wootConstants.STATUS_TYPE.RESOLVED,
       context.snoozedUntil,
-      mergedAttributes
+      attributes
     );
   };
 
@@ -888,10 +885,7 @@ function handleResolveWithAttributes({
     store
       .dispatch('contacts/update', {
         id: contactId,
-        customAttributes: {
-          ...(existingConversation?.meta?.sender?.custom_attributes || {}),
-          ...contactAttributes,
-        },
+        customAttributes: contactAttributes,
       })
       .then(runToggle)
       .catch(() => {});
