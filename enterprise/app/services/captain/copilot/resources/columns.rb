@@ -78,11 +78,10 @@ module Captain::Copilot::Resources::Columns
     enum = model.defined_enums[column.name]
     return { type: %w[string null], enum: enum.keys + [nil] } if enum
 
-    if column.type == :boolean then { type: 'boolean' }
-    elsif NUMBER_TYPES.include?(column.type) then { type: %w[number null] }
-    else
-      { type: %w[string null] }
-    end
+    return { type: 'boolean' } if column.type == :boolean
+    return { type: %w[number null] } if NUMBER_TYPES.include?(column.type)
+
+    { type: %w[string null] }
   end
 
   def self.apply(relation, filters, equality)

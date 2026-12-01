@@ -180,7 +180,7 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
       end
 
       it 'propagates a partial review through a collection before rejecting attribute analytics' do
-        conversations = 2.times.map { create(:conversation, account: account) }
+        conversations = Array.new(2) { create(:conversation, account: account) }
         source.update!(context: source.context.merge('filters' => {}, 'selected_ids' => conversations.map(&:id), 'selection_truncated' => false))
         review = CopilotRun::Review.create!(account: account, user: user, copilot_thread: thread, source_run: source,
                                             status: :incomplete, context: { criteria: 'Match', turn_start: 0, turn_limit: 2 })
