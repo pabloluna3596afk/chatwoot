@@ -106,7 +106,7 @@ export default {
         return this.value ? new Date(this.value).toLocaleString() : '';
       }
       if (this.isAttributeTypeDate) {
-        return this.value ? new Date(this.value).toLocaleDateString() : '';
+        return this.value ? parseISO(this.value).toLocaleDateString() : '';
       }
       if (this.isAttributeTypeCurrency && this.hasValue) {
         return `$${this.value}`;
@@ -129,7 +129,7 @@ export default {
           : toDatetimeLocalValue(new Date());
       }
       return this.isAttributeTypeDate
-        ? format(this.value ? new Date(this.value) : new Date(), DATE_FORMAT)
+        ? format(this.value ? parseISO(this.value) : new Date(), DATE_FORMAT)
         : this.value;
     },
     listMenuItems() {
@@ -272,10 +272,9 @@ export default {
     },
     onUpdate() {
       if (this.readOnly) return;
-      let updatedValue =
-        this.isAttributeTypeDate || this.isAttributeTypeDatetime
-          ? parseISO(this.editedValue)
-          : this.editedValue;
+      let updatedValue = this.isAttributeTypeDatetime
+        ? parseISO(this.editedValue).toISOString()
+        : this.editedValue;
       if (this.isAttributeTypeCurrency) {
         const num = Number(updatedValue);
         if (Number.isNaN(num) || num < 0) {

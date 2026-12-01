@@ -14,10 +14,12 @@ RSpec.describe DataImports::Freshdesk::Importer do
 
   before do
     %w[freshdesk_contact_id freshdesk_unique_external_id].each do |key|
-      create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute', attribute_key: key)
+      create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute', attribute_key: key, attribute_display_type: 'text')
     end
-    %w[freshdesk_ticket_id freshdesk_subject freshdesk_status freshdesk_priority].each do |key|
-      create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute', attribute_key: key)
+    { 'freshdesk_ticket_id' => 'text', 'freshdesk_subject' => 'text', 'freshdesk_status' => 'number',
+      'freshdesk_priority' => 'number' }.each do |key, type|
+      create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute', attribute_key: key,
+                                           attribute_display_type: type)
     end
     account.enable_features!('data_import')
     allow(DataImports::Freshdesk::Client).to receive(:new).with(
@@ -304,6 +306,14 @@ RSpec.describe DataImports::Freshdesk::Importer do
       'source_provider' => 'freshdesk',
       'error_class' => 'CustomExceptions::DataImport::FreshdeskTicketLimitError'
     )
+  end
+
+  it 'rejects provider values incompatible with a defined attribute without coercing them' do
+    account.custom_attribute_definitions.find_by!(attribute_key: 'freshdesk_contact_id').update!(attribute_display_type: 'number')
+    described_class.new(data_import: data_import).perform
+
+    expect(account.contacts).to be_empty
+    expect(data_import.import_errors.pluck(:message).join).to include('freshdesk_contact_id', 'number')
   end
 
   it 'reports undefined imported attributes without generating definitions or changing stored values' do

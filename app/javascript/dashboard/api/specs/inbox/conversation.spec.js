@@ -180,6 +180,19 @@ describe('#ConversationAPI', () => {
       );
     });
 
+    it('#destroyCustomAttributes sends only the keys to delete', () => {
+      conversationAPI.destroyCustomAttributes({
+        conversationId: 42,
+        customAttributes: ['remove'],
+      });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/42/destroy_custom_attributes',
+        {
+          custom_attributes: ['remove'],
+        }
+      );
+    });
+
     it('#updateCustomAttributes', () => {
       conversationAPI.updateCustomAttributes({
         conversationId: 45,
@@ -189,6 +202,22 @@ describe('#ConversationAPI', () => {
         '/api/v1/conversations/45/custom_attributes',
         {
           custom_attributes: { order_d: '1001' },
+          merge: true,
+        }
+      );
+    });
+
+    it('can explicitly replace attributes when deleting a key', () => {
+      conversationAPI.updateCustomAttributes({
+        conversationId: 45,
+        customAttributes: { keep: 'value' },
+        merge: false,
+      });
+      expect(axiosMock.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/45/custom_attributes',
+        {
+          custom_attributes: { keep: 'value' },
+          merge: false,
         }
       );
     });

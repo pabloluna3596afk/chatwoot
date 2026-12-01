@@ -78,8 +78,6 @@ RSpec.describe CustomAttributeDefinition do
       end
 
       it 'invalidates conversation filters when a conversation custom attribute definition changes' do
-        skip 'TODO(chathub): fallo previo del fork: el fork no invalida los contadores de filtros al cambiar un atributo personalizado'
-
         cad = create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute')
 
         cad.update!(attribute_display_name: 'Updated Order Date')
@@ -94,8 +92,6 @@ RSpec.describe CustomAttributeDefinition do
       end
 
       it 'invalidates conversation filters when a conversation custom attribute definition is deleted' do
-        skip 'TODO(chathub): fallo previo del fork: el fork no invalida los contadores de filtros al cambiar un atributo personalizado'
-
         cad = create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute')
 
         cad.destroy!
@@ -115,6 +111,20 @@ RSpec.describe CustomAttributeDefinition do
         cad.update!(attribute_display_name: 'Updated Contact Field')
 
         expect(invalidator).not_to have_received(:custom_attribute_definition_changed!)
+        expect(Rails.configuration.dispatcher).not_to have_received(:dispatch)
+      end
+
+      it 'invalidates filters when a definition moves away from conversations' do
+        cad = create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute')
+        cad.update!(attribute_model: 'contact_attribute')
+        expect(invalidator).to have_received(:custom_attribute_definition_changed!).with(cad)
+      end
+
+      it 'does not dispatch a cache event when no filters depend on the definition' do
+        allow(invalidator).to receive(:custom_attribute_definition_changed!).and_return(false)
+        cad = create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute')
+        cad.destroy!
+        expect(invalidator).to have_received(:custom_attribute_definition_changed!).with(cad)
         expect(Rails.configuration.dispatcher).not_to have_received(:dispatch)
       end
     end

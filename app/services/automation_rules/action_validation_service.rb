@@ -1,6 +1,9 @@
 class AutomationRules::ActionValidationService
   PARAMETERLESS_ACTIONS = %w[remove_assigned_agent remove_assigned_team mute_conversation resolve_conversation
                              open_conversation pending_conversation notify_assignee assign_team].freeze
+  CUSTOM_ATTRIBUTE_ACTIONS = {
+    'update_contact_custom_attribute' => 'contact_attribute', 'update_conversation_custom_attribute' => 'conversation_attribute'
+  }.freeze
   REQUIRED_FIELDS = {
     'send_email_to_team' => %w[team_ids message],
     'send_whatsapp_template' => %w[inbox_id name language],
@@ -62,6 +65,29 @@ class AutomationRules::ActionValidationService
     return 'Team email parameters must be an array.' if name == 'send_email_to_team' && !params.is_a?(Array)
 
     missing = fields.select { |key| data[key].blank? }
-    "Required action parameters must not be empty: #{missing.join(', ')}." if missing.any?
+    return "Required action parameters must not be empty: #{missing.join(', ')}." if missing.any?
+
+    custom_attribute_error(name, data)
+  end
+
+  def custom_attribute_error(name, data)
+    scope = CUSTOM_ATTRIBUTE_ACTIONS[name]
+    return unless scope
+
+    value = data['value']
+    # Template results are validated by Writer at execution time.
+    return if template_value?(value)
+
+    definition = @rule.account.custom_attribute_definitions.find_by(attribute_model: scope, attribute_key: data['attribute_key'])
+    return unless definition
+
+    CustomAttributes::ValueContract.validate!(definition, CustomAttributes::ValueContract.decode(definition, value))
+    nil
+  rescue ActionController::ParameterMissing => e
+    e.param
+  end
+
+  def template_value?(value)
+    Array.wrap(value).any? { |item| item.is_a?(String) && (item.include?('{{') || item.include?('{%')) }
   end
 end

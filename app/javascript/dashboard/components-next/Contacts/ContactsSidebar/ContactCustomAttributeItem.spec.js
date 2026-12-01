@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { mount, flushPromises } from '@vue/test-utils';
 import ContactCustomAttributeItem from './ContactCustomAttributeItem.vue';
 import OtherAttribute from 'dashboard/components-next/CustomAttributes/OtherAttribute.vue';
 
@@ -39,3 +39,25 @@ it.each([
     expect(wrapper.find('button').exists()).toBe(false);
   }
 );
+
+it('dispatches a civil date patch from the actual date input', async () => {
+  const wrapper = mount(ContactCustomAttributeItem, {
+    props: {
+      attribute: {
+        attributeKey: 'day',
+        attributeDisplayType: 'date',
+        attributeDisplayName: 'Day',
+        value: '2026-12-01',
+      },
+    },
+  });
+  await wrapper.get('span.cursor-pointer').trigger('click');
+  await wrapper.get('input').setValue('2026-12-02');
+  await wrapper.get('input').trigger('keyup.enter');
+  await flushPromises();
+  expect(dispatch).toHaveBeenCalledWith('contacts/update', {
+    id: 1,
+    customAttributes: { day: '2026-12-02' },
+  });
+  wrapper.unmount();
+});

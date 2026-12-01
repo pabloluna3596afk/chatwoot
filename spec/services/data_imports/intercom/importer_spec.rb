@@ -65,10 +65,11 @@ RSpec.describe DataImports::Intercom::Importer do
 
   before do
     %w[intercom_contact_id intercom_external_id].each do |key|
-      create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute', attribute_key: key)
+      create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute', attribute_key: key, attribute_display_type: 'text')
     end
     %w[intercom_conversation_id].each do |key|
-      create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute', attribute_key: key)
+      create(:custom_attribute_definition, account: account, attribute_model: 'conversation_attribute', attribute_key: key,
+                                           attribute_display_type: 'text')
     end
     account.enable_features!('data_import')
     allow(DataImports::Intercom::Client).to receive(:new).with(access_token: 'intercom-token').and_return(client)
@@ -1762,6 +1763,14 @@ RSpec.describe DataImports::Intercom::Importer do
       expect(data_import.import_errors.where(source_object_type: 'message').count).to eq(1)
       expect(account.messages.find_by(source_id: 'intercom:conversation:conversation_1:source:source_1')).to be_present
     end
+  end
+
+  it 'rejects provider values incompatible with a defined attribute without coercing them' do
+    account.custom_attribute_definitions.find_by!(attribute_key: 'intercom_contact_id').update!(attribute_display_type: 'number')
+    described_class.new(data_import: data_import).perform
+
+    expect(account.contacts).to be_empty
+    expect(data_import.import_errors.pluck(:message).join).to include('intercom_contact_id', 'number')
   end
 
   it 'reports undefined imported attributes without generating definitions or changing stored values' do

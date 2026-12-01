@@ -661,7 +661,81 @@ describe('#actions', () => {
     });
   });
 
+  describe('#deleteCustomAttributes', () => {
+    it('deletes by key and retains the full server result including concurrent additions', async () => {
+      axios.post.mockResolvedValueOnce({
+        data: { custom_attributes: { other_agent: 'new' } },
+      });
+      await actions.deleteCustomAttributes(
+        { commit },
+        { conversationId: 42, customAttributes: ['remove'] }
+      );
+      expect(axios.post).toHaveBeenCalledWith(
+        '/api/v1/conversations/42/destroy_custom_attributes',
+        {
+          custom_attributes: ['remove'],
+        }
+      );
+      expect(commit).toHaveBeenCalledWith(
+        'UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES',
+        {
+          conversationId: 42,
+          customAttributes: { other_agent: 'new' },
+        }
+      );
+    });
+
+    it('propagates deletion errors to the caller', async () => {
+      axios.post.mockRejectedValueOnce(new Error('failed'));
+      await expect(
+        actions.deleteCustomAttributes(
+          { commit },
+          {
+            conversationId: 42,
+            customAttributes: ['remove'],
+          }
+        )
+      ).rejects.toThrow('failed');
+      expect(commit).not.toHaveBeenCalled();
+    });
+  });
+
   describe('#toggleStatus', () => {
+    it('merges only the changed attributes before resolving and retains the server result', async () => {
+      axios.post.mockResolvedValueOnce({
+        data: {
+          custom_attributes: { amount: 'invalid history', day: '2026-12-01' },
+        },
+      });
+      axios.post.mockResolvedValueOnce({
+        data: { payload: { current_status: 'resolved', snoozed_until: null } },
+      });
+      await actions.toggleStatus(
+        { commit },
+        {
+          conversationId: 1,
+          status: 'resolved',
+          customAttributes: { day: '2026-12-01' },
+        }
+      );
+      expect(axios.post.mock.calls[0][1]).toEqual({
+        custom_attributes: { day: '2026-12-01' },
+        merge: true,
+      });
+      expect(commit).toHaveBeenCalledWith(
+        'UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES',
+        {
+          conversationId: 1,
+          customAttributes: { amount: 'invalid history', day: '2026-12-01' },
+        }
+      );
+      expect(commit).toHaveBeenCalledWith('CHANGE_CONVERSATION_STATUS', {
+        conversationId: 1,
+        status: 'resolved',
+        snoozedUntil: null,
+      });
+    });
+
     it('sends correct mutations if toggle status is successful', async () => {
       axios.post.mockResolvedValue({
         data: {

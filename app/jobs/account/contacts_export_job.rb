@@ -32,7 +32,10 @@ class Account::ContactsExportJob < ApplicationJob
   def build_rows(headers)
     contacts_to_export = contacts.to_a
     preload_contact_labels(contacts_to_export) if headers.include?(LABELS_COLUMN)
-    ActiveRecord::Associations::Preloader.new(records: contacts_to_export, associations: :assigned_agent).call if headers.include?(ASSIGNED_AGENT_COLUMN)
+    if headers.include?(ASSIGNED_AGENT_COLUMN)
+      ActiveRecord::Associations::Preloader.new(records: contacts_to_export,
+                                                associations: :assigned_agent).call
+    end
 
     contacts_to_export.map { |contact| headers.map { |header| value_for_header(contact, header) } }
   end
@@ -43,9 +46,14 @@ class Account::ContactsExportJob < ApplicationJob
     return additional_attribute(contact, 'company_name') if header == 'company_name'
     return additional_attribute(contact, 'city') if header == 'city'
     return country_value(contact) if header == 'country'
-    return contact.custom_attributes.to_h[header] if contact_custom_attribute_keys.include?(header)
+    return custom_attribute_value(contact, header) if contact_custom_attribute_keys.include?(header)
 
     contact.send(header)
+  end
+
+  def custom_attribute_value(contact, header)
+    value = contact.custom_attributes.to_h[header]
+    value.is_a?(Array) ? value.to_json : value
   end
 
   def force_text_header?(header)
@@ -101,6 +109,8 @@ class Account::ContactsExportJob < ApplicationJob
 
   def valid_headers(column_names)
     requested_headers = column_names.presence || default_columns
+    collisions = requested_headers & contact_custom_attribute_keys & (Contact.column_names + VIRTUAL_COLUMNS + [LABELS_COLUMN])
+    raise ActionController::ParameterMissing, I18n.t('errors.custom_attribute_value.csv_collision', key: collisions.join(', ')) if collisions.any?
 
     # Keep requested header order while allowing labels, virtual columns, and contact custom attributes.
     requested_headers.select do |header|

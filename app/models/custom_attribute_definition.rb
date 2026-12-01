@@ -32,6 +32,9 @@ class CustomAttributeDefinition < ApplicationRecord
     :company => %w[name domain description contacts_count created_at updated_at last_activity_at]
   }.freeze
 
+  FORMULA_SOURCES = {
+    'contact_attribute' => %w[conversation], 'conversation_attribute' => %w[self conversation], 'company_attribute' => %w[self company]
+  }.freeze
   FORMULA_OPS = %w[sum avg count].freeze
   MAX_FEATURED_PER_MODEL = 2
 
@@ -60,6 +63,8 @@ class CustomAttributeDefinition < ApplicationRecord
   belongs_to :account
   after_update :update_widget_pre_chat_custom_fields, unless: :company_attribute?
   after_destroy :sync_widget_pre_chat_custom_fields, unless: :company_attribute?
+  after_update_commit :invalidate_filtered_unread_count_filters_update, if: :conversation_attribute_before_or_after?
+  after_destroy_commit :invalidate_filtered_unread_count_filters_destroy, if: :conversation_attribute?
   after_commit :enqueue_formula_recompute, on: [:create, :update]
 
   def formula?
@@ -148,27 +153,22 @@ class CustomAttributeDefinition < ApplicationRecord
 
     op = formula['op'].to_s
     source_key = formula['source_attribute_key'].to_s
-    source_model = formula['source_model'].to_s.presence || default_source_model
-
     errors.add(:formula, 'invalid operation') unless FORMULA_OPS.include?(op)
     errors.add(:formula, 'source_attribute_key required') if source_key.blank?
 
-    case attribute_model
-    when 'contact_attribute'
-      errors.add(:formula, 'source_model must be conversation') unless source_model == 'conversation'
-    when 'conversation_attribute'
-      errors.add(:formula, 'source_model must be self') unless %w[self conversation].include?(source_model)
-    when 'company_attribute'
-      errors.add(:formula, 'source_model must be self') unless %w[self company].include?(source_model)
-    end
+    validate_formula_source
+  end
+
+  def validate_formula_source
+    source_model = formula['source_model'].to_s.presence || default_source_model
+    allowed_sources = FORMULA_SOURCES[attribute_model]
+    return if allowed_sources.nil? || allowed_sources.include?(source_model)
+
+    errors.add(:formula, "source_model must be #{allowed_sources.first}")
   end
 
   def default_source_model
-    case attribute_model
-    when 'contact_attribute' then 'conversation'
-    when 'conversation_attribute' then 'self'
-    when 'company_attribute' then 'self'
-    end
+    FORMULA_SOURCES[attribute_model]&.first
   end
 end
 

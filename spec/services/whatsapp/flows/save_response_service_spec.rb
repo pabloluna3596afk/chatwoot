@@ -121,4 +121,23 @@ RSpec.describe Whatsapp::Flows::SaveResponseService do
     described_class.new(incoming, payload.merge('accept' => false, 'choices' => %w[a b])).perform
     expect(contact.reload.custom_attributes).to include('existing' => 'keep', 'accept' => false, 'choices' => 'a, b')
   end
+
+  context 'with a numeric custom attribute' do
+    before do
+      create(:custom_attribute_definition, account: conversation.account, attribute_model: :contact_attribute,
+                                           attribute_display_type: :number, attribute_key: 'amount')
+      fields << { 'type' => 'short_text', 'input' => 'number', 'key' => 'amount', 'save_to' => { 'target' => 'contact.custom_attribute.amount' } }
+    end
+
+    it 'stores JSON numbers instead of BigDecimal strings' do
+      described_class.new(incoming, payload.merge('amount' => '12.5')).perform
+      expect(contact.reload.custom_attributes['amount']).to eq(12.5)
+    end
+
+    it 'skips malformed numeric transport values and still completes the response' do
+      described_class.new(incoming, payload.merge('amount' => '1_000')).perform
+      expect(contact.reload.custom_attributes).not_to have_key('amount')
+      expect(incoming.reload.content_attributes['whatsapp_flow_saved']).to be(true)
+    end
+  end
 end

@@ -386,13 +386,13 @@ const actions = {
   ) => {
     // Update custom attributes first if provided
     if (customAttributes) {
-      await ConversationApi.updateCustomAttributes({
+      const { data } = await ConversationApi.updateCustomAttributes({
         conversationId,
         customAttributes,
       });
       commit(types.UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES, {
         conversationId,
-        customAttributes,
+        customAttributes: data.custom_attributes,
       });
     }
 
@@ -644,12 +644,13 @@ const actions = {
 
   updateCustomAttributes: async (
     { commit },
-    { conversationId, customAttributes }
+    { conversationId, customAttributes, merge = true }
   ) => {
     try {
       const response = await ConversationApi.updateCustomAttributes({
         conversationId,
         customAttributes,
+        merge,
       });
       const { custom_attributes } = response.data;
       commit(types.UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES, {
@@ -659,6 +660,14 @@ const actions = {
     } catch (error) {
       throw new Error(error);
     }
+  },
+
+  deleteCustomAttributes: async ({ commit }, payload) => {
+    const { data } = await ConversationApi.destroyCustomAttributes(payload);
+    commit(types.UPDATE_CONVERSATION_CUSTOM_ATTRIBUTES, {
+      conversationId: payload.conversationId,
+      customAttributes: data.custom_attributes,
+    });
   },
 
   setConversationFilters({ commit }, data) {

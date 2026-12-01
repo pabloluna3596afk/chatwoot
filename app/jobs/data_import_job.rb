@@ -12,6 +12,7 @@ class DataImportJob < ApplicationJob
   def perform(data_import)
     @data_import = data_import
     @contact_manager = DataImport::ContactManager.new(@data_import.account)
+    @custom_attribute_definitions = @data_import.account.custom_attribute_definitions.contact_attribute.to_a
     begin
       process_import_file
       send_import_notification_to_admin
@@ -47,7 +48,7 @@ class DataImportJob < ApplicationJob
   end
 
   def build_contact_from_row(row, contacts, rejected_contacts)
-    row_hash = DataImport::CsvRowNormalizer.normalize(row)
+    row_hash = DataImport::CsvRowNormalizer.normalize(row, definitions: @custom_attribute_definitions)
     labels = extract_labels(row_hash)
     invalid_labels = labels.map(&:downcase) - approved_labels
 

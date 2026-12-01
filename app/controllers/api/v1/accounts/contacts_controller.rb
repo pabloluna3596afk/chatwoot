@@ -223,7 +223,11 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   def permitted_params
-    Variables::Writer.new(account: Current.account).patch(scope: 'contact', values: params[:custom_attributes]) if params.key?(:custom_attributes)
+    if params.key?(:custom_attributes)
+      Variables::Writer.new(account: Current.account).patch(
+        scope: 'contact', current: @contact&.custom_attributes || {}, values: params[:custom_attributes]
+      )
+    end
 
     params.permit(:name, :identifier, :document_number, :email, :phone_number, :avatar, :blocked, :chat_bot, :avatar_url,
                   additional_attributes: {}, custom_attributes: {})
