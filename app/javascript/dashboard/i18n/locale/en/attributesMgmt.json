@@ -182,6 +182,17 @@
     "BADGES": {
       "PRE_CHAT": "Pre-chat",
       "RESOLUTION": "Resolution"
+    },
+    "ANALYTICS": {
+      "ELIGIBLE": "Available to AI analytics",
+      "HELP": "Off by default. Copilot can use this scalar contact or conversation attribute for aggregates only, within the agent permissions.",
+      "UNSUPPORTED": "AI analytics supports scalar contact and conversation attributes only.",
+      "UNIT_MODE": "Analytics unit source",
+      "FIXED": "Fixed unit (optional)",
+      "REFERENCE": "Unit from another attribute",
+      "UNIT": "Fixed currency or unit",
+      "UNIT_PLACEHOLDER": "USD, EUR, kg",
+      "CURRENCY_HELP": "Currency analytics requires a fixed currency or another eligible scalar attribute in the same model. Values are grouped by currency or unit."
     }
   }
 }

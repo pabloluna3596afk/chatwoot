@@ -61,3 +61,41 @@ it('dispatches a civil date patch from the actual date input', async () => {
   });
   wrapper.unmount();
 });
+
+it('edits multi_list from the shared contact selector as arrays, including the empty array', async () => {
+  const ListAttribute = (
+    await import('dashboard/components-next/CustomAttributes/ListAttribute.vue')
+  ).default;
+  const DropdownMenu = (
+    await import('dashboard/components-next/dropdown-menu/DropdownMenu.vue')
+  ).default;
+  const attribute = {
+    attributeKey: 'tags',
+    attributeDisplayType: 'multi_list',
+    attributeDisplayName: 'Tags',
+    attributeValues: ['One', 'Two'],
+    value: ['One'],
+  };
+  const wrapper = mount(ContactCustomAttributeItem, { props: { attribute } });
+  const field = wrapper.getComponent(ListAttribute);
+  await field.get('button').trigger('click');
+  await field.getComponent(DropdownMenu).findAll('button')[1].trigger('click');
+  await flushPromises();
+  expect(dispatch).toHaveBeenCalledWith('contacts/update', {
+    id: 1,
+    customAttributes: { tags: ['One', 'Two'] },
+  });
+  await wrapper.setProps({ attribute: { ...attribute, value: ['One'] } });
+  await field.get('button').trigger('click');
+  await field.getComponent(DropdownMenu).findAll('button')[0].trigger('click');
+  await flushPromises();
+  expect(dispatch).toHaveBeenLastCalledWith('contacts/update', {
+    id: 1,
+    customAttributes: { tags: [] },
+  });
+  await wrapper.setProps({
+    attribute: { ...attribute, managedBy: 'calendar' },
+  });
+  expect(field.get('button').element.disabled).toBe(true);
+  wrapper.unmount();
+});

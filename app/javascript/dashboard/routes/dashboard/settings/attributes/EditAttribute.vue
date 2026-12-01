@@ -1,4 +1,5 @@
 <script>
+import AttributeAnalyticsInput from './AttributeAnalyticsInput.vue';
 import AttributeCategoryInput from './AttributeCategoryInput.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { useVuelidate } from '@vuelidate/core';
@@ -12,6 +13,7 @@ import { mapGetters } from 'vuex';
 
 export default {
   components: {
+    AttributeAnalyticsInput,
     AttributeCategoryInput,
     ComboBox,
     NextButton,
@@ -33,6 +35,11 @@ export default {
   },
   data() {
     return {
+      analyticsMetadata: {
+        ai_eligible: false,
+        analytics_unit: null,
+        analytics_unit_attribute_id: null,
+      },
       displayName: '',
       description: '',
       attributeType: 0,
@@ -156,6 +163,12 @@ export default {
       const regexPattern = this.selectedAttribute.regex_pattern
         ? getRegexp(this.selectedAttribute.regex_pattern).toString()
         : null;
+      this.analyticsMetadata = {
+        ai_eligible: this.selectedAttribute.ai_eligible ?? false,
+        analytics_unit: this.selectedAttribute.analytics_unit ?? null,
+        analytics_unit_attribute_id:
+          this.selectedAttribute.analytics_unit_attribute_id ?? null,
+      };
       this.displayName = this.selectedAttribute.attribute_display_name;
       this.description = this.selectedAttribute.attribute_description;
       this.attributeType = this.selectedAttributeType;
@@ -188,6 +201,7 @@ export default {
           attribute_values: this.updatedAttributeListValues,
           regex_pattern: normalizeRegexPattern(this.regexPattern),
           regex_cue: this.regexCue,
+          ...this.analyticsMetadata,
           featured: this.featured,
           category: this.category,
           formula:
@@ -323,6 +337,12 @@ export default {
           type="text"
           :placeholder="$t('ATTRIBUTES_MGMT.ADD.FORM.REGEX_CUE.PLACEHOLDER')"
         />
+        <AttributeAnalyticsInput
+          v-model="analyticsMetadata"
+          :attribute-model="selectedAttribute.attribute_model"
+          :attribute-type="attributeType"
+          :definition-id="selectedAttribute.id"
+        />
         <AttributeCategoryInput
           v-model="category"
           class="mb-2"
@@ -389,13 +409,13 @@ export default {
       </div>
       <div class="flex flex-row justify-end w-full gap-2 px-0 py-2">
         <NextButton
-          faded
-          slate
+          intent="secondary"
           type="reset"
           :label="$t('ATTRIBUTES_MGMT.ADD.CANCEL_BUTTON_TEXT')"
           @click.prevent="onClose"
         />
         <NextButton
+          intent="primary"
           type="submit"
           :label="$t('ATTRIBUTES_MGMT.EDIT.UPDATE_BUTTON_TEXT')"
           :is-loading="isUpdating"

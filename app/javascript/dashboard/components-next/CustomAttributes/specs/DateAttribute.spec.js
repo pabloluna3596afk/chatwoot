@@ -83,3 +83,24 @@ describe('date attribute transport', () => {
     }
   );
 });
+
+it('keeps an explicit offset instant on save and prevents edits when read-only', async () => {
+  const value = '2026-12-01T23:30:00-05:00';
+  const wrapper = mount(DateAttribute, {
+    props: {
+      attribute: { attributeDisplayType: 'datetime', value },
+      readOnly: true,
+    },
+  });
+  expect(wrapper.text()).toBe(new Date(value).toLocaleString());
+  await wrapper.get('span').trigger('click');
+  expect(wrapper.find('input').exists()).toBe(false);
+  await wrapper.setProps({ readOnly: false });
+  await wrapper.get('span').trigger('click');
+  await wrapper.get('input').trigger('keyup.enter');
+  await flushPromises();
+  expect(new Date(wrapper.emitted('update')[0][0]).getTime()).toBe(
+    new Date(value).getTime()
+  );
+  wrapper.unmount();
+});

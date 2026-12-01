@@ -65,6 +65,7 @@ const handleUpdate = async value => {
 
 const componentMap = {
   list: ListAttribute,
+  multi_list: ListAttribute,
   checkbox: CheckboxAttribute,
   date: DateAttribute,
   datetime: DateAttribute,

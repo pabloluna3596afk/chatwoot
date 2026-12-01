@@ -1,4 +1,5 @@
 <script>
+import AttributeAnalyticsInput from './AttributeAnalyticsInput.vue';
 import AttributeCategoryInput from './AttributeCategoryInput.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import { useVuelidate } from '@vuelidate/core';
@@ -14,6 +15,7 @@ import TagInput from 'dashboard/components-next/taginput/TagInput.vue';
 
 export default {
   components: {
+    AttributeAnalyticsInput,
     AttributeCategoryInput,
     ComboBox,
     NextButton,
@@ -36,6 +38,11 @@ export default {
   },
   data() {
     return {
+      analyticsMetadata: {
+        ai_eligible: false,
+        analytics_unit: null,
+        analytics_unit_attribute_id: null,
+      },
       displayName: '',
       description: '',
       // Using the prop as default. There is no side effect here as the component
@@ -184,6 +191,7 @@ export default {
           attribute_values: this.attributeListValues,
           regex_pattern: normalizeRegexPattern(this.regexPattern),
           regex_cue: this.regexCue,
+          ...this.analyticsMetadata,
           featured: this.featured,
           category: this.category,
           formula:
@@ -339,6 +347,17 @@ export default {
             type="text"
             :placeholder="$t('ATTRIBUTES_MGMT.ADD.FORM.REGEX_CUE.PLACEHOLDER')"
           />
+          <AttributeAnalyticsInput
+            v-model="analyticsMetadata"
+            :attribute-model="
+              [
+                'conversation_attribute',
+                'contact_attribute',
+                'company_attribute',
+              ][attributeModel]
+            "
+            :attribute-type="attributeType"
+          />
           <AttributeCategoryInput
             v-model="category"
             class="mb-2"
@@ -407,13 +426,13 @@ export default {
           </div>
           <div class="flex flex-row justify-end w-full gap-2 px-0 py-2">
             <NextButton
-              faded
-              slate
+              intent="secondary"
               type="reset"
               :label="$t('ATTRIBUTES_MGMT.ADD.CANCEL_BUTTON_TEXT')"
               @click.prevent="onClose"
             />
             <NextButton
+              intent="primary"
               type="submit"
               :label="$t('ATTRIBUTES_MGMT.ADD.SUBMIT')"
               :disabled="isButtonDisabled"
