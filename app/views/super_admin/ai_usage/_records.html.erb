@@ -1,0 +1,41 @@
+<%# locals: (title:, columns:, rows:) -%>
+<%= render 'card', title: title do %>
+  <% if rows.empty? %>
+    <p class="p-4 text-body-main text-n-slate-11"><%= t('super_admin.ai_usage.no_data') %></p>
+  <% else %>
+    <div class="hidden overflow-x-auto lg:block">
+      <%= render 'table', caption: title do %>
+        <thead>
+          <tr>
+            <% columns.each do |column| %>
+              <th scope="col"><%= t("super_admin.ai_usage.#{column}") %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each do |values| %>
+            <tr>
+              <% values.each do |value| %>
+                <td class="break-words tabular-nums [overflow-wrap:anywhere]"><%= value %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      <% end %>
+    </div>
+    <ul class="divide-y divide-n-weak lg:hidden">
+      <% rows.each do |values| %>
+        <li class="p-4">
+          <dl class="space-y-3">
+            <% columns.zip(values).each do |column, value| %>
+              <div class="min-w-0">
+                <dt class="text-label-small text-n-slate-11"><%= t("super_admin.ai_usage.#{column}") %></dt>
+                <dd class="mt-1 break-words text-body-main tabular-nums text-n-slate-12 [overflow-wrap:anywhere] [&_a]:text-n-blue-11 [&_a]:underline"><%= value %></dd>
+              </div>
+            <% end %>
+          </dl>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>
