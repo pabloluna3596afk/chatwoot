@@ -45,6 +45,11 @@ module Enterprise::Concerns::Account
 
   def provision_default_captain_assistant
     # A separate instance preserves saved_changes for the remaining account callbacks.
-    Captain::DefaultAssistantProvisioner.new(account: Account.find(id)).perform
+    provisioned_account = Account.find(id)
+    Captain::DefaultAssistantProvisioner.new(account: provisioned_account).perform
+    # Keep subsequent settings writes on this instance from erasing the internal markers.
+    self.settings = provisioned_account.settings
+    self.custom_attributes = provisioned_account.custom_attributes
+    clear_attribute_changes(%w[settings custom_attributes])
   end
 end

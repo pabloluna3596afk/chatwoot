@@ -7,7 +7,11 @@ RSpec.describe 'Api::V1::Accounts::Captain::CopilotThreads', type: :request do
   let(:inbox) { create(:inbox, account: account) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
 
-  before { account.enable_features!('captain_integration') }
+  before do
+    # This suite covers existing accounts, including the historical lazy fallback.
+    account.update!(settings: {})
+    account.enable_features!('captain_integration')
+  end
 
   def json_response
     JSON.parse(response.body, symbolize_names: true)

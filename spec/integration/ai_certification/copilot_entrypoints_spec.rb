@@ -28,7 +28,7 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
 
   let(:account) { create(:account) }
   let(:agent) { create(:user, account: account, role: :administrator) }
-  let(:assistant) { create(:captain_assistant, account: account) }
+  let(:assistant) { account.captain_assistants.sole }
   let(:thread) { create(:captain_copilot_thread, account: account, user: agent, assistant: assistant) }
   let(:inbox) { create(:inbox, account: account) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
@@ -59,7 +59,7 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   def post_new_turn(message: valid_message, extra: {})
     perform_enqueued_jobs(only: Captain::Copilot::TurnJob, at: 1.minute.from_now) do
       post endpoint,
-           params: { message: message, assistant_id: assistant.id }.merge(extra),
+           params: { message: message }.merge(extra),
            headers: agent.create_new_auth_token,
            as: :json
     end
@@ -119,7 +119,7 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
   def post_reply_suggestion
     perform_enqueued_jobs(only: Captain::Copilot::ReplySuggestionJob) do
       post endpoint,
-           params: { message: 'Suggest a reply.', assistant_id: assistant.id,
+           params: { message: 'Suggest a reply.',
                      conversation_id: conversation.display_id, request_type: 'reply_suggestion' },
            headers: agent.create_new_auth_token,
            as: :json
@@ -141,6 +141,9 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
       post_new_turn
 
       expect(response).to have_http_status(:success)
+      expect(CopilotThread.last.assistant).to eq(assistant)
+      expect([assistant.inboxes, assistant.responses]).to all(be_empty)
+      expect(account.internal_captain_assistants).to be_empty
       expect(AiUsageEvent.where(account: account, feature: 'copilot_workflows', status: 'ok')).to exist
       expect(usage.reload.copilot_responses_consumed).to eq(1)
     end

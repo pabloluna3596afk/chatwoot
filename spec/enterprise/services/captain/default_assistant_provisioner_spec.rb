@@ -33,6 +33,15 @@ RSpec.describe Captain::DefaultAssistantProvisioner do
     expect(fresh.reload).to be_feature_captain_integration
   end
 
+  it 'keeps markers and the onboarding pointer when the original instance later saves other settings' do
+    fresh = create(:account, plan: plan, custom_attributes: { 'onboarding_version' => 2, 'onboarding_step' => 'assistant' })
+    assistant = fresh.captain_assistants.sole
+    expect(fresh).not_to be_changed
+    fresh.update!(reporting_timezone: 'America/Guayaquil', custom_attributes: fresh.custom_attributes.merge('business_type' => 'commerce'))
+    expect(fresh.reload.settings[described_class::COMPLETED_KEY]).to be(true)
+    expect(fresh.custom_attributes['onboarding_assistant_id']).to eq(assistant.id)
+  end
+
   it 'reuses the new visible assistant during explicit onboarding instead of exhausting its only slot' do
     fresh = create(:account, plan: plan, custom_attributes: { 'onboarding_version' => 2, 'onboarding_step' => 'assistant' })
     fresh.enable_features!('captain_integration_v2')
