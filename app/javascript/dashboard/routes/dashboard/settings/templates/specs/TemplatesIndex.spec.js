@@ -202,34 +202,52 @@ describe('Templates page', () => {
       expect(destinations).toHaveLength(2);
       expect(destinations[0].text()).toContain('GROUPS.SOURCE');
       expect(destinations[1].text()).toContain('GROUPS.COPY');
-      expect(destinations[1].text()).toContain('GROUPS.META');
+      expect(destinations[1].get('[title]').attributes('title')).toContain(
+        'GROUPS.META'
+      );
       expect(destinations[1].text()).toContain('Support');
       expect(destinations[1].text()).toContain('+100');
       expect(destinations[1].text()).toContain(
         state === 'usable' ? 'GROUPS.READY' : 'GROUPS.NOT_READY'
       );
       const actions = destinations[1].findAllComponents(TemplateRowActions);
-      expect(actions).toHaveLength(2);
+      expect(actions).toHaveLength(1);
       await actions[0].get('[data-action="edit"]').trigger('click');
       expect(openDraft).toHaveBeenCalledWith(
         expect.objectContaining({ id: 32 })
       );
-      await actions[1].get('[data-action="edit"]').trigger('click');
+      await destinations[1]
+        .get('[data-testid="template-actions-menu"]')
+        .trigger('click');
+      const remoteActions = wrapper
+        .findAllComponents(TemplateRowActions)
+        .find(
+          action =>
+            action.element.closest('[data-menu-popover]') &&
+            action.props('labels').delete ===
+              'WHATSAPP_TEMPLATE_MGMT.DRAFTS.DELETE_REMOTE'
+        );
+      await remoteActions.get('[data-action="edit"]').trigger('click');
       expect(openBindings).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'meta-1' })
       );
-      await actions[1].get('[data-action="duplicate"]').trigger('click');
+      await remoteActions.get('[data-action="duplicate"]').trigger('click');
       expect(openDuplicate).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'meta-1' })
       );
+      await destinations[1]
+        .get('[data-testid="template-actions-menu"]')
+        .trigger('click');
       expect(WhatsappTemplatesAPI.createTemplate).not.toHaveBeenCalled();
       const filter = wrapper.findComponent('[data-testid="status-filter"]');
       filter.vm.$emit('update:modelValue', status);
       await flushPromises();
       const visible = wrapper.findAll('[data-testid="template-destination"]');
       expect(visible).toHaveLength(1);
-      expect(visible[0].findAllComponents(TemplateRowActions)).toHaveLength(2);
-      expect(visible[0].text()).toContain('GROUPS.META');
+      expect(visible[0].findAllComponents(TemplateRowActions)).toHaveLength(1);
+      expect(visible[0].get('[title]').attributes('title')).toContain(
+        'GROUPS.META'
+      );
       await visible[0]
         .get('[data-testid="open-remote-template"]')
         .trigger('click');

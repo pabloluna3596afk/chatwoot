@@ -1,7 +1,7 @@
 {
   "WHATSAPP_TEMPLATE_MGMT": {
     "GROUPS": {
-      "CITAS_SHORT": "Appts.",
+      "CITAS_SHORT": "Citas",
       "ORIGIN": "Origin",
       "SOURCE": "Local source",
       "COPY": "Copy",
@@ -10,8 +10,16 @@
       "OPEN_REMOTE": "View in Meta",
       "CITAS": "Availability for appointments",
       "READY": "Ready for appointments",
-      "NOT_READY": "Not ready for appointments",
-      "UNKNOWN": "Not verified for appointments"
+      "NOT_READY": "Not available for appointments",
+      "UNKNOWN": "Not verified for appointments",
+      "REMOTE_ACTIONS": "Meta template actions",
+      "LOCAL_STATUS": {
+        "DRAFT": "Draft",
+        "SUBMITTING": "Submitting",
+        "RECONCILING": "Verify",
+        "FAILED": "Failed",
+        "SUBMITTED": "Submitted"
+      }
     },
     "TITLE": "Templates & Flows",
     "DESCRIPTION": "Prepare local WhatsApp template drafts, submit them for Meta review and view installed templates.",

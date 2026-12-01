@@ -20,15 +20,15 @@ const emit = defineEmits(['update:page', 'update:pageSize', 'open']);
 const groupedColumnClasses = key => {
   const widths = {
     NAME: 'w-[11%]',
-    CATEGORY: 'w-[8%]',
-    LANGUAGE: 'w-[6%]',
-    TYPE: 'w-[7%]',
-    INBOX: 'w-[16%]',
-    STATUS: 'w-[10%]',
-    META_STATUS: 'w-[8%]',
-    UPDATED: 'w-[8%]',
-    CITAS: 'w-[4%]',
-    ACTIONS: 'w-[22%]',
+    CATEGORY: 'hidden 2xl:table-cell 2xl:w-[8%]',
+    LANGUAGE: 'hidden 2xl:table-cell 2xl:w-[6%]',
+    TYPE: 'w-[14%]',
+    INBOX: 'w-[28%]',
+    STATUS: 'w-[12%]',
+    META_STATUS: 'w-[12%]',
+    UPDATED: 'hidden 2xl:table-cell 2xl:w-[8%]',
+    CITAS: 'w-[6%]',
+    ACTIONS: 'w-[17%]',
   };
   return widths[key] || '';
 };

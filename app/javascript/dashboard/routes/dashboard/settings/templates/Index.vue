@@ -170,7 +170,7 @@ const columns = computed(() => {
     STATUS: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.LOCAL_STATUS'),
     UPDATED: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.LAST_EDITED'),
   };
-  return templateTableColumns(t, ['LANGUAGE', 'TYPE'])
+  return templateTableColumns(t, ['TYPE'])
     .map(column => ({ ...column, label: labels[column.key] || column.label }))
     .flatMap(column => {
       if (column.key === 'STATUS') {
@@ -840,7 +840,7 @@ onDeactivated(abortTemplateRequest);
             class="inline-flex max-w-full items-center gap-1 rounded-md bg-n-alpha-2 px-1.5 py-1 text-xs text-n-slate-12"
           >
             <span class="truncate" :title="originDescription(item)">{{
-              originDescription(item)
+              originLabels[templateOrigin(item)]
             }}</span>
             <TemplatePendingIndicator :template="item.mirror || item" />
           </span>
@@ -872,12 +872,13 @@ onDeactivated(abortTemplateRequest);
                 ? formatTemplateLanguage(item.language)
                 : formatTemplateLabel(null)
             "
-            >{{
+          >
+            {{
               item.language
                 ? formatTemplateLanguage(item.language)
                 : formatTemplateLabel(null)
-            }}</span
-          >
+            }}
+          </span>
         </template>
         <template #TYPE="{ item }">
           <span
@@ -885,10 +886,9 @@ onDeactivated(abortTemplateRequest);
             :title="
               typeLabels[templateTypeKey(item)] || formatTemplateLabel(null)
             "
-            >{{
-              typeLabels[templateTypeKey(item)] || formatTemplateLabel(null)
-            }}</span
           >
+            {{ typeLabels[templateTypeKey(item)] || formatTemplateLabel(null) }}
+          </span>
         </template>
         <template #INBOX="{ item }">
           <span
@@ -928,7 +928,7 @@ onDeactivated(abortTemplateRequest);
           >
             {{
               $t(
-                'WHATSAPP_TEMPLATE_MGMT.DRAFTS.STATUS.' +
+                'WHATSAPP_TEMPLATE_MGMT.GROUPS.LOCAL_STATUS.' +
                   item.status.toUpperCase()
               )
             }}
@@ -989,16 +989,20 @@ onDeactivated(abortTemplateRequest);
               @duplicate="duplicateTemplate(item)"
               @delete="askDelete(item)"
             />
-            <template v-if="item.mirror">
-              <Button
-                v-tooltip.top="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN_REMOTE')"
-                intent="tertiary"
-                size="xs"
-                icon="i-lucide-external-link"
-                :aria-label="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN_REMOTE')"
-                data-testid="open-remote-template"
-                @click="openPreview(item.mirror)"
-              />
+            <Button
+              v-if="item.mirror"
+              v-tooltip.top="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN_REMOTE')"
+              intent="tertiary"
+              size="xs"
+              icon="i-lucide-external-link"
+              :aria-label="$t('WHATSAPP_TEMPLATE_MGMT.GROUPS.OPEN_REMOTE')"
+              data-testid="open-remote-template"
+              @click="openPreview(item.mirror)"
+            />
+            <template v-if="item.mirror && isAdmin" #more>
+              <p class="mb-2 text-xs text-n-slate-11">
+                {{ $t('WHATSAPP_TEMPLATE_MGMT.GROUPS.REMOTE_ACTIONS') }}
+              </p>
               <TemplateRowActions
                 v-if="isAdmin"
                 compact
