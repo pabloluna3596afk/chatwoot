@@ -33,7 +33,7 @@ module Enterprise::Api::V1::Accounts::OnboardingsController
 
   def valid_assistant_draft_params?
     values = assistant_draft_params
-    values[:name].is_a?(String) && values[:name].strip.present? && values[:name].length <= 120 &&
+    values[:name].is_a?(String) && values[:name].strip.present? && values[:name].length <= Captain::Assistant::NAME_LENGTH_LIMIT &&
       values[:goal].is_a?(String) && values[:goal].strip.present? && values[:goal].length <= 2000 &&
       Onboarding::CaptainDraftTemplates::TONES.key?(values[:tone])
   end

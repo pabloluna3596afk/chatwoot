@@ -13,6 +13,35 @@ RSpec.describe 'Onboarding assistant API', type: :request do
 
   before { allow(Llm::Config).to receive(:api_key_configured?).and_return(false) }
 
+  it 'edits the provisioned assistant with the maximum name and rejects one character more' do
+    assistant = account.captain_assistants.sole
+    name = Captain::Assistant::DEFAULT_NAME_PREFIX + ('a' * ApplicationRecord::MAX_STRING_COLUMN_LENGTH)
+    post path, params: attributes.merge(name: name), headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response.parsed_body['assistant']).to include('id' => assistant.id, 'name' => name, 'inbox_ids' => [])
+
+    post path, params: attributes.merge(name: "#{name}a"), headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(assistant.reload.name).to eq(name)
+  end
+
+  it 'preserves Captain edits on GET and provisioning but replaces instructions on explicit draft save' do
+    assistant = account.captain_assistants.sole
+    assistant.update!(response_guidelines: ['Owner instructions'], guardrails: ['Owner guardrail'])
+    original = assistant.reload.attributes
+    Captain::DefaultAssistantProvisioner.new(account: account).perform
+    get path, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:success)
+    expect(assistant.reload.attributes).to eq(original)
+
+    post path, params: attributes, headers: admin.create_new_auth_token, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response.parsed_body['assistant']['id']).to eq(assistant.id)
+    expect(assistant.reload.response_guidelines).not_to eq(['Owner instructions'])
+    expect(assistant.guardrails).to eq(Onboarding::CaptainDraftTemplates::GUARDRAILS)
+    expect(assistant.inboxes).to be_empty
+  end
+
   it 'creates and resumes a draft with its input and AI availability, without activation' do
     2.times do
       post path, params: attributes, headers: admin.create_new_auth_token, as: :json

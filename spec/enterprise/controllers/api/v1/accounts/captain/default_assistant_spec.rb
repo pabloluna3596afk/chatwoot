@@ -25,7 +25,7 @@ RSpec.describe 'Default Captain assistant API contract', type: :request do
   it 'allows normal editing by an administrator and denies editing by an agent' do
     url = "/api/v1/accounts/#{account.id}/captain/assistants/#{assistant.id}"
     patch url, params: { assistant: { name: 'Personalizado' } }, headers: agent.create_new_auth_token, as: :json
-    expect(response).to have_http_status(:forbidden)
+    expect(response).to have_http_status(:unauthorized)
     patch url, params: { assistant: { name: 'Personalizado' } }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:ok)
     expect(assistant.reload.name).to eq('Personalizado')
@@ -38,7 +38,7 @@ RSpec.describe 'Default Captain assistant API contract', type: :request do
     }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:ok)
     expect(account.reload.settings).to include(Captain::DefaultAssistantProvisioner::ELIGIBLE_KEY => true,
-                                             Captain::DefaultAssistantProvisioner::COMPLETED_KEY => true)
+                                            Captain::DefaultAssistantProvisioner::COMPLETED_KEY => true)
   end
 
   it 'keeps internal markers out of account responses while preserving ordinary settings' do

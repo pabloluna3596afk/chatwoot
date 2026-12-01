@@ -32,6 +32,11 @@ module Enterprise::Concerns::Account
 
   private
 
+  def sync_plan_features
+    super
+    provision_default_captain_assistant
+  end
+
   def mark_default_captain_assistant_eligible
     self.settings = settings.merge(Captain::DefaultAssistantProvisioner::ELIGIBLE_KEY => true)
   end

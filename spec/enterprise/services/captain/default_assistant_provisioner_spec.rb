@@ -6,6 +6,34 @@ RSpec.describe Captain::DefaultAssistantProvisioner do
   let(:account) { create(:account, name: 'Mi Tienda') }
   let(:plan) { Plan.create!(name: 'Captain', slug: 'captain-default', feature_keys: ['captain_integration'], max_captain_assistants: 1) }
 
+  it 'preserves the maximum account name on creation and later activation without a shorter SQL limit' do
+    name = 'a' * ApplicationRecord::MAX_STRING_COLUMN_LENGTH
+    fresh = create(:account, name: name, plan: plan)
+    delayed = create(:account, name: name)
+    delayed.enable_features!('captain_integration')
+
+    [fresh, delayed].each do |record|
+      expect(record.captain_assistants.sole.name).to eq("#{Captain::Assistant::DEFAULT_NAME_PREFIX}#{name}")
+    end
+    expect(Captain::Assistant.columns_hash.fetch('name').limit).to be_nil
+  end
+
+  it 'preserves plan-period and other feature callbacks while provisioning' do
+    previous_plan = Plan.create!(name: 'Before', slug: 'before-captain', feature_keys: ['automations'])
+    account.update!(plan: previous_plan)
+    previous_usage = account.current_usage_period
+    account.enable_features!('conversation_unread_counts')
+    expect(account).to receive(:clear_unread_conversation_counts_cache).and_call_original
+
+    travel_to(1.hour.from_now) do
+      account.update!(plan: plan)
+      expect(previous_usage.reload.closed_at).to eq(Time.current)
+      expect(account.reload.current_usage_period.id).not_to eq(previous_usage.id)
+      expect(account.captain_assistants.count).to eq(1)
+      expect(account).not_to be_feature_conversation_unread_counts
+    end
+  end
+
   it 'marks new accounts and provisions after plan feature sync with normal onboarding defaults' do
     account.update!(plan: plan)
 
@@ -79,10 +107,11 @@ RSpec.describe Captain::DefaultAssistantProvisioner do
     account.update!(settings: {})
     account.enable_features!('captain_integration')
     account.update!(plan: plan, name: 'Antigua')
+    original_settings = account.reload.settings.deep_dup
     expect(service.perform).to eq(:existing_account)
     expect(account.captain_assistants).to be_empty
     expect(service.perform(include_existing: true, dry_run: true)).to eq(:created)
-    expect(account.reload.settings).to eq({})
+    expect(account.reload.settings).to eq(original_settings)
     expect(service.perform(include_existing: true)).to eq(:created)
     expect(service.perform(include_existing: true)).to eq(:completed)
   end
@@ -139,25 +168,27 @@ RSpec.describe Captain::DefaultAssistantProvisioner do
     account.update!(settings: {})
     account.enable_features!('captain_integration')
     visible = create(:captain_assistant, account: account)
+    original_settings = account.reload.settings.deep_dup
     expect(service.perform(include_existing: true, dry_run: true)).to eq(:already_visible)
-    expect(account.reload.settings).to eq({})
+    expect(account.reload.settings).to eq(original_settings)
     expect(account.captain_assistants.sole).to eq(visible)
   end
 
   it 'rolls back the assistant if recording completion fails and surfaces the error' do
     account.update!(settings: {})
     account.enable_features!('captain_integration')
+    original_settings = account.reload.settings.deep_dup
     allow(account).to receive(:update!).and_raise(ActiveRecord::RecordInvalid.new(account))
     expect { service.perform(include_existing: true) }.to raise_error(ActiveRecord::RecordInvalid)
-    expect(account.captain_assistants).to be_empty
-    expect(account.reload.settings).to eq({})
+    expect(account.reload.captain_assistants.count).to eq(0)
+    expect(account.settings).to eq(original_settings)
   end
 
   it 'provisions on an active exception and preserves completion when the exception expires' do
     plan.update!(feature_keys: ['automations'])
     account.update!(plan: plan)
     override = AccountFeatureOverride.create!(account: account, created_by: create(:user), feature_key: 'captain_integration',
-                                              enabled: true, reason: 'Test exception', expires_at: 1.day.from_now)
+                                             enabled: true, reason: 'Test exception', expires_at: 1.day.from_now)
     Plans::AccountFeatureSync.call(account)
     assistant = account.captain_assistants.sole
     override.update!(expires_at: 1.day.ago)

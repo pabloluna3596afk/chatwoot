@@ -4,7 +4,7 @@ namespace :captain do
     mode = ENV.fetch('DRY_RUN', 'true')
     raise ArgumentError, 'DRY_RUN must be true or false' unless %w[true false].include?(mode)
 
-    ids = ENV['ACCOUNT_IDS']
+    ids = ENV.fetch('ACCOUNT_IDS', nil)
     raise ArgumentError, 'ACCOUNT_IDS must be comma-separated positive integers' if ids && !ids.match?(/\A[1-9]\d*(,[1-9]\d*)*\z/)
     raise ArgumentError, 'ACCOUNT_IDS is required for execution' if mode == 'false' && ids.nil?
 

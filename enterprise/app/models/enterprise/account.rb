@@ -120,11 +120,6 @@ module Enterprise::Account
 
   private
 
-  def sync_plan_features
-    super
-    provision_default_captain_assistant
-  end
-
   def enable_default_features
     super
     return unless custom_attributes['onboarding_version'] == 2 || ChatwootApp.self_hosted_paid?

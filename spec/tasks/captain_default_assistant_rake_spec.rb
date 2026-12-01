@@ -11,11 +11,12 @@ RSpec.describe 'captain:provision_default_assistants', type: :task do
   end
 
   it 'defaults to a read-only preview and reports counts' do
+    original_settings = account.reload.settings.deep_dup
     expect do
       with_modified_env('DRY_RUN' => nil, 'ACCOUNT_IDS' => account.id.to_s) { task.invoke }
     end.to output(/total=1 counts=\{"created":1\} dry_run=true/).to_stdout
     expect(account.captain_assistants).to be_empty
-    expect(account.reload.settings).to eq({})
+    expect(account.reload.settings).to eq(original_settings)
   end
 
   it 'executes only the requested accounts and is idempotent even after deletion' do

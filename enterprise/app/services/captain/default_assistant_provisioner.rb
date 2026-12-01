@@ -9,7 +9,7 @@ class Captain::DefaultAssistantProvisioner
   def perform(include_existing: false, dry_run: false)
     account.with_lock do
       result = outcome(include_existing)
-      return result if dry_run || !%i[created already_visible].include?(result)
+      return result if dry_run || %i[created already_visible].exclude?(result)
 
       if result == :created
         assistant = create_assistant
@@ -32,15 +32,19 @@ class Captain::DefaultAssistantProvisioner
     return :ineligible unless account.feature_enabled?('captain_integration')
     return :already_visible if account.captain_assistants.exists?
 
-    limit = account.plan_limit(:max_captain_assistants) if account.plan.present?
-    return :limit_reached if limit && limit <= 0
+    return :limit_reached if visible_capacity_exhausted?
 
     :created
   end
 
+  def visible_capacity_exhausted?
+    limit = account.plan_limit(:max_captain_assistants) if account.plan.present?
+    limit && limit <= 0
+  end
+
   def create_assistant
     account.captain_assistants.create!(
-      name: "Asistente de #{account.name}",
+      name: "#{Captain::Assistant::DEFAULT_NAME_PREFIX}#{account.name}",
       description: "Asistente de #{account.name}. Ayuda al equipo con sus consultas.".truncate(Captain::Assistant::DESCRIPTION_LENGTH_LIMIT),
       config: { 'product_name' => account.name, 'feature_faq' => false, 'feature_memory' => false, 'feature_citation' => false }
     )

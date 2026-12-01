@@ -149,6 +149,94 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
     end
   end
 
+  describe 'default assistant eligibility' do
+    it 'generates with an active exception and credit, then denies HTTP after expiry without consuming more' do
+      account.plan.update!(feature_keys: ['captain_tasks'])
+      Plans::AccountFeatureSync.call(account)
+      override = AccountFeatureOverride.create!(account: account, created_by: agent, feature_key: 'captain_integration',
+                                               enabled: true, reason: 'Temporary access', expires_at: 1.hour.from_now)
+      usage = account.current_usage_period
+      stub_chat_result
+
+      expect(account.reload.feature_source('captain_integration')).to eq(:override_on)
+      post_new_turn
+      expect(response).to have_http_status(:success)
+      expect(CopilotThread.last.assistant).to eq(assistant)
+      expect(usage.reload.copilot_responses_consumed).to eq(1)
+
+      travel_to(override.expires_at + 1.second) do
+        Plans::AccountFeatureSync.call(account)
+        expect(account.reload).not_to be_feature_captain_integration
+        expect do
+          post_new_turn
+        end.not_to change(CopilotThread, :count)
+        expect(response).to have_http_status(:forbidden)
+        expect(usage.reload.copilot_responses_consumed).to eq(1)
+        expect(account.captain_assistants.sole).to eq(assistant)
+      end
+    end
+
+    it 'keeps history readable at zero credit while rejecting a new turn' do
+      stub_chat_result
+      post_new_turn
+      existing_thread = account.copilot_threads.sole
+      put_account_on_plan(account, captain_copilot_responses: 1, copilot_used: 1)
+
+      get endpoint, headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(response.parsed_body.fetch('payload').pluck('id')).to include(existing_thread.id)
+      get "#{endpoint}/#{existing_thread.id}/copilot_messages", headers: agent.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('A helpful answer')
+      expect do
+        post_new_turn
+      end.not_to change(CopilotMessage, :count)
+      expect(response).to have_http_status(:too_many_requests)
+    end
+
+    it 'releases credit when the SDK fails without a configured key' do
+      InstallationConfig.where(name: 'CAPTAIN_OPEN_AI_API_KEY').destroy_all
+      Llm::Config.refresh!
+      usage = account.current_usage_period
+      expect(assistant.paused_reason).to eq(:missing_key)
+      # Simulate the SDK's credential failure after the real turn reserves its credit.
+      expect(RubyLLM).to receive(:chat).and_raise(ArgumentError, 'Missing API key')
+
+      post_new_turn
+
+      expect(response).to have_http_status(:success)
+      turn = account.copilot_threads.sole.copilot_runs.where(type: 'CopilotRun::Turn').sole
+      expect(turn).to have_attributes(status: 'failed')
+      expect(turn.context['usage_state']).to eq('released')
+      expect(assistant_failure_message.message).to include('error' => true)
+      expect(usage.reload.copilot_responses_consumed).to eq(0)
+      expect(AiUsageReservation.where(account_plan_usage: usage, bucket: 'copilot', released_at: nil)).to be_empty
+    end
+
+    it 'generates outside inbox hours and again after disconnection without reconnecting' do
+      inbox.update!(working_hours_enabled: true)
+      inbox.working_hours.each { |hours| hours.update!(closed_all_day: true, open_all_day: false) }
+      assistant.update!(response_window: 'business_hours')
+      association = assistant.captain_inboxes.create!(inbox: inbox)
+      usage = account.current_usage_period
+      stub_chat_result
+
+      expect(inbox.reload).to be_out_of_office
+      post_new_turn(extra: { conversation_id: conversation.display_id })
+      expect(response).to have_http_status(:success)
+      expect(assistant_failure_message.message['content']).to eq('A helpful answer')
+      expect(usage.reload.copilot_responses_consumed).to eq(1)
+
+      association.destroy!
+      post_new_turn
+      expect(response).to have_http_status(:success)
+      expect(assistant_failure_message.message['content']).to eq('A helpful answer')
+      expect(usage.reload.copilot_responses_consumed).to eq(2)
+      expect(assistant.reload.inboxes).to be_empty
+      expect(account.captain_assistants.sole).to eq(assistant)
+    end
+  end
+
   describe 'chat/E2 provider error', copilot_matrix_cell: 'chat/E2' do
     it 'persists the localized failure message and releases the reservation' do
       usage = account.current_usage_period

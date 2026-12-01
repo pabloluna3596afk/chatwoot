@@ -165,6 +165,68 @@ describe('Assistant onboarding', () => {
     wrapper?.unmount();
   });
 
+  it('requires saving the provisioned assistant before offering activation, retaining its id', async () => {
+    serverAssistant = {
+      id: 42,
+      name: `Asistente de ${'a'.repeat(255)}`,
+      description: 'Asistente de Acme. Ayuda al equipo con sus consultas.',
+      config: {
+        product_name: 'Acme',
+        feature_faq: false,
+        feature_memory: false,
+        feature_citation: false,
+        auto_resolve_mode: 'evaluated',
+        auto_resolve_after: 30,
+        send_inactivity_resolution_message: false,
+        completion_signal_enabled: true,
+        completion_grace_minutes: 5,
+        followup: { inactivity_after_minutes: 10 },
+      },
+      paused_reason: null,
+      inbox_ids: [],
+    };
+    const originalName = serverAssistant.name;
+    OnboardingAPI.saveAssistant.mockImplementationOnce(async values => {
+      serverAssistant = {
+        ...serverAssistant,
+        name: values.name,
+        config: { ...serverAssistant.config, onboarding: values },
+      };
+      return { data: { assistant: structuredClone(serverAssistant) } };
+    });
+    wrapper = mount(AssistantSetup, options);
+    await flushPromises();
+    expect(wrapper.get('#assistant-name').element.value).toBe(originalName);
+    expect(wrapper.get('#assistant-name').attributes('maxlength')).toBe('268');
+    expect(wrapper.find('[data-testid="activate"]').exists()).toBe(false);
+    expect(
+      wrapper.get('[data-testid="preview-test"]').attributes('disabled')
+    ).toBeDefined();
+    expect(OnboardingAPI.saveAssistant).not.toHaveBeenCalled();
+    await wrapper.get('#assistant-goal').setValue('Explica nuestros servicios');
+    await wrapper.get('[data-testid="preview-test"]').trigger('click');
+    await flushPromises();
+    expect(OnboardingAPI.saveAssistant).toHaveBeenCalledWith({
+      name: originalName,
+      goal: 'Explica nuestros servicios',
+      tone: 'friendly',
+    });
+    expect(serverAssistant.id).toBe(42);
+    expect(wrapper.find('[data-testid="activate"]').exists()).toBe(true);
+    expect(CaptainAssistant.playgroundUsage).toHaveBeenLastCalledWith(42);
+    expect(CaptainInboxes.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps an already active assistant without an onboarding goal out of the editor', async () => {
+    serverAssistant = { ...draft, config: {}, inbox_ids: [7] };
+    wrapper = mount(AssistantSetup, options);
+    await flushPromises();
+    expect(wrapper.find('#assistant-form').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="activate"]').exists()).toBe(true);
+    expect(OnboardingAPI.saveAssistant).not.toHaveBeenCalled();
+    expect(CaptainInboxes.create).not.toHaveBeenCalled();
+  });
+
   it('continues from the editor to Plan after saving the draft without activating it', async () => {
     wrapper = mount(AssistantSetup, options);
     await flushPromises();
