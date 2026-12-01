@@ -2,11 +2,12 @@ module Captain::Conversation::ResponseLifecycleLogging
   private
 
   def conversation_pending?
-    @observed_conversation_status, @observed_assignee_id = Conversation.uncached do
-      Conversation.where(id: @conversation.id).pick(:status, :assignee_id)
+    Conversation.uncached do
+      observed = Conversation.find(@conversation.id)
+      @observed_conversation_status = observed.status
+      @observed_assignee_id = observed.assignee_id
+      turn_authorized?(observed)
     end
-    @observed_assignee_id.blank? &&
-      (@observed_conversation_status == 'pending' || @observed_conversation_status == Conversation.statuses[:pending])
   end
 
   def log_non_pending
