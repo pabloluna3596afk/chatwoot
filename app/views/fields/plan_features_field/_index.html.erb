@@ -1,1 +1,4 @@
-<%= field.data.join(", ") %>
+<span class="inline-flex items-center gap-2 whitespace-nowrap text-label text-n-slate-11">
+  <%= render "badge", label: field.data.size, tone: :info %>
+  <%= t('super_admin.plans.features') %>
+</span>

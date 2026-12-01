@@ -21,6 +21,100 @@ es:
     attributes:
       plan:
         is_recommended: 'Plan recomendado'
+        name: 'Nombre'
+        slug: 'Identificador de URL'
+        description: 'Descripción'
+        coming_soon: 'Próximamente'
+        feature_keys: 'Funciones incluidas'
+        limit_values: 'Límites de uso'
+        price_monthly: :super_admin.plans.price_monthly
+        price_yearly: :super_admin.plans.price_yearly
+        is_default_trial: 'Plan de prueba predeterminado'
+        addon_agent_price: 'Precio por agente adicional (USD)'
+        addon_bot_price: 'Precio por bot adicional (USD)'
+        addon_inbox_price: 'Precio por canal adicional (USD)'
+        addon_storage_100mb_price: 'Precio por almacenamiento adicional: 100 MB (USD)'
+        addon_storage_250mb_price: 'Precio por almacenamiento adicional: 250 MB (USD)'
+        credit_unit_price: 'Precio por crédito (USD)'
+        is_active: :super_admin.account_features.active
+        is_public: 'Visible en el catálogo público'
+        display_order: 'Orden de visualización'
+        accounts: :super_admin.plans.accounts
+        captain_daily_tests: 'Pruebas en el entorno de pruebas de Captain'
+        monthly_messages: 'Respuestas de IA'
+        captain_copilot_responses: 'Respuestas de Copilot'
+        captain_internal_calls: 'Llamadas internas de IA'
+        storage_mb: 'Almacenamiento (MB)'
+        max_documents: 'Documentos'
+        max_captain_assistants: 'Asistentes de Captain'
+        max_human_agents: :super_admin.account_features.agents
+        max_inboxes: :super_admin.account_features.inboxes
+        max_emails_per_day: 'Correos diarios'
+        trial_days: 'Días de prueba'
+        trial_messages: 'Respuestas de prueba'
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
+      extra_pack:
+        bucket: 'Categoría de créditos'
+        units: 'Créditos incluidos'
+        price_usd: 'Precio (USD)'
+        active: :super_admin.account_features.active
+        display_order: :activerecord.attributes.plan.display_order
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
+      ai_model_price:
+        model: :super_admin.ai_usage.model
+        input_per_million: 'Precio de entrada por millón de tokens (USD)'
+        cached_input_per_million: 'Precio de entrada en caché por millón de tokens (USD)'
+        output_per_million: 'Precio de salida por millón de tokens (USD)'
+        effective_from: 'Vigente desde'
+        active: :super_admin.account_features.active
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
+      account_plan_usage:
+        account: :super_admin.ai_usage.account
+        plan: :super_admin.account_features.plan
+        closed_at: 'Cerrado el'
+        responses_consumed: 'Respuestas de IA usadas'
+        copilot_responses_consumed: 'Respuestas de Copilot usadas'
+        internal_calls_consumed: 'Llamadas internas de IA usadas'
+        customer_responses_consumed: 'Respuestas a clientes usadas'
+        documents_consumed: 'Documentos usados'
+        limit_responses: 'Límite de respuestas de IA'
+        limit_copilot_responses: 'Límite de respuestas de Copilot'
+        limit_internal_calls: 'Límite de llamadas internas de IA'
+        limit_documents: 'Límite de documentos'
+        period_start: 'Inicio del período'
+        period_end: 'Fin del período'
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
+      account_extra_balance:
+        account: :super_admin.ai_usage.account
+        source: :super_admin.account_features.source
+        bucket: :activerecord.attributes.extra_pack.bucket
+        units_total: 'Créditos totales'
+        units_remaining: 'Créditos restantes'
+        expires_at: :super_admin.account_features.expires_at
+        extra_pack: 'Paquete extra'
+        external_reference: 'Referencia externa'
+        created_at: :super_admin.record.created
+      account:
+        name: :activerecord.attributes.plan.name
+        locale: 'Idioma'
+        status: :super_admin.account_features.status
+        users: :super_admin.accounts.users
+        conversations: :super_admin.accounts.conversations
+        account_users: :super_admin.accounts.users
+        suspension_history: :super_admin.accounts.suspension_history
+        custom_attributes: :super_admin.accounts.custom_attributes
+        limits: :super_admin.accounts.limits
+        manually_managed_features: :super_admin.accounts.manually_managed_features
+        all_features: :super_admin.features.title
+        captain_models: :super_admin.accounts.captain_models
+        plan: :super_admin.account_features.plan
+        web_widget_branding: 'Marca por canal'
+        created_at: :super_admin.record.created
+        updated_at: :super_admin.record.last_updated
   onboarding:
     assistant:
       invalid: 'Los datos del asistente no son válidos'
@@ -1055,6 +1149,50 @@ es:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    features:
+      title: 'Funciones'
+      premium: 'Funciones premium'
+      filter: 'Filtrar funciones'
+      no_match: 'Ninguna función coincide con este filtro.'
+      enabled: 'Habilitadas'
+      disabled: 'Deshabilitadas'
+      enabled_count: '%{enabled} de %{total} habilitadas'
+      selected: 'Seleccionadas'
+      not_selected: 'Sin seleccionar'
+      selected_count: '%{selected} de %{total} seleccionadas'
+      help_article: 'Artículo de ayuda'
+      manually_managed_hint: 'Funciones que permanecen habilitadas incluso cuando la cuenta cambia a un plan inferior'
+      manually_managed_empty: 'No hay funciones administradas manualmente'
+    accounts:
+      plan_limit: '%{value} (plan)'
+      branding_enabled: 'Marca habilitada'
+      branding_disabled: 'Marca deshabilitada'
+      limit_hint: 'Deja el campo vacío para usar el cupo del plan que se muestra como referencia. Introduce un número para cambiar el límite solo en esta cuenta.'
+      disable_branding: 'Deshabilitar marca'
+      no_widgets: 'Esta cuenta no tiene canales de widget web.'
+      users: 'Usuarios'
+      conversations: 'Conversaciones'
+      maintenance: 'Mantenimiento'
+      general: 'General'
+      limits: 'Límites'
+      suspension_history: 'Historial de suspensiones'
+      custom_attributes: 'Atributos personalizados'
+      manually_managed_features: 'Funciones administradas manualmente'
+      captain_models: 'Modelos de Captain'
+      add_user: 'Agregar un usuario a esta cuenta'
+      seed_data: 'Generar datos de ejemplo'
+      reset_cache: 'Restablecer caché de la interfaz'
+      reset_cache_description: 'Se borrarán de Redis las claves de caché de IndexedDB. En la próxima carga se obtendrán los datos del servidor.'
+      reset_cache_button: 'Restablecer caché de la interfaz'
+      seed_data_description: 'Haz clic en el botón para generar datos de ejemplo en esta cuenta para demostraciones.'
+      seed_data_warning: 'Nota: Se borrarán todos los datos existentes de esta cuenta.'
+      seed_data_button: 'Generar datos de ejemplo'
+    record:
+      overview: 'Resumen'
+      profile: 'Perfil'
+      created: 'Creación'
+      last_updated: 'Última actualización'
+      time_ago: 'Hace %{time}'
     login:
       mfa_code: 'Código de autenticación'
       mfa_code_placeholder: 'Código de 6 dígitos o código de recuperación'
@@ -1111,6 +1249,9 @@ es:
       plan_alert: 'El costo de IA de %{account} superó el %{percent}% del precio mensual del plan'
     plans:
       comparison: 'Comparación de planes'
+      features: :super_admin.features.title
+      limits: :super_admin.accounts.limits
+      no_features: 'No hay funciones habilitadas.'
       groups:
         ai: 'Inteligencia artificial'
         integrations: 'Integraciones'

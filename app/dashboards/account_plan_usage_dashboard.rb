@@ -43,6 +43,7 @@ class AccountPlanUsageDashboard < Administrate::BaseDashboard
     internal_calls_consumed
     customer_responses_consumed
     documents_consumed
+    closed_at
   ].freeze
 
   # SHOW_PAGE_ATTRIBUTES

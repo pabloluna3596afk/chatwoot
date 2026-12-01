@@ -1,5 +1,107 @@
 @config "../../../tailwind.superadmin.config.js";
 @import '../dashboard/assets/scss/super_admin/index';
+
+// scss-lint:disable SingleLinePerSelector
+main:has(form:is(.edit_plan, .edit_extra_pack, .edit_ai_model_price, .edit_account))
+  > header
+  > div {
+  @apply min-w-0 max-w-full;
+
+  > a,
+  > button {
+    @apply h-auto min-h-9 max-w-full whitespace-normal break-words py-1.5 touch:h-auto touch:min-h-11;
+  }
+}
+// scss-lint:enable SingleLinePerSelector
+
+// Only the listed custom forms need layout fixes for Administrate's legacy
+// number/date pairs. Leave polymorphic and other upstream controls untouched.
+main form {
+  &:is(
+      .new_plan,
+      .edit_plan,
+      .new_extra_pack,
+      .edit_extra_pack,
+      .new_ai_model_price,
+      .edit_ai_model_price,
+      .new_account_extra_balance,
+      .new_account,
+      .edit_account
+    ) {
+    .field-unit__label:has(
+        + .field-unit__field
+          > input:is([type='number'], [type='datetime-local'])
+      ),
+    .field-unit__field:has(
+        > input:is([type='number'], [type='datetime-local'])
+      ) {
+      @apply float-none clear-both m-0 w-full max-w-none min-w-0 text-start px-5;
+    }
+
+    .field-unit__label:has(
+        + .field-unit__field
+          > input:is([type='number'], [type='datetime-local'])
+      ) {
+      @apply pt-4 pb-1.5 text-label text-n-slate-12;
+    }
+
+    .field-unit__field:has(
+        > input:is([type='number'], [type='datetime-local'])
+      ) {
+      @apply pb-4 border-t-0;
+
+      > input:is([type='number'], [type='datetime-local']) {
+        @apply block min-h-9 w-full min-w-0 rounded-lg border border-n-slate-6 bg-n-solid-1 px-3 py-1.5 text-body-main text-n-slate-12 outline-none transition-colors;
+        @apply placeholder:text-n-slate-10 touch:min-h-11 touch:text-base;
+        @apply hover:border-n-slate-8 focus:border-n-brand focus:ring-2 focus:ring-n-brand/25;
+        @apply disabled:cursor-not-allowed disabled:bg-n-slate-3 disabled:text-n-slate-10;
+      }
+    }
+
+    [data-field] {
+      @apply clear-both min-w-0 grid-cols-1;
+
+      > div {
+        @apply max-w-none min-w-0;
+      }
+    }
+  }
+
+  &:is(
+      .new_plan,
+      .edit_plan,
+      .new_extra_pack,
+      .edit_extra_pack,
+      .new_ai_model_price,
+      .edit_ai_model_price
+    )
+    [data-field]:has(> div > input[type='checkbox']) {
+    @apply flex items-center justify-between gap-4;
+
+    // scss-lint:disable QualifyingElement
+    input[type='checkbox'] {
+      @apply mt-0;
+    }
+    // scss-lint:enable QualifyingElement
+  }
+
+  input,
+  select {
+    // scss-lint:disable PropertySpelling
+    color-scheme: light;
+    // scss-lint:enable PropertySpelling
+  }
+}
+
+.dark main form {
+  input,
+  select {
+    // scss-lint:disable PropertySpelling
+    color-scheme: dark;
+    // scss-lint:enable PropertySpelling
+  }
+}
+
 @import '../dashboard/assets/scss/next-colors';
 @import '../dashboard/assets/scss/typography';
 @import 'shared/assets/fonts/InterDisplay/inter-display';

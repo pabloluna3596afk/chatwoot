@@ -1,1 +1,15 @@
-<%= field.data.join(", ") %>
+<div class="space-y-4 text-body-main text-n-slate-12">
+  <% if field.data.empty? %>
+    <p class="text-n-slate-11"><%= t('super_admin.plans.no_features') %></p>
+  <% end %>
+  <% Plan::FEATURES.select { |feature| field.data.include?(feature[:key]) }.group_by { |feature| feature[:group] }.each do |group, features| %>
+    <section class="space-y-2">
+      <h3 class="text-label text-n-slate-11"><%= t("super_admin.plans.groups.#{group.downcase}", default: group) %></h3>
+      <ul class="space-y-1">
+        <% features.each do |feature| %>
+          <li class="break-words"><%= feature["label_#{I18n.locale}".to_sym] || feature[:label_en] %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>
