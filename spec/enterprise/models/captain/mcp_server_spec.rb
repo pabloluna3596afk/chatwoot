@@ -91,8 +91,16 @@ RSpec.describe Captain::McpServer do
   end
 
   describe 'status' do
-    let(:token_server) { described_class.create!(attributes.merge(auth_type: 'token', auth_config: { 'token' => 'old' })) }
-    let(:oauth_server) { described_class.create!(attributes.merge(url: 'https://oauth.example.com/mcp', auth_type: 'oauth')) }
+    let(:token_server) do
+      skip('Active Record encryption is not configured') unless Chatwoot.encryption_configured?
+
+      described_class.create!(attributes.merge(auth_type: 'token', auth_config: { 'token' => 'old' }))
+    end
+    let(:oauth_server) do
+      skip('Active Record encryption is not configured') unless Chatwoot.encryption_configured?
+
+      described_class.create!(attributes.merge(url: 'https://oauth.example.com/mcp', auth_type: 'oauth'))
+    end
 
     def run_request(server, &)
       Captain::Mcp::Connection.new(server).track_status(&)
@@ -163,6 +171,8 @@ RSpec.describe Captain::McpServer do
 
   describe 'OAuth state' do
     it 'finds the server a sign-in started for, only once' do
+      skip('Active Record encryption is not configured') unless Chatwoot.encryption_configured?
+
       server = described_class.create!(attributes.merge(auth_type: 'oauth'))
       server.remember_oauth_state('state-123')
 
@@ -175,6 +185,8 @@ RSpec.describe Captain::McpServer do
     end
 
     it 'allows only one callback to consume a state when callbacks overlap' do
+      skip('Active Record encryption is not configured') unless Chatwoot.encryption_configured?
+
       server = described_class.create!(attributes.merge(auth_type: 'oauth'))
       server.remember_oauth_state('overlapping-state')
       # The row belongs to this example's DB transaction. Keep the race on real Redis while resolving the row locally.
@@ -195,6 +207,8 @@ RSpec.describe Captain::McpServer do
     end
 
     it 'finds nothing after the state expires' do
+      skip('Active Record encryption is not configured') unless Chatwoot.encryption_configured?
+
       server = described_class.create!(attributes.merge(auth_type: 'oauth'))
       server.remember_oauth_state('expired-state')
 

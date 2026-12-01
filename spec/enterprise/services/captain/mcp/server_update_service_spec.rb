@@ -4,6 +4,8 @@ RSpec.describe Captain::Mcp::ServerUpdateService do
   let(:account) { create(:account) }
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:server) do
+    skip('Active Record encryption is not configured') unless Chatwoot.encryption_configured?
+
     Captain::McpServer.create!(account: account, assistant: assistant, name: 'Invoicely', url: 'https://mcp.example.com/mcp',
                                auth_type: 'token', auth_config: { 'token' => 'old' })
   end

@@ -33,7 +33,8 @@ class Payphone::OrderCreator
 
   def ensure_provider_and_plan_eligible!(plan)
     raise Payphone::UnavailablePlan unless plan.price_monthly.positive?
-    raise Payphone::StripeSubscriptionActive if stripe_subscription_active?
+
+    Payphone::ProviderEligibility.validate!(@account)
 
     latest_payment = @account.payphone_payments.where(status: 'approved').order(period_end: :desc).first
     raise Payphone::PaidPlanActive if latest_payment&.period_end&.future? && latest_payment.plan_id != plan.id
@@ -41,11 +42,11 @@ class Payphone::OrderCreator
 
   def reusable_order(plan, invoice)
     @account.payphone_payments.where(status: 'pending', plan: plan, needs_invoice: invoice)
-            .where('created_at > ?', 15.minutes.ago).order(created_at: :desc).first
+            .where('created_at > ?', PayphonePayment::ORDER_TTL.ago).order(created_at: :desc).first
   end
 
   def active_pending_order?
-    @account.payphone_payments.where(status: 'pending').exists?(['created_at > ?', 15.minutes.ago])
+    @account.payphone_payments.where(status: 'pending').exists?(['created_at > ?', PayphonePayment::ORDER_TTL.ago])
   end
 
   def create_payment(plan, invoice)
@@ -71,14 +72,6 @@ class Payphone::OrderCreator
 
   def enabled?
     ActiveModel::Type::Boolean.new.cast(InstallationConfig.find_by(name: 'ENABLE_PAYPHONE')&.value)
-  end
-
-  def stripe_subscription_active?
-    attributes = @account.custom_attributes
-    return false if attributes['stripe_customer_id'].blank?
-
-    attributes['subscription_status'].to_s == 'active' ||
-      (attributes['subscription_ends_on'].present? && Time.zone.parse(attributes['subscription_ends_on']).future?)
   end
 
   def invoice_attributes

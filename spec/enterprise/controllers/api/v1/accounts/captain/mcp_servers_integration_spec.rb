@@ -32,6 +32,8 @@ RSpec.describe 'Captain MCP servers against an MCP server', type: :request do
   end
 
   def create_server(auth_type: 'none', token: nil)
+    skip('Active Record encryption is not configured') if auth_type != 'none' && !Chatwoot.encryption_configured?
+
     post base_url, params: { assistant_id: assistant.id, mcp_server: { name: 'Invoicely', url: mcp_url, auth_type: auth_type,
                                                                        **(token ? { auth_config: { token: token } } : {}) } },
                    headers: admin.create_new_auth_token, as: :json

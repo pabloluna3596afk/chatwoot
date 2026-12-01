@@ -28,13 +28,15 @@ RSpec.describe Payphone::ConfirmPayment do
     mailer = instance_double(PayphoneReceiptMailer)
     delivery = instance_double(ActionMailer::MessageDelivery)
     allow(mailer).to receive(:receipt).and_return(delivery)
-    allow(delivery).to receive(:deliver_later)
+    allow(delivery).to receive(:deliver_now)
     expect(PayphoneReceiptMailer).to receive(:with).once.and_return(mailer)
     service = described_class.new(payment: payment, transaction_id: '123',
                                   client_transaction_id: payment.client_transaction_id, client: client)
 
-    service.call
-    service.call
+    perform_enqueued_jobs(only: Payphone::DeliverNotificationsJob) do
+      service.call
+      service.call
+    end
 
     expect(payment.reload.status).to eq('approved')
     expect(payment.period_end - payment.period_start).to eq(30.days)
@@ -223,5 +225,57 @@ RSpec.describe Payphone::ConfirmPayment do
 
     expect(payment.reload.status).to eq('approved')
     expect(account.reload.plan_id).to eq(plan.id)
+  end
+
+  it 'rechecks the billing provider before contacting Payphone' do
+    payment
+    account.update!(custom_attributes: { 'stripe_customer_id' => 'cus_123', 'subscription_status' => 'active' })
+
+    described_class.new(payment: payment, transaction_id: '123',
+                        client_transaction_id: payment.client_transaction_id, client: client).call
+
+    expect(payment.reload.status).to eq('failed')
+    expect(account.reload.plan_id).not_to eq(plan.id)
+    expect(client).not_to have_received(:confirm)
+  end
+
+  it 'persists the receipt intent when enqueueing fails after approval' do
+    service = described_class.new(payment: payment, transaction_id: '123',
+                                  client_transaction_id: payment.client_transaction_id, client: client)
+    allow(service).to receive(:send_receipt).and_raise(Redis::CannotConnectError)
+
+    expect { service.call }.to raise_error(Redis::CannotConnectError)
+    expect(payment.reload.status).to eq('approved')
+    expect(payment.status_history.last).to include('event' => 'receipt_requested', 'delivery_pending' => true)
+
+    expect(Payphone::DeliverNotificationsJob).to receive(:perform_later).with(payment).once
+    Payphone::RetryNotificationsJob.perform_now
+    expect(client).to have_received(:confirm).once
+  end
+
+  it 'rechecks the billing provider after Confirm and before granting access' do
+    allow(client).to receive(:confirm) do
+      account.update!(custom_attributes: { 'stripe_customer_id' => 'cus_123', 'subscription_status' => 'active' })
+      response
+    end
+
+    described_class.new(payment: payment, transaction_id: '123',
+                        client_transaction_id: payment.client_transaction_id, client: client).call
+
+    expect(payment.reload.status).to eq('failed')
+    expect(account.reload.plan_id).not_to eq(plan.id)
+  end
+
+  context 'with a Shopify billing account' do
+    let(:account) { create(:account, internal_attributes: { 'billing_provider' => 'shopify', 'signup_source' => 'shopify' }) }
+
+    it 'refuses an existing order before contacting Payphone' do
+      described_class.new(payment: payment, transaction_id: '123',
+                          client_transaction_id: payment.client_transaction_id, client: client).call
+
+      expect(payment.reload.status).to eq('failed')
+      expect(account.reload.plan_id).not_to eq(plan.id)
+      expect(client).not_to have_received(:confirm)
+    end
   end
 end

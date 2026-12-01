@@ -9,8 +9,8 @@ class Payphone::ConfirmPayment
   def call
     return @payment if @payment.approved?
     raise Payphone::ConfirmationError unless @payment.pending? && @payment.client_transaction_id == @client_transaction_id
-    raise Payphone::ConfirmationError if @payment.created_at <= 15.minutes.ago
-    return reject_disallowed_account unless Payphone::AccountAccess.allowed?(@payment.account)
+    raise Payphone::ConfirmationError if Time.current >= @payment.expires_at
+    return reject_disallowed_account unless account_eligible?
 
     response = @client.confirm(transaction_id: @transaction_id, client_transaction_id: @client_transaction_id)
     begin
@@ -25,17 +25,28 @@ class Payphone::ConfirmPayment
   private
 
   def complete_payment(response)
-    newly_approved = false
     @payment.with_lock do
       return @payment if @payment.approved?
       raise Payphone::ConfirmationError unless @payment.pending?
-      return reject_disallowed_account unless Payphone::AccountAccess.allowed?(@payment.account)
 
-      @payment.transition_to!(payment_status(response), attributes: payment_attributes(response))
-      newly_approved = @payment.approved?
+      @payment.account.with_lock do
+        return reject_disallowed_account unless account_eligible?
+
+        @payment.transition_to!(payment_status(response), attributes: payment_attributes(response))
+        record_receipt_intent if @payment.approved?
+      end
     end
-    send_receipt if newly_approved
+    send_receipt if @payment.approved?
     @payment
+  end
+
+  def account_eligible?
+    Payphone::AccountAccess.allowed?(@payment.account) && Payphone::ProviderEligibility.allowed?(@payment.account.reload)
+  end
+
+  def record_receipt_intent
+    @payment.status_history += [{ 'event' => 'receipt_requested', 'at' => Time.current.iso8601, 'delivery_pending' => true }]
+    @payment.save!
   end
 
   def reject_disallowed_account
@@ -63,7 +74,7 @@ class Payphone::ConfirmPayment
   end
 
   def send_receipt
-    PayphoneReceiptMailer.with(account: @payment.account, payment: @payment).receipt.deliver_later
+    Payphone::DeliverNotificationsJob.perform_later(@payment)
   end
 
   def safe_response(response)
@@ -93,7 +104,10 @@ class Payphone::ConfirmPayment
       @period_start = previous ? [Time.current, previous.period_end].max : Time.current
       @period_end = @period_start + 30.days
       plan_changed = account.plan_id != @payment.plan_id
-      account.update!(plan_id: @payment.plan_id, plan_started_at: @period_start)
+      account.update!(plan_id: @payment.plan_id, plan_started_at: @period_start,
+                      internal_attributes: account.internal_attributes.merge(
+                        'payphone_billing_cycle' => { 'payment_id' => @payment.id, 'state' => 'active' }
+                      ))
       account.restart_usage_period_for_billing!(anchor: @period_start) if previous.nil? && !plan_changed
     end
   end

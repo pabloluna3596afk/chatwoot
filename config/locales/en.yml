@@ -1829,6 +1829,7 @@ payphone:
     test_account_not_allowed: 'Payphone in test mode is enabled only for authorized accounts.'
     plan_unavailable: 'This plan cannot be purchased right now.'
     stripe_active: 'Cancel or wait for your active Stripe subscription before using Payphone.'
+    provider_conflict: 'Your account is billed through another provider. Manage payments with that provider.'
     paid_plan_active: 'Your paid plan is active. You can change plans when it expires.'
     pending_order_active: 'Finish or wait for your current payment attempt to expire before choosing another plan.'
     verifying: 'We are verifying your payment.'
@@ -1851,7 +1852,7 @@ payphone:
       body: 'Your %{plan} plan expires on %{date}, in %{days} day.'
     grace_started:
       subject: '%{plan} payment is due'
-      body: 'Your %{plan} plan period ended on %{date}. Your access remains active during the 3-day grace period.'
+      body_with_deadline: 'Your %{plan} plan period ended on %{date}. Grace access ends on %{grace_end}.'
     downgraded_to_free:
       subject: 'Your account moved to the Free plan'
-      body: 'The grace period for %{plan} ended on %{date}. Your account is now on the Free plan; your data remains available.'
+      body_with_deadline: 'The grace period for %{plan} ended on %{grace_end}. Your account is now on the Free plan; your data remains available.'

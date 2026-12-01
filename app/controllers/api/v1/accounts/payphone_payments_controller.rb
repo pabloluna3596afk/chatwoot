@@ -3,7 +3,7 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
   before_action :validate_invoice_flag, only: %i[create quote]
 
   def index
-    latest_approved = @current_account.payphone_payments.where(status: 'approved').order(period_end: :desc).first
+    latest_approved = Payphone::BillingCycle.current_for(@current_account)
     render json: {
       enabled: ActiveModel::Type::Boolean.new.cast(InstallationConfig.find_by(name: 'ENABLE_PAYPHONE')&.value) &&
                Payphone::AccountAccess.allowed?(@current_account),
@@ -24,11 +24,13 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
   rescue Payphone::UnavailablePlan, ActiveRecord::RecordNotFound
     render json: { error: I18n.t('payphone.errors.plan_unavailable') }, status: :unprocessable_entity
   rescue Payphone::StripeSubscriptionActive
-    render json: { error: I18n.t('payphone.errors.stripe_active') }, status: :conflict
+    render_payment_conflict('stripe_active')
+  rescue Payphone::ProviderConflict
+    render_payment_conflict('provider_conflict')
   rescue Payphone::PaidPlanActive
-    render json: { error: I18n.t('payphone.errors.paid_plan_active') }, status: :conflict
+    render_payment_conflict('paid_plan_active')
   rescue Payphone::PendingOrderActive
-    render json: { error: I18n.t('payphone.errors.pending_order_active') }, status: :conflict
+    render_payment_conflict('pending_order_active')
   rescue ActiveRecord::RecordInvalid => e
     render json: { error: e.record.errors.full_messages }, status: :unprocessable_entity
   end
@@ -60,6 +62,10 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
 
   private
 
+  def render_payment_conflict(key)
+    render json: { error: I18n.t("payphone.errors.#{key}") }, status: :conflict
+  end
+
   def check_admin_authorization?
     return if Current.account_user&.administrator?
 
@@ -74,7 +80,7 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
 
   def renewal_state(payment)
     return unless payment
-    return 'expired' if Time.current >= payment.period_end + Payphone::BillingLifecycle::GRACE_DAYS.days
+    return 'expired' if Time.current >= Payphone::BillingPolicy.grace_end(payment)
     return 'grace' if Time.current >= payment.period_end
 
     due_date = payment.period_end.in_time_zone(Payphone::BillingLifecycle::ZONE).to_date
@@ -84,7 +90,7 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
   def grace_end(payment)
     return unless payment
 
-    payment.period_end + Payphone::BillingLifecycle::GRACE_DAYS.days
+    Payphone::BillingPolicy.grace_end(payment)
   end
 
   def payment_params
@@ -130,7 +136,7 @@ class Api::V1::Accounts::PayphonePaymentsController < Api::V1::Accounts::BaseCon
       id: payment.id, plan: payment.plan.name, amount: payment.amount, currency: payment.currency,
       status: payment.status, client_transaction_id: payment.client_transaction_id,
       paid_at: payment.paid_at, period_start: payment.period_start, period_end: payment.period_end,
-      created_at: payment.created_at
+      created_at: payment.created_at, expires_at: payment.expires_at
     }
   end
 end

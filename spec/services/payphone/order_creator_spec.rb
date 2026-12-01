@@ -37,8 +37,37 @@ RSpec.describe Payphone::OrderCreator do
     account.update!(custom_attributes: { 'stripe_customer_id' => 'cus_123', 'subscription_status' => 'active' })
 
     expect do
-      described_class.new(account: account, user: user, params: { plan_id: plan.id }).call
+      described_class.new(account: account, user: user, params: { plan_id: plan.id, needs_invoice: false }).call
     end.to raise_error(Payphone::StripeSubscriptionActive)
+  end
+
+  it 'preserves the original expiration when reusing an order and replaces it at the exact deadline' do
+    travel_to(Time.zone.parse('2026-11-30 12:00:00')) do
+      first, = described_class.new(account: account, user: user, params: { plan_id: plan.id, needs_invoice: false }).call
+      deadline = first.expires_at
+
+      travel 15.minutes - 1.second
+      reused, created = described_class.new(account: account, user: user, params: { plan_id: plan.id, needs_invoice: false }).call
+      expect(created).to be(false)
+      expect(reused.id).to eq(first.id)
+      expect(reused.expires_at).to eq(deadline)
+
+      travel 1.second
+      replacement, created = described_class.new(account: account, user: user, params: { plan_id: plan.id, needs_invoice: false }).call
+      expect(created).to be(true)
+      expect(replacement.id).not_to eq(first.id)
+    end
+  end
+
+  it 'blocks Shopify accounts at the shared order entry point' do
+    account = create(:account, internal_attributes: { 'billing_provider' => 'shopify', 'signup_source' => 'shopify' })
+    allow(InstallationConfig).to receive(:find_by).with(name: 'PAYPHONE_TEST_ACCOUNT_IDS')
+                                                  .and_return(instance_double(InstallationConfig, value: account.id.to_s))
+
+    expect do
+      described_class.new(account: account, user: user, params: { plan_id: plan.id, needs_invoice: false }).call
+    end.to raise_error(Payphone::ProviderConflict)
+    expect(account.payphone_payments).to be_empty
   end
 
   it 'blocks order creation for an account outside the test allowlist and reads changes immediately' do
