@@ -1,6 +1,7 @@
 @config "../../../tailwind.superadmin.config.js";
 @import '../dashboard/assets/scss/super_admin/index';
 
+// scss-lint:disable SingleLinePerSelector
 main:has(form:is(.edit_plan, .edit_extra_pack, .edit_ai_model_price, .edit_account))
   > header
   > div {
@@ -11,6 +12,7 @@ main:has(form:is(.edit_plan, .edit_extra_pack, .edit_ai_model_price, .edit_accou
     @apply h-auto min-h-9 max-w-full whitespace-normal break-words py-1.5 touch:h-auto touch:min-h-11;
   }
 }
+// scss-lint:enable SingleLinePerSelector
 
 // Only the listed custom forms need layout fixes for Administrate's legacy
 // number/date pairs. Leave polymorphic and other upstream controls untouched.
