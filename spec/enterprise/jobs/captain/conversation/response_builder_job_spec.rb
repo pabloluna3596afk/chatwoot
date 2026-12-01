@@ -1244,7 +1244,8 @@ RSpec.describe Captain::Conversation::ResponseBuilderJob, type: :job do
             assistant: assistant,
             conversation: conversation,
             run_options: Captain::Assistant::AgentRunnerService::RunOptions.new(
-              responding_to_message_id: responding_to_message.id
+              responding_to_message_id: responding_to_message.id,
+              captain_turn: Captain::Conversation::TurnAuthority.capture(conversation, assistant, responding_to_message.id)
             )
           )
 

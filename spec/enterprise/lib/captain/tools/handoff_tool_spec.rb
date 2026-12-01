@@ -1,6 +1,9 @@
 require 'rails_helper'
 
 RSpec.describe Captain::Tools::HandoffTool, type: :model do
+  self.use_transactional_tests = false
+  include_context 'with an empty database after the example'
+
   let(:account) { create(:account) }
   let(:assistant) { create(:captain_assistant, account: account) }
   let(:tool) { described_class.new(assistant) }

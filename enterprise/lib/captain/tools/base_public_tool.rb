@@ -2,6 +2,7 @@ require 'agents'
 
 class Captain::Tools::BasePublicTool < Agents::Tool
   NEWER_MESSAGE_ARRIVED = 'Tool skipped because a newer customer message arrived'.freeze
+  AUTHORITY_LOST = 'Tool skipped because Captain no longer owns this conversation turn'.freeze
 
   def self.model_fills_verified_values? = false
 
@@ -20,12 +21,27 @@ class Captain::Tools::BasePublicTool < Agents::Tool
   end
 
   def execute(tool_context, **params)
+    return execute_authorized(tool_context, **params) if tool_context.state[:source].present?
+
+    conversation = find_conversation(tool_context.state)
+    return failure_result(AUTHORITY_LOST, tool_context.state) unless conversation
+
+    conversation.with_lock do
+      next failure_result(AUTHORITY_LOST, tool_context.state) unless Captain::Conversation::TurnAuthority.authorized?(
+        conversation, @assistant, tool_context.state[:captain_turn]
+      )
+
+      execute_authorized(tool_context, **params)
+    end
+  end
+
+  def execute_authorized(tool_context, **params)
     Captain::Assistant::TransientErrors.mark_side_effect!(tool_context.state.dig(:conversation, :id)) unless read_only?
-    return super unless captain_v2_enabled?
-    return super if read_only?
+    return perform(tool_context, **params) unless captain_v2_enabled?
+    return perform(tool_context, **params) if read_only?
     return failure_result(NEWER_MESSAGE_ARRIVED, tool_context.state) if newer_customer_message_arrived?(tool_context.state)
 
-    super
+    perform(tool_context, **params)
   end
 
   def active?

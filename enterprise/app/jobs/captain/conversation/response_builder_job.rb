@@ -140,7 +140,7 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
 
   def v2_runner_service
     run_options = Captain::Assistant::AgentRunnerService::RunOptions.new(
-      responding_to_message_id: @responding_to_message_id
+      responding_to_message_id: @responding_to_message_id, captain_turn: @captain_turn
     )
     Captain::Assistant::AgentRunnerService.new(assistant: @assistant, conversation: @conversation, run_options: run_options)
   end

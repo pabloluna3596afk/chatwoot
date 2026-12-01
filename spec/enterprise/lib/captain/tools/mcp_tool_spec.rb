@@ -161,10 +161,14 @@ RSpec.describe Captain::Tools::McpTool do
     let(:base_class) { Captain::Tools::PublicMcpTool }
     let(:stale_context) do
       responding_to = create(:message, conversation: conversation, account: account, message_type: :incoming)
-      Struct.new(:state).new({ account_id: account.id, conversation: { id: conversation.id }, responding_to_message_id: responding_to.id })
+      Struct.new(:state).new({ account_id: account.id, conversation: { id: conversation.id }, responding_to_message_id: responding_to.id,
+                               captain_turn: Captain::Conversation::TurnAuthority.capture(conversation, assistant, responding_to.id) })
     end
 
     before do
+      account.enable_features!(:captain_integration)
+      create(:captain_inbox, inbox: conversation.inbox, captain_assistant: assistant)
+      conversation.update!(status: :pending, ai_assignee: assistant)
       allow(connection).to receive(:live_tool_definitions) do
         create(:message, conversation: conversation, account: account, message_type: :incoming, content: 'Stop, do not do that')
         [definition]

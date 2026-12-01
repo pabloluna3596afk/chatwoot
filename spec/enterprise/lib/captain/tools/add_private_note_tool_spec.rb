@@ -134,10 +134,14 @@ RSpec.describe Captain::Tools::AddPrivateNoteTool, type: :model do
       create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming)
     end
     let(:tool_context) do
-      Struct.new(:state).new({ conversation: { id: conversation.id }, responding_to_message_id: responding_to_message.id })
+      Struct.new(:state).new({ conversation: { id: conversation.id }, responding_to_message_id: responding_to_message.id,
+                               captain_turn: Captain::Conversation::TurnAuthority.capture(conversation, assistant, responding_to_message.id) })
     end
 
     before do
+      account.enable_features!(:captain_integration)
+      create(:captain_inbox, inbox: inbox, captain_assistant: assistant)
+      conversation.update!(status: :pending, ai_assignee: assistant)
       responding_to_message
       create(:message, conversation: conversation, account: account, inbox: inbox, message_type: :incoming)
     end
