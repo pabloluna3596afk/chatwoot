@@ -38,7 +38,7 @@ RSpec.describe 'Default Captain assistant API contract', type: :request do
     }, headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:ok)
     expect(account.reload.settings).to include(Captain::DefaultAssistantProvisioner::ELIGIBLE_KEY => true,
-                                            Captain::DefaultAssistantProvisioner::COMPLETED_KEY => true)
+                                               Captain::DefaultAssistantProvisioner::COMPLETED_KEY => true)
   end
 
   it 'keeps internal markers out of account responses while preserving ordinary settings' do

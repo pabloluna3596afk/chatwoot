@@ -38,11 +38,12 @@ RSpec.describe Captain::DefaultAssistantProvisioner do
     account.update!(plan: plan)
 
     assistant = account.captain_assistants.sole
-    expect(account.reload.settings).to include(described_class::ELIGIBLE_KEY => true, described_class::COMPLETED_KEY => true)
+    expect(account.reload.settings).to include(described_class::ELIGIBLE_KEY => true,
+                                               described_class::COMPLETED_KEY => true)
     expect(assistant).to have_attributes(name: 'Asistente de Mi Tienda', product_name: 'Mi Tienda', internal?: false)
     expect(assistant.description).to include('Mi Tienda')
     expect(assistant.config).to include('auto_resolve_after' => 30, 'send_inactivity_resolution_message' => false,
-                                      'completion_signal_enabled' => true, 'completion_grace_minutes' => 5)
+                                        'completion_signal_enabled' => true, 'completion_grace_minutes' => 5)
     expect(service.perform).to eq(:completed)
   end
 
@@ -187,8 +188,9 @@ RSpec.describe Captain::DefaultAssistantProvisioner do
   it 'provisions on an active exception and preserves completion when the exception expires' do
     plan.update!(feature_keys: ['automations'])
     account.update!(plan: plan)
-    override = AccountFeatureOverride.create!(account: account, created_by: create(:user), feature_key: 'captain_integration',
-                                             enabled: true, reason: 'Test exception', expires_at: 1.day.from_now)
+    override = AccountFeatureOverride.create!(account: account, created_by: create(:user),
+                                              feature_key: 'captain_integration', enabled: true,
+                                              reason: 'Test exception', expires_at: 1.day.from_now)
     Plans::AccountFeatureSync.call(account)
     assistant = account.captain_assistants.sole
     override.update!(expires_at: 1.day.ago)

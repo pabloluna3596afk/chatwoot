@@ -153,26 +153,25 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
     it 'generates with an active exception and credit, then denies HTTP after expiry without consuming more' do
       account.plan.update!(feature_keys: ['captain_tasks'])
       Plans::AccountFeatureSync.call(account)
-      override = AccountFeatureOverride.create!(account: account, created_by: agent, feature_key: 'captain_integration',
-                                               enabled: true, reason: 'Temporary access', expires_at: 1.hour.from_now)
+      override = AccountFeatureOverride.create!(account: account, created_by: agent,
+                                                feature_key: 'captain_integration', enabled: true,
+                                                reason: 'Temporary access', expires_at: 1.hour.from_now)
       usage = account.current_usage_period
       stub_chat_result
 
       expect(account.reload.feature_source('captain_integration')).to eq(:override_on)
       post_new_turn
-      expect(response).to have_http_status(:success)
-      expect(CopilotThread.last.assistant).to eq(assistant)
-      expect(usage.reload.copilot_responses_consumed).to eq(1)
+      expect([response.status / 100, CopilotThread.last.assistant, usage.reload.copilot_responses_consumed])
+        .to eq([2, assistant, 1])
 
       travel_to(override.expires_at + 1.second) do
         Plans::AccountFeatureSync.call(account)
-        expect(account.reload).not_to be_feature_captain_integration
         expect do
           post_new_turn
         end.not_to change(CopilotThread, :count)
-        expect(response).to have_http_status(:forbidden)
-        expect(usage.reload.copilot_responses_consumed).to eq(1)
-        expect(account.captain_assistants.sole).to eq(assistant)
+        expect([account.reload.feature_captain_integration?, response.status,
+                usage.reload.copilot_responses_consumed, account.captain_assistants.sole])
+          .to eq([false, 403, 1, assistant])
       end
     end
 
@@ -204,13 +203,14 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
 
       post_new_turn
 
-      expect(response).to have_http_status(:success)
       turn = account.copilot_threads.sole.copilot_runs.where(type: 'CopilotRun::Turn').sole
-      expect(turn).to have_attributes(status: 'failed')
-      expect(turn.context['usage_state']).to eq('released')
-      expect(assistant_failure_message.message).to include('error' => true)
-      expect(usage.reload.copilot_responses_consumed).to eq(0)
-      expect(AiUsageReservation.where(account_plan_usage: usage, bucket: 'copilot', released_at: nil)).to be_empty
+      expect({ response_class: response.status / 100, turn_status: turn.status, usage_state: turn.context['usage_state'],
+               failure_message: assistant_failure_message.message['error'],
+               consumed: usage.reload.copilot_responses_consumed,
+               active_reservations: AiUsageReservation.where(account_plan_usage: usage, bucket: 'copilot',
+                                                             released_at: nil).count })
+        .to eq({ response_class: 2, turn_status: 'failed', usage_state: 'released',
+                 failure_message: true, consumed: 0, active_reservations: 0 })
     end
 
     it 'generates outside inbox hours and again after disconnection without reconnecting' do
@@ -223,15 +223,13 @@ RSpec.describe 'Copilot real entrypoint certification', type: :request do
 
       expect(inbox.reload).to be_out_of_office
       post_new_turn(extra: { conversation_id: conversation.display_id })
-      expect(response).to have_http_status(:success)
-      expect(assistant_failure_message.message['content']).to eq('A helpful answer')
-      expect(usage.reload.copilot_responses_consumed).to eq(1)
+      expect([response.status / 100, assistant_failure_message.message['content'],
+              usage.reload.copilot_responses_consumed]).to eq([2, 'A helpful answer', 1])
 
       association.destroy!
       post_new_turn
-      expect(response).to have_http_status(:success)
-      expect(assistant_failure_message.message['content']).to eq('A helpful answer')
-      expect(usage.reload.copilot_responses_consumed).to eq(2)
+      expect([response.status / 100, assistant_failure_message.message['content'],
+              usage.reload.copilot_responses_consumed]).to eq([2, 'A helpful answer', 2])
       expect(assistant.reload.inboxes).to be_empty
       expect(account.captain_assistants.sole).to eq(assistant)
     end
