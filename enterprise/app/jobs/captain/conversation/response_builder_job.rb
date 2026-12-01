@@ -8,6 +8,9 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
   include Captain::Conversation::ResponseBuilderMessageGuard
   include Captain::Conversation::ReplyUsage
   include Captain::Conversation::TurnContext
+  include Captain::Conversation::TurnExecution
+
+  around_perform :with_turn_execution_lock
 
   MAX_MESSAGE_LENGTH = 10_000
   MAX_GENERATION_ATTEMPTS = 3
@@ -194,8 +197,8 @@ class Captain::Conversation::ResponseBuilderJob < ApplicationJob # rubocop:disab
       record_reply_decision(message)
       Captain::Conversation::LoopGuard.new(@conversation, @assistant).record(message, @response)
       record_completion_signal(message)
-      Rails.logger.info("[CAPTAIN][ResponseBuilderJob] Incrementing response usage for #{account.id}")
       finish_reply_usage!
+      complete_turn!(delivery_conversation, message)
     end
     return unless message
 

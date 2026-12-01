@@ -33,7 +33,8 @@ class Captain::Conversation::TurnAuthority
     return false unless snapshot && owned?(conversation, assistant)
 
     ::Conversation.uncached do
-      available?(conversation, assistant) && snapshot == capture(conversation, assistant, snapshot.fetch('message_id'))
+      available?(conversation, assistant) && snapshot == capture(conversation, assistant, snapshot.fetch('message_id')) &&
+        unconsumed?(conversation, snapshot)
     end
   end
 
@@ -45,5 +46,10 @@ class Captain::Conversation::TurnAuthority
   def self.available?(conversation, assistant)
     !assistant.internal? && Account.find(conversation.account_id).feature_enabled?('captain_integration') &&
       !Inbox.find(conversation.inbox_id).external_bot_active?
+  end
+
+  def self.unconsumed?(conversation, snapshot)
+    result = conversation.messages.where(id: snapshot.fetch('message_id')).pick(:id, :captain_turn_result)
+    result && result.last&.dig('turn') != snapshot
   end
 end

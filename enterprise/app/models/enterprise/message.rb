@@ -21,7 +21,7 @@ module Enterprise::Message
   end
 
   def push_event_data(**)
-    data = super
+    data = super.except(:captain_turn_result)
     data[:call] = call.push_event_data if content_type == 'voice_call' && call.present?
     data
   end
@@ -77,12 +77,8 @@ module Enterprise::Message
     conversation.update!(assignee_id: nil, ai_assignee: assistant, additional_attributes: attributes)
   end
 
-  def mark_pending_conversation_as_open_for_human_response # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
-    return unless captain_pending_conversation? || captain_escalated_conversation?
-    return unless human_response?
-    return if bot_response?
-    return if private?
-    return if template_bootstrap_message?
+  def mark_pending_conversation_as_open_for_human_response
+    return unless captain_human_takeover?
 
     author = sender
     ::Captain::Decisions::ControlRecording.with_human_context(self) do
@@ -95,6 +91,11 @@ module Enterprise::Message
 
       create_captain_auto_open_activity_message
     end
+  end
+
+  def captain_human_takeover?
+    (captain_pending_conversation? || captain_escalated_conversation?) &&
+      human_response? && !bot_response? && !private? && !template_bootstrap_message?
   end
 
   def captain_pending_conversation?
