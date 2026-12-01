@@ -59,8 +59,16 @@
 <% end %>
 
 <% if @test_result %>
-  <div class="mt-4 rounded-xl border border-n-weak bg-n-solid-1 p-4 text-body-main" role="status">
-    <p class="text-label"><%= t(@test_result.valid? ? 'super_admin.payphone.test_success' : 'super_admin.payphone.test_failure') %></p>
-    <% @test_result.errors.each do |error| %><p><%= error %></p><% end %>
+  <div class="mt-4" role="status">
+    <%= render "card", title: t('super_admin.payphone.title') do %>
+      <div class="space-y-3 p-4 text-body-main text-n-slate-12">
+        <div class="[&>span]:h-auto [&>span]:min-h-5 [&>span]:whitespace-normal [&>span]:py-1 [&>span]:before:shrink-0">
+          <%= render "badge", label: t(@test_result.valid? ? 'super_admin.payphone.test_success' : 'super_admin.payphone.test_failure'), tone: @test_result.valid? ? :success : :danger %>
+        </div>
+        <% @test_result.errors.each do |error| %>
+          <p class="break-all"><%= error %></p>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 <% end %>
