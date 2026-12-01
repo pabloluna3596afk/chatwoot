@@ -27,6 +27,7 @@ to display a collection of resources in an HTML table.
   columns = collection_presenter.attribute_types.reject { |_name, type| type == AvatarField }
   usage_collection = resource_name.to_s == "account_plan_usage"
   columns = columns.slice(:account, :plan, :period_start, :responses_consumed, :copilot_responses_consumed, :documents_consumed, :internal_calls_consumed, :closed_at) if usage_collection
+  has_actions = existing_action?(resource_name, :edit) || existing_action?(resource_name, :destroy)
   cell_styles = { "number" => "font-mono text-xs text-n-slate-11", "count-field" => "tabular-nums", "date-time" => "tabular-nums text-n-slate-11" }
 %>
 
@@ -37,7 +38,7 @@ to display a collection of resources in an HTML table.
         <tr>
           <% columns.each_key do |attr_name| %>
             <% direction = collection_presenter.ordered_html_class(attr_name) %>
-            <th scope="col" title="<%= t("helpers.label.#{resource_name}.#{attr_name}", default: attr_name.to_s).titleize %>" aria-sort="<%= { asc: "ascending", desc: "descending" }.fetch(direction, "none") %>">
+            <th scope="col" class="<%= class_names('w-12' => attr_name == :id, 'w-32 xl:w-48' => attr_name == :name, 'w-44' => usage_collection && attr_name == :period_start) %>" title="<%= t("helpers.label.#{resource_name}.#{attr_name}", default: attr_name.to_s).titleize %>" aria-sort="<%= { asc: "ascending", desc: "descending" }.fetch(direction, "none") %>">
               <%= link_to(
                     sanitized_order_params(page, collection_field_name).merge(collection_presenter.order_params_for(attr_name, key: collection_field_name)),
                     class: class_names("flex min-w-0 items-center gap-1 hover:text-n-slate-12", "text-n-slate-12" => direction.present?)
@@ -49,7 +50,9 @@ to display a collection of resources in an HTML table.
               <% end %>
             </th>
           <% end %>
-          <th scope="col" class="w-28"><span class="sr-only"><%= t("super_admin.collection.actions") %></span></th>
+          <% if has_actions %>
+            <th scope="col" class="w-28"><span class="sr-only"><%= t("super_admin.collection.actions") %></span></th>
+          <% end %>
         </tr>
       </thead>
 
@@ -90,6 +93,7 @@ to display a collection of resources in an HTML table.
               </td>
             <% end %>
 
+            <% if has_actions %>
             <td class="w-px">
               <div class="flex justify-end gap-1.5">
                 <%= render(
@@ -114,12 +118,13 @@ to display a collection of resources in an HTML table.
                 ) if existing_action?(resource_name, :destroy) && authorized_action?(resource, :destroy) %>
               </div>
             </td>
+            <% end %>
           <% end %>
         <% end %>
 
         <% if resources.empty? %>
           <tr>
-            <td colspan="<%= columns.size + 1 %>" class="!py-10 text-center text-n-slate-11">
+            <td colspan="<%= columns.size + (has_actions ? 1 : 0) %>" class="!py-10 text-center text-n-slate-11">
               <%= t("super_admin.collection.empty", resource: display_resource_name(resource_name).downcase) %>
             </td>
           </tr>
