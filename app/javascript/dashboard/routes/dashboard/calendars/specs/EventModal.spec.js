@@ -101,15 +101,14 @@ describe('EventModal customer notification', () => {
       '[data-testid="send-whatsapp-template"]'
     );
     expect(toggle.props('modelValue')).toBe(false);
-    expect(toggle.vm.$attrs.disabled).toBe(true);
-    expect(wrapper.text()).toContain(
-      'CALENDAR_INVITATION.MODAL.STATUS_NO_NOTICE'
-    );
-    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
     expect(toggle.vm.$attrs.disabled).toBe(false);
-    expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.GOOGLE_EMAIL');
     toggle.vm.$emit('update:modelValue', true);
     await flushPromises();
+    expect(
+      wrapper
+        .get('[data-status="pending_confirmation"]')
+        .attributes('aria-pressed')
+    ).toBe('true');
     expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.META_COST');
     wrapper.unmount();
   });
@@ -242,6 +241,73 @@ describe('EventModal customer notification', () => {
         .getComponent('[data-testid="send-whatsapp-template"]')
         .props('modelValue')
     ).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('previews and saves a pending appointment as rescheduled after its time changes', async () => {
+    CalendarAPI.getConfirmationTemplate.mockResolvedValue({
+      data: {
+        available: true,
+        mode: 'free',
+        template: {
+          name: 'cita_confirmacion',
+          language: 'es',
+          components: [
+            {
+              type: 'BODY',
+              text: 'Hola {{nombre}}, {{cita}} {{fecha}} {{hora}}',
+            },
+            { type: 'BUTTONS', buttons: [] },
+          ],
+        },
+      },
+    });
+    CalendarAPI.updateEvent.mockResolvedValue({ data: { payload: {} } });
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      event: {
+        id: 'pending-event',
+        summary: 'Consulta',
+        appointment_status: 'pending_confirmation',
+        connection_id: 1,
+        calendar_id: 'cal-1',
+        etag: 'etag-1',
+        start: '2030-01-15T10:00:00-05:00',
+        end: '2030-01-15T10:30:00-05:00',
+        conversation: { id: 9 },
+        contact: { id: 1, name: 'Ana' },
+      },
+    });
+    await flushPromises();
+    wrapper
+      .findAllComponents({ name: 'TimeField' })[0]
+      .vm.$emit('update:modelValue', '11:00');
+    await flushPromises();
+
+    expect(CalendarAPI.getConfirmationTemplate).toHaveBeenLastCalledWith(
+      '9',
+      expect.objectContaining({ reason: 'reschedule' })
+    );
+    wrapper
+      .getComponent('[data-testid="send-whatsapp-template"]')
+      .vm.$emit('update:modelValue', true);
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="message-preview-toggle"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="whatsapp-mode"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.FREE_TEXT'
+    );
+    wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+    await flushPromises();
+    expect(CalendarAPI.updateEvent).toHaveBeenCalledWith(
+      'pending-event',
+      expect.objectContaining({
+        appointment_status: 'rescheduled',
+        send_whatsapp_template: true,
+      })
+    );
     wrapper.unmount();
   });
 

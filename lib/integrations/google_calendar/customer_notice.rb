@@ -1,12 +1,15 @@
 class Integrations::GoogleCalendar::CustomerNotice
   DATE_FORMATS = { 'es' => '%d/%m/%Y', 'en' => '%m/%d/%Y' }.freeze
+  TEMPLATE_COMPONENTS = %w[BODY BUTTONS].freeze
 
-  def initialize(conversation:, record:, timezone:, sender: nil, template_name: Calendar::ActivationKit::TEMPLATE_NAME, reason: nil, in_chat: false)
-    @in_chat = in_chat
-    @reason = reason&.to_s || Calendar::TemplateDefinitions::FUNCTIONS.key(template_name)
+  def initialize(conversation:, record:, timezone:, **options)
+    options.assert_valid_keys(:sender, :template_name, :reason, :in_chat)
+    template_name = options.fetch(:template_name, Calendar::ActivationKit::TEMPLATE_NAME)
+    @in_chat = options.fetch(:in_chat, false)
+    @reason = options[:reason]&.to_s || Calendar::TemplateDefinitions::FUNCTIONS.key(template_name)
     @template_name = Calendar::TemplateDefinitions::FUNCTIONS.fetch(@reason, template_name)
     @conversation = conversation
-    @sender = sender
+    @sender = options[:sender]
     @record = record
     @timezone = timezone
   end
@@ -22,31 +25,33 @@ class Integrations::GoogleCalendar::CustomerNotice
     @template ||= resources.resolve
   end
 
-  # Strict boundary shared by preview, queue creation and delivery (not Conversation#can_reply?'s rounded window).
+  # Conversation's messaging-window check uses a strict timestamp comparison for WhatsApp.
   def self.window_open?(conversation)
-    incoming = conversation.last_incoming_message
-    incoming.present? && incoming.created_at > 24.hours.ago
+    conversation.can_reply?
   end
 
   def chat_text
     rendered_body(body_values)
   end
 
-  def preview_template
-    return unless whatsapp_cloud? && (template || free_only?)
+  def available? = template.present? || free_preview_available?
 
-    components = Array(template&.fetch('components', [])).reject { |item| %w[BODY BUTTONS].include?(item['type']) }
-    components << { 'type' => 'BODY', 'text' => body_text }
-    components << { 'type' => 'BUTTONS', 'buttons' => snapshot.fetch('actions').keys.map { |text| { 'type' => 'QUICK_REPLY', 'text' => text } } }
-    (template || { 'language' => language }).merge('components' => components)
+  def preview_template
+    selected = preview_source
+    return unless whatsapp_cloud? && selected
+
+    selected.merge('components' => preview_components(selected))
   end
 
   def deliver!(additional_attributes: {})
-    return false unless whatsapp_cloud? && (template || free_only?)
+    return false unless deliverable?
 
     @record.with_lock do
       free = self.class.window_open?(@conversation)
       next false if free_only? && !free
+
+      next false if !free && template.nil?
+
       identity = notice_identity(additional_attributes)
       next true if notice_exists?(identity)
 
@@ -68,11 +73,15 @@ class Integrations::GoogleCalendar::CustomerNotice
 
   private
 
+  def deliverable?
+    whatsapp_cloud? && (template || free_preview_available?)
+  end
+
   # Reminder identity includes the scheduled start and attempt claim; moves and released claims may be reminded again.
   def notice_identity(additional_attributes)
     identity = { 'reason' => @reason }
     identity.merge!(additional_attributes.fetch('customer_reminder')) if additional_attributes['customer_reminder']
-    identity['start_at'] = @record.start_at.iso8601(6) if @reason == 'reschedule'
+    identity['revision'] = reschedule_revision if @reason == 'reschedule'
     identity
   end
 
@@ -85,28 +94,55 @@ class Integrations::GoogleCalendar::CustomerNotice
 
   def create_message(additional_attributes, identity, free)
     values = body_values
-    source = snapshot
-    attributes = { 'calendar_template_resource' => source }
-    items = source.fetch('actions').keys.map { |label| { 'value' => label, 'title' => label } }
-    attributes['items'] = items if free && items.any?
-    metadata = additional_attributes.merge('calendar_event_id' => @record.id, 'calendar_notice' => identity)
-    metadata['calendar_notice_template'] = template_params(values) if template && !free_only?
-    metadata['template_params'] = template_params(values) unless free
+    attributes = { 'calendar_template_resource' => snapshot }
+    attributes['items'] = preview_items if free && snapshot.fetch('actions').any?
     message = @conversation.messages.new(
       account_id: @conversation.account_id, inbox_id: @conversation.inbox_id, message_type: :outgoing, sender: @sender,
       content: rendered_body(values), content_type: attributes['items'] ? :input_select : :text,
-      content_attributes: attributes, additional_attributes: metadata
+      content_attributes: attributes,
+      additional_attributes: message_metadata(additional_attributes, identity, values, free)
     )
     message.variables_resolved!
     message.save!
+  end
+
+  def preview_items
+    Calendar::TemplateDefinitions.button_labels(template, @reason, language).map { |label| { 'value' => label, 'title' => label } }
+  end
+
+  def message_metadata(additional_attributes, identity, values, free)
+    metadata = additional_attributes.merge('calendar_event_id' => @record.id, 'calendar_notice' => identity)
+    metadata['calendar_notice_template'] = template_params(values) if template && !free_only?
+    metadata['template_params'] = template_params(values) unless free
+    metadata
+  end
+
+  def preview_source
+    template || (free_preview_available? ? canonical_template : nil)
+  end
+
+  def preview_components(selected)
+    components = Array(selected.fetch('components', [])).reject { |item| TEMPLATE_COMPONENTS.include?(item['type']) }
+    components << { 'type' => 'BODY', 'text' => body_text }
+    buttons = Calendar::TemplateDefinitions.button_labels(selected, @reason, language)
+    components << { 'type' => 'BUTTONS', 'buttons' => buttons.map { |text| { 'type' => 'QUICK_REPLY', 'text' => text } } }
+    components
   end
 
   def free_only?
     @in_chat || %w[booking reschedule].include?(@reason)
   end
 
+  def free_preview_available?
+    return true if free_only?
+    return false unless self.class.window_open?(@conversation)
+
+    !resources.resource&.status_incompatible?
+  end
+
   def snapshot
-    return resources.message_snapshot(template) unless free_only?
+    selected = template || (free_preview_available? ? canonical_template : nil)
+    return resources.message_snapshot(selected) if selected && !free_only?
 
     { 'function' => @reason, 'language' => language, 'actions' => {} }
   end
@@ -137,14 +173,10 @@ class Integrations::GoogleCalendar::CustomerNotice
   end
 
   def body_text
-    if free_only?
-      return Calendar::TemplateDefinitions.definition(:cancellation, language).fetch(:body) if @reason == 'cancellation'
+    return Calendar::TemplateDefinitions.free_form_body(@reason, language) if free_only?
 
-      key = @reason == 'booking' ? 'customer_message' : 'customer_rescheduled_message'
-      return I18n.t("integration_apps.calendars.#{key}", locale: language, title: '{{cita}}', start_at: '{{fecha}} {{hora}}')
-    end
-
-    body = Array(template['components']).find { |component| component['type'] == 'BODY' }
+    selected = template || canonical_template
+    body = Array(selected['components']).find { |component| component['type'] == 'BODY' }
     body&.dig('text').presence || Calendar::TemplateDefinitions::DEFINITIONS.fetch(@template_name).fetch(language)[:body]
   end
 
@@ -158,7 +190,29 @@ class Integrations::GoogleCalendar::CustomerNotice
   end
 
   def template_params(values)
-    { 'name' => template['name'], 'language' => template['language'], 'category' => template['category'],
-      'namespace' => template['namespace'], 'content_mode' => 'rendered', 'processed_params' => { 'body' => values } }.compact
+    {
+      'name' => template['name'], 'language' => template['language'], 'category' => template['category'],
+      'namespace' => template['namespace'], 'content_mode' => 'rendered',
+      'processed_params' => { 'body' => values }
+    }.compact
+  end
+
+  def canonical_template
+    definition = if Calendar::TemplateDefinitions::FUNCTIONS.key?(@reason)
+                   Calendar::TemplateDefinitions.definition(@reason, language)
+                 else
+                   { body: body_text, buttons: [] }
+                 end
+    {
+      'name' => @template_name, 'language' => language,
+      'components' => [
+        { 'type' => 'BODY', 'text' => definition.fetch(:body) },
+        { 'type' => 'BUTTONS', 'buttons' => definition.fetch(:buttons).map { |label| { 'type' => 'QUICK_REPLY', 'text' => label } } }
+      ]
+    }
+  end
+
+  def reschedule_revision
+    @record.activities.where("details ? 'start_at'").where(action: %w[updated moved_in_google]).order(:id).last&.id || @record.updated_at.to_f
   end
 end

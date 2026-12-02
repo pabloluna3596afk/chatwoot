@@ -45,8 +45,8 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     settings.calendar_id
   end
 
-  def translate(key, **options)
-    I18n.t("captain.appointments.#{key}", locale: @assistant.account.locale, **options)
+  def translate(key, **)
+    I18n.t("captain.appointments.#{key}", locale: @assistant.account.locale, **)
   end
 
   # "jueves 1 de octubre, 11:30" (account language and timezone, no zero padding)
@@ -68,7 +68,7 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
 
   def within_booking_limits?(start_at)
     earliest, latest = booking_limits
-    start_at >= earliest && start_at <= latest
+    start_at.between?(earliest, latest)
   end
 
   # Whether an appointment of `minutes` starting at start_at is free in the calendar (hours, notice and busy times).
@@ -211,8 +211,10 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
   def appointment_notice_text(conversation, event, reason)
     return unless conversation.inbox.channel.is_a?(Channel::Whatsapp) && conversation.inbox.channel.provider == 'whatsapp_cloud'
 
-    record = @assistant.account.calendar_events.find_by!(calendar_connection_id: event.fetch(:connection_id),
-                                                        external_calendar_id: event.fetch(:calendar_id), google_event_id: event[:id])
+    record = @assistant.account.calendar_events.find_by!(
+      calendar_connection_id: event.fetch(:connection_id), external_calendar_id: event.fetch(:calendar_id),
+      google_event_id: event[:id]
+    )
     Integrations::GoogleCalendar::CustomerNotice.new(
       conversation: conversation, record: record, timezone: Integrations::GoogleCalendar::Timezone.for(conversation.account).name,
       reason: reason, in_chat: true

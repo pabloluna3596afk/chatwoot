@@ -48,9 +48,8 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     conversation = Current.account.conversations.find_by!(display_id: id)
     authorize conversation, :show?
     reason = params.fetch(:reason, 'confirmation')
-    unless %w[confirmation cancellation reschedule].include?(reason)
-      raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input'
-    end
+    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless %w[confirmation cancellation reschedule].include?(reason)
+
     render json: notice_preview(conversation, reason)
   rescue StandardError => e
     render_calendar_error(e)

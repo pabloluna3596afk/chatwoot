@@ -56,14 +56,18 @@ class Calendar::TemplateButtonReply
   end
 
   def template_message
-    reply_to = @message.content_attributes['in_reply_to']
+    attributes = @message.content_attributes
+    reply_to = attributes['in_reply_to']
     scope = @conversation.messages.where(message_type: :outgoing)
-    if reply_to.present?
+    if attributes['in_reply_to_external_id'].present?
+      return if reply_to.blank?
+
       notice = scope.find_by(id: reply_to)
       return notice if template_notice?(notice)
 
       return
     end
+    return if attributes['in_reply_to'].present?
 
     scope.where("additional_attributes -> 'template_params' ->> 'name' IN (?) OR " \
                 "(content_attributes #>> '{}')::jsonb -> 'calendar_template_resource' ->> 'function' IN (?)",
@@ -93,14 +97,17 @@ class Calendar::TemplateButtonReply
   end
 
   def on_confirm(record)
-    record.with_lock do
-      return if record.appointment_status == 'confirmed'
+    changed = record.with_lock do
+      next false if record.appointment_status == 'confirmed'
 
       before = record.appointment_status
       record.update!(appointment_status: 'confirmed')
       record.activities.create!(account_id: record.account_id, user: nil, action: 'updated',
                                 details: { 'appointment_status' => [before, 'confirmed'], 'source' => 'customer' })
+      true
     end
+    return unless changed
+
     say(:customer_confirmed, record)
   end
 

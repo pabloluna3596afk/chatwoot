@@ -9,7 +9,19 @@ class Calendar::CustomerNoticeDelivery
                     .find(@message.additional_attributes.fetch('calendar_event_id'))
     event.with_lock do
       @message.reload
+      next unless current_captain_reminder?(event)
+
       Whatsapp::SendOnWhatsappService.new(message: @message).perform if @message.source_id.blank?
     end
+  end
+
+  private
+
+  def current_captain_reminder?(event)
+    identity = @message.additional_attributes.dig('calendar_notice', 'captain_reminder')
+    return true unless identity
+
+    reminder = event.appointment_reminders.find_by(kind: identity.fetch('kind'))
+    reminder&.status == 'sent' && reminder.scheduled_at.iso8601(6) == identity.fetch('scheduled_at')
   end
 end

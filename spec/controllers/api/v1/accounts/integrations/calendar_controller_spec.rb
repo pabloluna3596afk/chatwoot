@@ -75,10 +75,10 @@ RSpec.describe 'Calendar Integration API', type: :request do
     end
 
     it 'returns free rescheduling copy from the backend without sending or saving anything' do
-      create(:message, conversation: conversation, message_type: :incoming)
+      create(:message, account: account, conversation: conversation, message_type: :incoming)
       expect do
-        get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id, reason: 'reschedule' },
-                                               headers: admin.create_new_auth_token
+        get "#{base_url}/confirmation_template",
+            params: { conversation_id: conversation.display_id, reason: 'reschedule' }, headers: admin.create_new_auth_token
       end.not_to change(Message, :count)
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include('mode' => 'free', 'available' => true)
@@ -86,8 +86,8 @@ RSpec.describe 'Calendar Integration API', type: :request do
     end
 
     it 'rejects undocumented notice reasons at the request boundary' do
-      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id, reason: 'anything' },
-                                             headers: admin.create_new_auth_token
+      get "#{base_url}/confirmation_template",
+          params: { conversation_id: conversation.display_id, reason: 'anything' }, headers: admin.create_new_auth_token
       expect(response).to have_http_status(:unprocessable_entity)
     end
 

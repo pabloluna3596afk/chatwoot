@@ -12,25 +12,66 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
     end
     return send_contact_info_request if contact_info_request?
 
-    if message.additional_attributes['calendar_notice'].present?
-      return send_template_message if !Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation) &&
-                                      Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
-      return send_calendar_session_message if Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
-    elsif message.conversation.can_reply?
-      return send_session_message
-    end
+    return perform_calendar_notice if message.additional_attributes['calendar_notice'].present?
+    return send_session_message if conversation.can_reply?
 
     message.update!(status: :failed, external_error: I18n.t('errors.whatsapp.message_outside_messaging_window'))
   rescue CustomExceptions::WhatsappContactInfoRequestError => e
     message.update!(status: :failed, external_error: e.message)
   end
 
+  def perform_calendar_notice
+    return send_calendar_template_fallback unless Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
+
+    send_calendar_session_message
+  end
+
   def send_calendar_session_message
     send_session_message
-    return unless message.source_id.blank? && message.additional_attributes['calendar_notice_error_code'] == 131047
-    return unless Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
+    return unless message.source_id.blank? && message.additional_attributes['calendar_notice_error_code'] == 131_047
+
+    send_calendar_template_fallback
+  end
+
+  def send_calendar_template_fallback
+    return send_captain_template_fallback if captain_reminder_metadata.present?
+    return send_template_message if Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
+
+    fail_calendar_notice
+  end
+
+  def send_captain_template_fallback
+    cap = Captain::AppointmentReminders::TemplateFallback.new(message).reserve
+    return fail_calendar_notice unless cap
+
+    send_reserved_template_fallback(cap)
+  rescue StandardError
+    release_template_cap(cap)
+    raise
+  end
+
+  def send_reserved_template_fallback(cap)
+    return release_and_fail(cap) unless Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
 
     send_template_message
+    release_template_cap(cap)
+  end
+
+  def release_template_cap(cap)
+    cap&.release! if cap && message.reload.source_id.blank?
+  end
+
+  def captain_reminder_metadata
+    message.additional_attributes.dig('calendar_notice', 'captain_reminder')
+  end
+
+  def release_and_fail(cap)
+    cap&.release!
+    fail_calendar_notice
+  end
+
+  def fail_calendar_notice
+    message.update!(status: :failed, external_error: I18n.t('errors.whatsapp.message_outside_messaging_window'))
   end
 
   def send_contact_info_request

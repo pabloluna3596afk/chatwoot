@@ -150,7 +150,9 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
     let(:notice) do
       described_class.new(conversation: conversation, record: appointment, timezone: 'America/Guayaquil', reason: :confirmation)
     end
-    let!(:incoming) { create(:message, conversation: conversation, message_type: :incoming, sender: contact, created_at: 1.hour.ago) }
+    let!(:incoming) do
+      create(:message, account: account, conversation: conversation, message_type: :incoming, sender: contact, created_at: 1.hour.ago)
+    end
     let(:requests) { [] }
     let(:endpoint) { %r{https://graph.facebook.com/[^/]+/[^/]+/messages} }
 
@@ -163,7 +165,7 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
       end
     end
 
-    it 'queues one resolved interactive message for repeated requests, sends once through the job and accepts its button reply' do
+    it 'queues one resolved interactive message for repeated requests' do
       appointment.update!(appointment_status: 'pending_confirmation')
       2.times { expect(notice.deliver!).to be(true) }
       expect(outgoing.count).to eq(1)
@@ -172,6 +174,12 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
       expect(message.additional_attributes['template_params']).to be_nil
       expect(message.content_attributes['items']).to eq(%w[Confirmar Reagendar Cancelar].map { |text| { 'value' => text, 'title' => text } })
       expect(notice.chat_text).to eq(message.content)
+    end
+
+    it 'sends once through the job and accepts its correlated interactive reply' do
+      appointment.update!(appointment_status: 'pending_confirmation')
+      notice.deliver!
+      message = outgoing.last
       2.times { SendReplyJob.perform_now(message.id) }
       expect(requests.size).to eq(1)
       expect(requests.first['type']).to eq('interactive')
@@ -200,7 +208,7 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
 
     it 'does not count outgoing traffic as opening the window' do
       incoming.destroy!
-      create(:message, conversation: conversation, message_type: :outgoing)
+      create(:message, account: account, conversation: conversation, message_type: :outgoing)
       notice.deliver!
       expect(outgoing.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
     end
@@ -219,7 +227,7 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
       message = outgoing.last
       content = message.content
       stub_request(:post, endpoint).to_return(
-        { status: 400, body: { error: { code: 131047, message: 'Window closed' } }.to_json, headers: { 'Content-Type' => 'application/json' } },
+        { status: 400, body: { error: { code: 131_047, message: 'Window closed' } }.to_json, headers: { 'Content-Type' => 'application/json' } },
         { status: 200, body: { messages: [{ id: 'wamid-fallback' }] }.to_json, headers: { 'Content-Type' => 'application/json' } }
       )
       expect { SendReplyJob.perform_now(message.id) }.not_to change(Message, :count)
@@ -231,8 +239,10 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
 
     it 'does not fall back for an unrelated provider error' do
       notice.deliver!
-      stub_request(:post, endpoint).to_return(status: 400, body: { error: { code: 131026, message: 'Undeliverable' } }.to_json,
-                                            headers: { 'Content-Type' => 'application/json' })
+      stub_request(:post, endpoint).to_return(
+        status: 400, body: { error: { code: 131_026, message: 'Undeliverable' } }.to_json,
+        headers: { 'Content-Type' => 'application/json' }
+      )
       SendReplyJob.perform_now(outgoing.last.id)
       expect(outgoing.last).to be_failed
       expect(outgoing.last.additional_attributes['template_params']).to be_nil
@@ -262,10 +272,60 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
       appointment.update!(appointment_status: 'pending_confirmation')
       notice.deliver!
       other = create(:conversation, account: account, inbox: channel.inbox)
-      forged = create(:message, conversation: other, message_type: :incoming, content: 'Confirmar',
+      forged = create(:message, account: account, conversation: other, message_type: :incoming, content: 'Confirmar',
                                 content_attributes: { 'in_reply_to' => outgoing.last.id })
       Calendar::TemplateButtonReply.new(forged).perform
       expect(appointment.reload.appointment_status).to eq('pending_confirmation')
+    end
+
+    it 'allows a canonical free confirmation inside the window without an installed template' do
+      appointment.update!(appointment_status: 'pending_confirmation')
+      channel.update!(message_templates: [])
+
+      expect(notice.preview_template.dig('components', 0, 'text')).to include('{{nombre}}', '{{cita}}')
+      expect(notice.preview_template.dig('components', 1, 'buttons').pluck('text')).to eq(%w[Confirmar Reagendar Cancelar])
+      expect(notice.deliver!).to be(true)
+      expect(outgoing.last.additional_attributes['template_params']).to be_nil
+      expect(outgoing.last.content_attributes.dig('calendar_template_resource', 'actions').keys).to eq(%w[Confirmar Reagendar Cancelar])
+    end
+
+    it 'does not apply a button reply to the latest notice when explicit context is unresolved' do
+      appointment.update!(appointment_status: 'pending_confirmation')
+      notice.deliver!
+      payload = {
+        contacts: [{ profile: { name: contact.name }, wa_id: conversation.contact_inbox.source_id }],
+        messages: [{ from: conversation.contact_inbox.source_id, id: 'wamid-unresolved-context',
+                     timestamp: Time.current.to_i.to_s, type: 'interactive',
+                     context: { id: 'wamid-from-another-chat' },
+                     interactive: { type: 'button_reply', button_reply: { id: 'Cancelar', title: 'Cancelar' } } }]
+      }.with_indifferent_access
+      Whatsapp::IncomingMessageService.new(inbox: channel.inbox, params: payload).perform
+
+      expect(appointment.reload.appointment_status).to eq('pending_confirmation')
+      expect(conversation.messages.incoming.last.content_attributes['in_reply_to_external_id']).to eq('wamid-from-another-chat')
+    ensure
+      Redis::Alfred.delete('MESSAGE_SOURCE_KEY::wamid-unresolved-context')
+    end
+
+    it 'uses each persisted time-change revision once, including a return to an earlier slot' do
+      reschedule = described_class.new(
+        conversation: conversation, record: appointment, timezone: 'America/Guayaquil', reason: :reschedule
+      )
+      %w[11:00 12:00 11:00].each do |time|
+        start_at = Time.zone.parse("2030-01-15T#{time}:00-05:00")
+        before = appointment.start_at
+        appointment.update!(start_at: start_at, end_at: start_at + 30.minutes)
+        appointment.activities.create!(
+          account: account, action: 'updated', user: user,
+          details: { 'start_at' => [before.iso8601, start_at.iso8601] }
+        )
+
+        expect(reschedule.deliver!).to be(true)
+      end
+
+      expect(outgoing.count).to eq(3)
+      expect(reschedule.deliver!).to be(true)
+      expect(outgoing.count).to eq(3)
     end
   end
 end

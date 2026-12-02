@@ -346,6 +346,20 @@ const originalRange = ref({});
 const currentRange = computed(() =>
   rangeFromStartEnd(date.value, time.value, endTime.value, originalRange.value)
 );
+const timeChanged = computed(
+  () =>
+    !isCreate.value &&
+    Boolean(originalRange.value.start && currentRange.value.start) &&
+    (new Date(currentRange.value.start).getTime() !==
+      new Date(originalRange.value.start).getTime() ||
+      new Date(currentRange.value.end).getTime() !==
+        new Date(originalRange.value.end).getTime())
+);
+const effectiveAppointmentStatus = computed(() =>
+  timeChanged.value && appointmentStatus.value !== 'confirmed'
+    ? 'rescheduled'
+    : appointmentStatus.value
+);
 const canSelectRescheduled = computed(
   () =>
     !isCreate.value &&
@@ -464,16 +478,19 @@ const whatsappPreview = computed(() => {
   });
 });
 const noticeReason = computed(() => {
-  if (confirmingDelete.value || appointmentStatus.value === 'cancelled')
+  if (
+    confirmingDelete.value ||
+    effectiveAppointmentStatus.value === 'cancelled'
+  )
     return 'cancellation';
-  if (appointmentStatus.value === 'rescheduled') return 'reschedule';
+  if (effectiveAppointmentStatus.value === 'rescheduled') return 'reschedule';
   return 'confirmation';
 });
 const statusSendsNotice = computed(
   () =>
     confirmingDelete.value ||
     ['pending_confirmation', 'cancelled', 'rescheduled'].includes(
-      appointmentStatus.value
+      effectiveAppointmentStatus.value
     )
 );
 const noticeLabel = computed(() => {
@@ -537,7 +554,7 @@ const payload = () => {
     connection_id: connectionId.value,
     calendar_id: calendarId.value,
     summary: summary.value.trim(),
-    appointment_status: appointmentStatus.value,
+    appointment_status: effectiveAppointmentStatus.value,
     start: range.start,
     end: range.end,
     etag: etag.value,
@@ -865,7 +882,7 @@ defineExpose({ open, close });
   <Dialog
     ref="dialogRef"
     type="edit"
-    width="lg"
+    width="2xl"
     body-scroll
     :title="title"
     :is-loading="saving"
@@ -1177,10 +1194,7 @@ defineExpose({ open, close });
             <Switch
               v-model="sendWhatsappTemplate"
               :disabled="
-                readOnly ||
-                !statusSendsNotice ||
-                !noticeAvailable ||
-                templateRequest.isPending.value
+                readOnly || !noticeAvailable || templateRequest.isPending.value
               "
               :aria-label="$t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE')"
               data-testid="send-whatsapp-template"

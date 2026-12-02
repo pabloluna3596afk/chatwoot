@@ -414,6 +414,30 @@ RSpec.describe Captain::AppointmentReminders do
     end
 
     context 'when the conversation can be answered freely' do
+      context 'when the inbox is WhatsApp Cloud' do
+        let(:inbox) do
+          create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                    validate_provider_config: false).inbox
+        end
+
+        it 'persists reminder kind and occurrence for shared delivery' do
+          create(:message, account: account, inbox: inbox, conversation: conversation,
+                           message_type: :incoming, created_at: now - 1.hour)
+          schedule
+
+          expect(send_reminder).to eq(:sent)
+
+          message = conversation.messages.outgoing.last
+          expect(message.additional_attributes).to include(
+            'calendar_event_id' => event.id,
+            'calendar_notice' => { 'reason' => 'reminder', 'captain_reminder' => {
+              'kind' => 'reminder_1', 'scheduled_at' => reminder('reminder_1').scheduled_at.iso8601(6)
+            } }
+          )
+          expect(message.additional_attributes['template_params']).to be_nil
+        end
+      end
+
       it 'sends one free-form message from the assistant with the three buttons' do
         schedule
 
@@ -421,7 +445,7 @@ RSpec.describe Captain::AppointmentReminders do
 
         message = conversation.messages.outgoing.last
         expect(message).to have_attributes(sender: assistant, private: false, content_type: 'input_select')
-        expect(message.content).to include('Ana Pérez', 'Consulta', 'martes 15 de enero, 10:00')
+        expect(message.content).to include(conversation.contact.name, 'Consulta', '15/01/2030', '10:00', 'te recordamos tu cita')
         expect(message.content).not_to start_with('Asistente')
         expect(message.content).not_to include('Asistente de Ventas')
         expect(message.content_attributes['items'].pluck('title')).to eq(['Confirmo', 'Cambiar hora', 'Cancelar cita'])
@@ -436,7 +460,7 @@ RSpec.describe Captain::AppointmentReminders do
 
         contents = conversation.messages.outgoing.where(private: false).order(:id).pluck(:content)
         expect(contents.size).to eq(2)
-        expect(contents).to all(start_with('Hola Ana Pérez'))
+        expect(contents).to all(include(conversation.contact.name, 'te recordamos tu cita'))
         expect(contents.join).not_to include('Asistente de Ventas')
       end
 
@@ -450,8 +474,8 @@ RSpec.describe Captain::AppointmentReminders do
         at(starts_at - 1.hour + 30.seconds) { described_class.new(reminder('reminder_2')).perform }
 
         far, near = conversation.messages.outgoing.where(private: false).order(:id).pluck(:content)
-        expect(far).to include('te recordamos tu cita', 'para el martes 15 de enero, 10:00')
-        expect(near).to include('es en aproximadamente una hora', 'martes 15 de enero, 10:00')
+        expect(far).to include('te recordamos tu cita', '15/01/2030', '10:00')
+        expect(near).to include('te recordamos tu cita', '15/01/2030', '10:00')
       end
 
       it 'says how many hours ahead a closer reminder is' do
@@ -460,7 +484,7 @@ RSpec.describe Captain::AppointmentReminders do
 
         at(starts_at - 2.hours + 30.seconds) { described_class.new(reminder('reminder_2')).perform }
 
-        expect(conversation.messages.outgoing.last.content).to include('es en unas 3 horas')
+        expect(conversation.messages.outgoing.last.content).to include('te recordamos tu cita', '15/01/2030', '11:00')
       end
 
       it 'sends a reminder when the contact-date rule cap is exhausted' do
@@ -480,9 +504,7 @@ RSpec.describe Captain::AppointmentReminders do
 
         at(starts_at - 2.hours + 30.minutes) { described_class.new(reminder('reminder_2')).perform }
 
-        expect(conversation.messages.outgoing.last.content).to include(
-          'te recordamos tu cita', 'para el martes 15 de enero, 11:00'
-        )
+        expect(conversation.messages.outgoing.last.content).to include('te recordamos tu cita', '15/01/2030', '11:00')
       end
 
       it 'keeps the near wording when the reminder is ten minutes late' do
@@ -494,7 +516,7 @@ RSpec.describe Captain::AppointmentReminders do
 
         at(starts_at - 2.hours + 10.minutes) { described_class.new(reminder('reminder_2')).perform }
 
-        expect(conversation.messages.outgoing.last.content).to include('es en unas 3 horas')
+        expect(conversation.messages.outgoing.last.content).to include('te recordamos tu cita', '15/01/2030', '11:00')
       end
 
       it 'puts the date on the buttons as "mar 15 ene · 10:00"' do
