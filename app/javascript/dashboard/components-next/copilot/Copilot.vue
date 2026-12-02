@@ -607,19 +607,25 @@ watch(
     </div>
 
     <div v-show="!showHistory" class="relative shrink-0 mx-4 mt-px mb-2">
-      <div
-        v-if="hasMessages && !isLoadingSelectedThread && !isNearBottom"
-        class="absolute inset-x-0 bottom-full z-10 flex justify-center mb-2 pointer-events-none"
+      <Transition
+        enter-active-class="transition duration-150 motion-reduce:transition-none"
+        leave-active-class="transition duration-150 motion-reduce:transition-none"
+        enter-from-class="opacity-0 translate-y-2"
+        leave-to-class="opacity-0 translate-y-2"
       >
-        <Button
-          intent="secondary"
-          size="sm"
-          icon="i-lucide-arrow-down"
-          class="pointer-events-auto !bg-n-solid-2 hover:!bg-n-solid-3 shadow-md"
-          :label="t('CAPTAIN.COPILOT.JUMP_TO_LATEST')"
-          @click="scrollToBottom"
-        />
-      </div>
+        <div
+          v-if="hasMessages && !isLoadingSelectedThread && !isNearBottom"
+          class="absolute -top-14 inset-x-0 mx-auto w-fit z-10 max-md:-top-12"
+        >
+          <Button
+            intent="secondary"
+            icon="i-lucide-arrow-down"
+            class="!rounded-full !size-10 !bg-n-solid-1 hover:enabled:!bg-n-solid-1 text-n-slate-12 shadow-md hover:shadow-lg ring-1 ring-n-weak focus-visible:ring-2 focus-visible:ring-n-brand"
+            :aria-label="t('CAPTAIN.COPILOT.JUMP_TO_LATEST')"
+            @click="scrollToBottom"
+          />
+        </div>
+      </Transition>
       <div
         v-if="showAvatarDock"
         class="flex items-center gap-3 w-full max-w-3xl mx-auto mb-2 px-1"

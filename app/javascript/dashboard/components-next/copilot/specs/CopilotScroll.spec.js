@@ -38,6 +38,7 @@ describe('Copilot chat position', () => {
     wrapper = shallowMount(Copilot, {
       global: {
         stubs: {
+          transition: false,
           CopilotInput: {
             template: '<input />',
             methods: { focus() {} },
@@ -101,6 +102,27 @@ describe('Copilot chat position', () => {
     await chat.trigger('scroll');
     expect(wrapper.getComponent(Button).props('icon')).toBe(
       'i-lucide-arrow-down'
+    );
+    const button = wrapper.getComponent(Button);
+    expect(button.props('intent')).toBe('secondary');
+    expect(button.props('label')).toBe('');
+    expect(button.attributes('aria-label')).toBe(
+      'CAPTAIN.COPILOT.JUMP_TO_LATEST'
+    );
+    expect(button.classes()).toEqual(
+      expect.arrayContaining([
+        '!rounded-full',
+        '!size-10',
+        '!bg-n-solid-1',
+        'hover:enabled:!bg-n-solid-1',
+        'text-n-slate-12',
+        'ring-1',
+        'ring-n-weak',
+        'focus-visible:ring-n-brand',
+      ])
+    );
+    expect(button.element.parentElement.className).toContain(
+      'absolute -top-14 inset-x-0 mx-auto w-fit z-10 max-md:-top-12'
     );
     await wrapper.setProps({
       messages: [...messages, { ...messages[1], id: 3 }],
