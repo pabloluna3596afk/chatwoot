@@ -17,7 +17,12 @@ class Calendar::TemplateResources
     raise ArgumentError, 'Own WhatsApp Cloud channel required' if @channel && !cloud?
 
     write_resource do |record|
-      next if record.persisted?
+      if record.persisted?
+        if record.status_pending? && record.template_name == template_name && record.whatsapp_template_draft_id.nil? && draft
+          record.update!(whatsapp_template_draft: draft)
+        end
+        next
+      end
 
       record.assign_attributes(template_name: template_name, whatsapp_template_draft: draft)
       record.save!

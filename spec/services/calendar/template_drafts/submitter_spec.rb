@@ -37,6 +37,11 @@ RSpec.describe Calendar::TemplateDrafts::Submitter do
     expect(result[:skipped]).to include(hash_including(reason: 'already_submitted'))
     destination = account.whatsapp_template_drafts.find_by!(name: source.name, waba_id: 'waba-1')
     expect(destination.source_draft).to eq(source)
+    expect(destination.preferred_channel).to eq(channel)
+    expect(destination.waba_id).to eq(channel.provider_config.fetch('business_account_id'))
+    expect(source.reload.waba_id).to be_nil
+    expect(account.calendar_template_preparation.dig('results', 'confirmation', 'draft_id')).to eq(source.id)
+    expect(account.calendar_template_resources.where(function: 'confirmation', language: 'es').pluck(:waba_id)).to contain_exactly(nil, 'waba-1')
     expect(destination.submissions.size).to eq(1)
   end
 
