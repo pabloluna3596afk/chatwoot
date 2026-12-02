@@ -7,7 +7,7 @@ import {
   watch,
   computed,
 } from 'vue';
-import { useTimeoutFn } from '@vueuse/core';
+import { useResizeObserver, useTimeoutFn } from '@vueuse/core';
 import { supportsCaptainAvatar } from './avatarSupport';
 import { useTrack } from 'dashboard/composables';
 import { COPILOT_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
@@ -26,6 +26,7 @@ import ToggleCopilotAssistant from './ToggleCopilotAssistant.vue';
 import CopilotEmptyState from './CopilotEmptyState.vue';
 import SidebarActionsHeader from 'dashboard/components-next/SidebarActionsHeader.vue';
 import Label from 'dashboard/components-next/label/Label.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps({
@@ -120,6 +121,8 @@ const showAvatar = computed(() => isAvatarSupported.value);
 
 const draft = defineModel('draft', { type: String, default: '' });
 const chatContainer = ref(null);
+const chatContent = ref(null);
+const isNearBottom = ref(true);
 const copilotInput = ref(null);
 // A paste only lands in a focused field, so actions that move focus off the input hand it back.
 const focusInput = () => nextTick(() => copilotInput.value?.focus());
@@ -130,6 +133,7 @@ const scrollToBottom = async () => {
   await nextTick();
   if (chatContainer.value) {
     chatContainer.value.scrollTop = chatContainer.value.scrollHeight;
+    isNearBottom.value = true;
   }
 };
 
@@ -140,6 +144,26 @@ const isFollowingChat = () => {
   const { scrollHeight, scrollTop, clientHeight } = container;
   return scrollHeight - scrollTop - clientHeight <= FOLLOW_DISTANCE_PX;
 };
+
+const updateScrollPosition = () => {
+  isNearBottom.value = isFollowingChat();
+};
+
+// The bubble and history both recreate this element, even when the selected chat has not changed.
+watch(
+  chatContainer,
+  container => {
+    if (container && !props.isLoadingSelectedThread) scrollToBottom();
+  },
+  { flush: 'post' }
+);
+
+// Charts, the avatar dock and viewport changes can finish layout after nextTick.
+// Keep following the end only while the agent is already reading there.
+useResizeObserver([chatContainer, chatContent], () => {
+  if (isNearBottom.value) scrollToBottom();
+  else updateScrollPosition();
+});
 
 const sendMessage = async message => {
   if (props.isLoadingSelectedThread) return false;
@@ -442,7 +466,9 @@ watch(
 </script>
 
 <template>
-  <div class="flex flex-col h-full text-sm leading-6 tracking-tight w-full">
+  <div
+    class="flex flex-col h-full min-h-0 text-sm leading-6 tracking-tight w-full"
+  >
     <SidebarActionsHeader
       class="!h-12 !bg-transparent [&_button]:!text-n-blue-11"
       :title="$t('CAPTAIN.COPILOT.TITLE')"
@@ -504,7 +530,8 @@ watch(
     <div
       v-else
       ref="chatContainer"
-      class="flex-1 flex px-4 py-4 overflow-y-auto no-scrollbar items-start"
+      class="flex-1 min-h-0 flex px-4 py-4 overflow-y-auto no-scrollbar items-start"
+      @scroll="updateScrollPosition"
     >
       <p
         v-if="isLoadingSelectedThread"
@@ -515,6 +542,7 @@ watch(
       </p>
       <div
         v-else-if="hasMessages"
+        ref="chatContent"
         class="space-y-6 flex-1 flex flex-col w-full max-w-3xl mx-auto"
       >
         <template
@@ -578,7 +606,20 @@ watch(
       </CopilotEmptyState>
     </div>
 
-    <div v-show="!showHistory" class="mx-4 mt-px mb-2">
+    <div v-show="!showHistory" class="relative shrink-0 mx-4 mt-px mb-2">
+      <div
+        v-if="hasMessages && !isLoadingSelectedThread && !isNearBottom"
+        class="absolute inset-x-0 bottom-full z-10 flex justify-center mb-2 pointer-events-none"
+      >
+        <Button
+          intent="secondary"
+          size="sm"
+          icon="i-lucide-arrow-down"
+          class="pointer-events-auto !bg-n-solid-2 hover:!bg-n-solid-3 shadow-md"
+          :label="t('CAPTAIN.COPILOT.JUMP_TO_LATEST')"
+          @click="scrollToBottom"
+        />
+      </div>
       <div
         v-if="showAvatarDock"
         class="flex items-center gap-3 w-full max-w-3xl mx-auto mb-2 px-1"

@@ -720,6 +720,7 @@
       "EMPTY_HISTORY": "No hay chats anteriores",
       "LOAD_MORE": "Cargar más",
       "NEW_MESSAGES": "↓ {count} mensajes nuevos",
+      "JUMP_TO_LATEST": "Ir al final",
       "MANY_UNREAD": "9+",
       "ERROR": "Copilot no pudo completar la solicitud. Inténtalo de nuevo.",
       "TRY_THESE_PROMPTS": "Prueba estas sugerencias",
