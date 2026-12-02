@@ -181,13 +181,14 @@ describe('TemplateSubmissionDialog', () => {
     ).toContain('Support');
     expect(wrapper.text()).toContain('WABA ID: two');
     expect(wrapper.text()).toContain('Affected numbers: +200, +201');
-    expect(wrapper.text()).toContain('cita_confirmation / es');
+    expect(wrapper.text()).toContain('cita_confirmation');
+    expect(wrapper.text()).toContain('es');
   });
 
   it('preserves destination and explicit selections through refresh and reopening', async () => {
     const wrapper = render({ accounts });
     await wrapper.vm.open();
-    await wrapper.findAll('input')[1].setValue(false);
+    await wrapper.get('input[aria-label="Cancellation"]').setValue(false);
     await wrapper.setProps({
       accounts: accounts.map(account => ({ ...account })),
     });

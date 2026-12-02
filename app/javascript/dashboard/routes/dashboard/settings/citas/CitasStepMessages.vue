@@ -342,6 +342,8 @@ onMounted(loadKit);
       <Button
         v-if="hasPending && connected"
         ref="submitButton"
+        icon="i-ri-meta-line"
+        type="button"
         intent="primary"
         size="sm"
         :label="$t('CITAS_SCREEN.SUBMIT.TITLE')"

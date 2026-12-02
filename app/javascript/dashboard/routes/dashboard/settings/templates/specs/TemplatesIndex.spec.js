@@ -427,7 +427,7 @@ describe('Templates page', () => {
     );
     const table = wrapper.findComponent(TemplatesTable);
     expect(table.props('total')).toBe(2);
-    expect(table.props('columns').map(column => column.key)).toContain(
+    expect(table.props('columns').map(column => column.key)).not.toContain(
       'META_STATUS'
     );
     const status = wrapper.findComponent('[data-testid="status-filter"]');

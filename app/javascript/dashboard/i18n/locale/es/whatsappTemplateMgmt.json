@@ -400,7 +400,8 @@
         "header": {
           "media": "Revisa el archivo del encabezado y vuelve a adjuntarlo."
         }
-      }
+      },
+      "SOURCE": "Origen · sin destino"
     }
   }
 }

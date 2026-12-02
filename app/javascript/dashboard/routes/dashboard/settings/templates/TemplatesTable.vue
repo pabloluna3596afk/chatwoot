@@ -2,7 +2,6 @@
 import BaseTable from 'dashboard/components-next/table/BaseTable.vue';
 import BaseTableRow from 'dashboard/components-next/table/BaseTableRow.vue';
 import BaseTableCell from 'dashboard/components-next/table/BaseTableCell.vue';
-import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 
 defineProps({
@@ -20,11 +19,12 @@ const columnClasses = key => {
     NAME: 'w-[13rem] min-w-[13rem] max-w-[13rem]',
     CATEGORY:
       'hidden 2xl:table-cell 2xl:w-[7rem] 2xl:min-w-[7rem] 2xl:max-w-[7rem]',
-    INBOX: 'hidden xl:table-cell xl:w-[7rem] xl:min-w-[7rem] xl:max-w-[7rem]',
+    INBOX:
+      'hidden xl:table-cell xl:w-[12rem] xl:min-w-[12rem] xl:max-w-[12rem]',
     LANGUAGE:
-      'hidden 2xl:table-cell 2xl:w-[5.5rem] 2xl:min-w-[5.5rem] 2xl:max-w-[5.5rem]',
-    TYPE: 'hidden 2xl:table-cell 2xl:w-[5rem] 2xl:min-w-[5rem] 2xl:max-w-[5rem]',
-    STATUS: 'w-[7rem] min-w-[7rem] max-w-[7rem]',
+      'hidden lg:table-cell lg:w-[11rem] lg:min-w-[11rem] lg:max-w-[11rem] truncate',
+    TYPE: 'hidden lg:table-cell lg:w-[3rem] lg:min-w-[3rem] lg:max-w-[3rem]',
+    STATUS: 'w-[10rem] min-w-[10rem] max-w-[10rem]',
     META_STATUS: 'w-[9rem] min-w-[9rem] max-w-[9rem]',
     UPDATED:
       'hidden 2xl:table-cell 2xl:w-[8rem] 2xl:min-w-[8rem] 2xl:max-w-[8rem]',
@@ -39,13 +39,10 @@ const columnClasses = key => {
   <div>
     <BaseTable
       :class="{ 'hidden md:block': cardsOnMobile }"
-      :headers="['', ...columns.map(column => column.label)]"
+      :headers="columns.map(column => column.label)"
       :items="items"
       fixed
-      :header-classes="[
-        'w-12 min-w-12',
-        ...columns.map(column => columnClasses(column.key)),
-      ]"
+      :header-classes="[...columns.map(column => columnClasses(column.key))]"
     >
       <template #row>
         <BaseTableRow
@@ -57,19 +54,10 @@ const columnClasses = key => {
           @click="emit('open', item)"
           @keydown.enter.self="emit('open', item)"
         >
-          <BaseTableCell class="w-12 min-w-12">
-            <span
-              class="grid size-8 place-items-center rounded-lg border border-n-strong bg-n-alpha-2"
-            >
-              <ChannelIcon
-                :inbox="{ channel_type: 'Channel::Whatsapp' }"
-                class="size-5"
-              />
-            </span>
-          </BaseTableCell>
           <BaseTableCell
             v-for="column in columns"
             :key="column.key"
+            class="h-12 !py-2 whitespace-nowrap overflow-hidden text-ellipsis"
             :class="columnClasses(column.key)"
           >
             <slot :name="column.key" :item="item">

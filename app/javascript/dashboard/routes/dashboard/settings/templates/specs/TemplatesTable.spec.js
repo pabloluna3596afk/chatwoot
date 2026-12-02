@@ -48,51 +48,25 @@ describe('shared templates table', () => {
     expect(footer.props('perPageOptions')).toEqual([10, 25, 50]);
   });
 
-  it('reserves full Meta status width and hides secondary columns below 2xl', async () => {
+  it('keeps language contained in its column and uses compact rows without a channel column', () => {
     const wrapper = mount(TemplatesTable, {
       props: {
         columns: [
           { key: 'NAME', label: 'Name' },
-          { key: 'META_STATUS', label: 'Meta status' },
-          { key: 'INBOX', label: 'Inbox' },
-          { key: 'CATEGORY', label: 'Category' },
           { key: 'LANGUAGE', label: 'Language' },
-          { key: 'TYPE', label: 'Type' },
-          { key: 'UPDATED', label: 'Updated' },
-          { key: 'ACTIONS', label: 'Actions' },
+          { key: 'STATUS', label: 'Status' },
         ],
-        items: [{ id: 1, name: 'customer_welcome' }],
+        items: [{ id: 1 }],
         total: 1,
         page: 1,
         pageSize: 10,
       },
     });
-    const table = wrapper.get('table');
-    expect(table.classes()).toContain('table-fixed');
-    const metaStatusHeader = wrapper.get('th:nth-child(3)');
-    expect(metaStatusHeader.classes()).toContain('w-[9rem]');
-    expect(metaStatusHeader.classes()).toContain('min-w-[9rem]');
-    expect(wrapper.get('th:nth-child(4)').classes()).toContain('xl:w-[7rem]');
-    [
-      'th:nth-child(5)',
-      'td:nth-child(5)',
-      'th:nth-child(6)',
-      'td:nth-child(6)',
-      'th:nth-child(7)',
-      'td:nth-child(7)',
-      'th:nth-child(8)',
-      'td:nth-child(8)',
-    ].forEach(selector => {
-      const cell = wrapper.get(selector);
-      expect(cell.classes()).toContain('hidden');
-      expect(cell.classes()).toContain('2xl:table-cell');
-    });
-    ['th:nth-child(4)', 'td:nth-child(4)'].forEach(selector => {
-      expect(wrapper.get(selector).classes()).toContain('hidden');
-      expect(wrapper.get(selector).classes()).toContain('xl:table-cell');
-    });
-    expect(wrapper.get('th:last-child').classes()).toContain('sticky');
-    expect(wrapper.get('td:last-child').classes()).toContain('sticky');
+    expect(wrapper.findAll('th')).toHaveLength(3);
+    expect(wrapper.get('td:nth-child(2)').classes()).toContain('truncate');
+    expect(wrapper.get('td:nth-child(2)').classes()).toContain('lg:w-[11rem]');
+    expect(wrapper.get('td').classes()).toContain('h-12');
+    expect(wrapper.findComponent({ name: 'ChannelIcon' }).exists()).toBe(false);
     wrapper.unmount();
   });
 

@@ -152,6 +152,8 @@ describe('Citas screen', () => {
       fallbackLocale: 'en',
       messages: { en, es },
     }).global;
-    expect(t('CITAS_SCREEN.SUBMIT.WABA_ID', { id: 'A1' })).toBe('WABA ID: A1');
+    expect(t('CITAS_SCREEN.SUBMIT.WABA_ID', { id: 'A1' })).toBe(
+      'ID de WABA: A1'
+    );
   });
 });

@@ -35,6 +35,13 @@ const pendingTemplates = computed(() =>
       )
   )
 );
+const sortedTemplates = computed(() =>
+  [...props.templates].sort(
+    (first, second) =>
+      (first.language || '').localeCompare(second.language || '') ||
+      (first.name || first.title).localeCompare(second.name || second.title)
+  )
+);
 const sendableTemplates = computed(() =>
   pendingTemplates.value.filter(template =>
     selectedTemplates.value.includes(template.key)
@@ -149,7 +156,7 @@ defineExpose({
 <template>
   <Dialog
     ref="dialog"
-    width="md"
+    width="2xl"
     :title="$t('CITAS_SCREEN.SUBMIT.TITLE')"
     :description="description"
     :cancel-button-label="$t('CITAS_SCREEN.SUBMIT.CANCEL')"
@@ -210,9 +217,10 @@ defineExpose({
       </p>
       <div class="flex flex-col gap-2">
         <label
-          v-for="template in templates"
+          v-for="template in sortedTemplates"
           :key="template.key"
-          class="flex min-w-0 items-start gap-3 py-2"
+          :title="template.name || template.title"
+          class="flex min-w-0 items-center gap-3 py-2"
           :class="
             templateDisabled(template) ? 'cursor-not-allowed opacity-75' : ''
           "
@@ -231,14 +239,14 @@ defineExpose({
           <span
             class="flex min-w-0 flex-1 items-center justify-between gap-3 text-body-main text-n-slate-12"
           >
-            <span class="min-w-0 break-words">
-              {{ template.title }}
-              <span class="block text-sm text-n-slate-11">{{
-                [template.name, template.language].filter(Boolean).join(' / ')
-              }}</span>
-            </span>
+            <span class="min-w-0 flex-1 truncate">{{
+              template.name || template.title
+            }}</span>
+            <span class="shrink-0 text-sm text-n-slate-11">{{
+              template.language
+            }}</span>
             <span
-              class="flex min-w-0 items-center gap-2 text-sm text-n-slate-11"
+              class="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-n-slate-11"
             >
               <span
                 class="size-2 shrink-0 rounded-full"
@@ -285,6 +293,7 @@ defineExpose({
         />
         <Button
           intent="primary"
+          icon="i-ri-meta-line"
           type="button"
           :label="$t('CITAS_SCREEN.SUBMIT.SEND')"
           :disabled="!sendableTemplates.length || !currentAccount || isLoading"

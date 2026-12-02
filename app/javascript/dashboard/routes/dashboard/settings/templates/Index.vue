@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onActivated, onDeactivated, ref, watch } from 'vue';
 import { picoSearch } from '@chatwoot/pico-search';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { useTimeoutFn } from '@vueuse/core';
 
 import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
@@ -12,7 +13,12 @@ import { useWhatsAppTemplateSync } from 'dashboard/composables/useWhatsAppTempla
 import InboxesAPI from 'dashboard/api/inboxes';
 import WhatsappTemplatesAPI from 'dashboard/api/whatsappTemplates';
 import DraftsAPI from 'dashboard/api/whatsappTemplateDrafts';
-import { draftRow, LOCAL_STATUSES, META_STATUSES } from './templateDrafts';
+import {
+  consolidateTemplateRows,
+  draftRow,
+  LOCAL_STATUSES,
+  META_STATUSES,
+} from './templateDrafts';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import FilterDropdown from 'dashboard/components-next/filter-dropdown/FilterDropdown.vue';
@@ -28,6 +34,7 @@ import TemplatesTable from './TemplatesTable.vue';
 import TemplatesToolbar from './TemplatesToolbar.vue';
 import { templateTableColumns } from './templateTableColumns';
 import ChannelIcon from 'dashboard/components-next/icon/ChannelIcon.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import TemplateRowActions from './TemplateRowActions.vue';
 import TemplatePreviewDrawer from './TemplatePreviewDrawer.vue';
 import TemplateFormDrawer from './TemplateFormDrawer.vue';
@@ -56,6 +63,7 @@ const FUZZY_SEARCH_KEYS = [
 
 const store = useStore();
 const route = useRoute();
+const router = useRouter();
 const { t, te } = useI18n();
 
 const { checkPermissions } = usePolicy();
@@ -81,12 +89,13 @@ const canEdit = template =>
 
 const templates = ref([]);
 const drafts = ref([]);
-const allTemplates = computed(() => [
-  ...(isAdmin.value
-    ? drafts.value.map(draft => draftRow(draft, cloudInboxes.value))
-    : []),
-  ...templates.value,
-]);
+const allTemplates = computed(() =>
+  consolidateTemplateRows(
+    isAdmin.value ? drafts.value : [],
+    templates.value,
+    cloudInboxes.value
+  )
+);
 const selectedStatus = ref('all');
 const stateOptions = computed(() => [
   { value: 'all', label: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.ALL_STATUSES') },
@@ -138,24 +147,26 @@ const categoryOptions = computed(() => [
   })),
 ]);
 const columns = computed(() => {
-  const labels = {
-    STATUS: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.LOCAL_STATUS'),
-    UPDATED: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.LAST_EDITED'),
-  };
-  return templateTableColumns(t, ['LANGUAGE', 'TYPE'])
-    .map(column => ({ ...column, label: labels[column.key] || column.label }))
-    .flatMap(column =>
-      column.key === 'STATUS'
-        ? [
-            column,
-            {
-              key: 'META_STATUS',
-              label: t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.META_STATUS'),
-            },
-          ]
-        : [column]
-    );
+  return templateTableColumns(t, ['LANGUAGE', 'TYPE']).filter(
+    column => column.key !== 'CATEGORY'
+  );
 });
+const CATEGORY_ICONS = {
+  UTILITY: 'i-lucide-wrench',
+  MARKETING: 'i-lucide-megaphone',
+  AUTHENTICATION: 'i-lucide-shield-check',
+};
+const TYPE_ICONS = {
+  TEXT: 'i-lucide-text',
+  IMAGE: 'i-lucide-image',
+  VIDEO: 'i-lucide-video',
+  DOCUMENT: 'i-lucide-file-text',
+  CALL_TO_ACTION: 'i-lucide-mouse-pointer-click',
+  COPY_CODE: 'i-lucide-copy',
+  CATALOG: 'i-lucide-shopping-bag',
+  QUICK_REPLY: 'i-lucide-message-circle',
+  MEDIA: 'i-lucide-paperclip',
+};
 const actionLabels = computed(() => ({
   edit: t('WHATSAPP_TEMPLATE_MGMT.EDIT'),
   duplicate: t('WHATSAPP_TEMPLATE_MGMT.DUPLICATE'),
@@ -302,6 +313,18 @@ const openEdit = template =>
     ? formDrawerRef.value?.openDraft(template)
     : formDrawerRef.value?.openBindings(template);
 const openedDraftId = ref(null);
+const onDraftClosed = () => {
+  if (!route.query.draft) return;
+  const query = { ...route.query };
+  delete query.draft;
+  router.replace({ query });
+};
+const TEMPLATE_HIGHLIGHT_DURATION = 5000;
+const { isPending: highlightDraft, start: startHighlight } = useTimeoutFn(
+  () => {},
+  TEMPLATE_HIGHLIGHT_DURATION,
+  { immediate: false }
+);
 watch(
   [() => route.query.draft, isAdmin, formDrawerRef],
   async ([id, admin, drawer]) => {
@@ -316,7 +339,8 @@ watch(
       const { data: draft } = await DraftsAPI.show(id);
       if (route.query.draft !== id || !isAdmin.value) return;
       activeTab.value = 'templates';
-      drawer.openDraft(draftRow(draft, cloudInboxes.value));
+      await drawer.openDraft(draftRow(draft, cloudInboxes.value));
+      startHighlight();
     } catch {
       useAlert(t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.FETCH_ERROR'));
     }
@@ -770,6 +794,17 @@ onDeactivated(abortTemplateRequest);
       >
         <template #NAME="{ item }">
           <span class="flex w-full min-w-0 items-center gap-2">
+            <Icon
+              :icon="CATEGORY_ICONS[item.category] || 'i-lucide-file'"
+              class="size-4 shrink-0 text-n-slate-11"
+              :title="
+                $t('WHATSAPP_TEMPLATE_MGMT.FILTERS.CATEGORIES.' + item.category)
+              "
+              :aria-label="
+                $t('WHATSAPP_TEMPLATE_MGMT.FILTERS.CATEGORIES.' + item.category)
+              "
+              role="img"
+            />
             <span
               class="block min-w-0 flex-1 truncate text-heading-3 text-n-slate-12"
               :title="
@@ -787,25 +822,6 @@ onDeactivated(abortTemplateRequest);
             <TemplatePendingIndicator :template="item" />
           </span>
         </template>
-        <template #CATEGORY="{ item }">
-          <span
-            v-if="item.category"
-            class="px-2 py-1 text-xs rounded-md"
-            :class="
-              item.category?.toUpperCase() === 'MARKETING'
-                ? 'bg-n-amber-3 text-n-amber-11'
-                : 'bg-n-teal-3 text-n-teal-11'
-            "
-          >
-            {{
-              $t(
-                'WHATSAPP_TEMPLATE_MGMT.FILTERS.CATEGORIES.' +
-                  item.category?.toUpperCase()
-              )
-            }}
-          </span>
-          <span v-else>{{ formatTemplateLabel(null) }}</span>
-        </template>
         <template #LANGUAGE="{ item }">
           {{
             item.language
@@ -814,13 +830,19 @@ onDeactivated(abortTemplateRequest);
           }}
         </template>
         <template #TYPE="{ item }">
-          {{ typeLabels[templateTypeKey(item)] || formatTemplateLabel(null) }}
+          <Icon
+            :icon="TYPE_ICONS[templateTypeKey(item)] || 'i-lucide-file'"
+            class="size-4 text-n-slate-11"
+            :title="typeLabels[templateTypeKey(item)]"
+            :aria-label="typeLabels[templateTypeKey(item)]"
+            role="img"
+          />
         </template>
         <template #INBOX="{ item }">
           {{
             item.inboxNames ||
             item.waba_id ||
-            $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.NO_CHANNEL')
+            $t('WHATSAPP_TEMPLATE_MGMT.DRAFTS.SOURCE')
           }}
         </template>
         <template #UPDATED="{ item }">
@@ -832,8 +854,21 @@ onDeactivated(abortTemplateRequest);
         </template>
         <template #STATUS="{ item }">
           <span
-            v-if="item.isLocalDraft && item.status"
-            class="px-2 py-1 text-xs rounded-full bg-n-alpha-2 text-n-slate-11"
+            v-if="remoteStatus(item)"
+            class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-xs rounded-full"
+            :class="templateStatusClasses(remoteStatus(item))"
+            :title="remoteStatusLabel(item)"
+          >
+            <Icon
+              icon="i-ri-meta-line"
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />
+            {{ remoteStatusLabel(item) }}
+          </span>
+          <span
+            v-else-if="item.isLocalDraft && item.status"
+            class="inline-flex whitespace-nowrap px-2 py-1 text-xs rounded-full bg-n-alpha-2 text-n-slate-11"
           >
             {{
               $t(
@@ -842,17 +877,7 @@ onDeactivated(abortTemplateRequest);
               )
             }}
           </span>
-          <span v-else class="text-n-slate-11">{{
-            formatTemplateLabel(null)
-          }}</span>
-        </template>
-        <template #META_STATUS="{ item }">
-          <span
-            class="px-2 py-1 text-xs rounded-full"
-            :class="templateStatusClasses(remoteStatus(item))"
-          >
-            {{ remoteStatusLabel(item) }}
-          </span>
+          <span v-else>{{ formatTemplateLabel(null) }}</span>
         </template>
         <template #ACTIONS="{ item }">
           <TemplateRowActions
@@ -872,8 +897,10 @@ onDeactivated(abortTemplateRequest);
     <TemplateFormDrawer
       v-if="isAdmin"
       ref="formDrawerRef"
+      :highlight="highlightDraft"
       :inboxes="whatsappInboxes"
       :templates="templates"
+      @close="onDraftClosed"
       @saved="fetchTemplates"
       @view-draft="viewDraft"
     />

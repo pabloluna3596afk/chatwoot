@@ -194,7 +194,10 @@
       "SENT_NEXT": "Se enviaron {n} plantilla(s) desde {account}. Puedes elegir otra cuenta.",
       "SENT_REMAINING": "Se enviaron {n} plantilla(s) desde {account}. Puedes enviar las otras plantillas.",
       "PARTIAL": "Se enviaron {ok} de {total}. {failed} no se pudieron enviar: {reason}",
-      "ERROR": "No pudimos enviar. Revisa tu conexión e inténtalo de nuevo."
+      "ERROR": "No pudimos enviar. Revisa tu conexión e inténtalo de nuevo.",
+      "WABA_ID": "ID de WABA: {id}",
+      "NUMBERS": "Números afectados: {numbers}",
+      "SENT_STAY": "{n} plantilla(s) enviada(s) a la WABA {id}. Este destino sigue seleccionado. Elige otra cuenta para enviar allí."
     }
   },
   "CITAS_PANEL": {
