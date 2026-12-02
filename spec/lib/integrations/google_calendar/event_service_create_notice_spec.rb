@@ -65,6 +65,17 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
     expect(message.sender).to eq(user)
   end
 
+  it 'uses the existing approved template engine when the explicit WhatsApp option is on outside the reply window' do
+    create(:message, conversation: conversation, account: account, inbox: channel.inbox, message_type: :incoming, created_at: 3.days.ago)
+
+    expect { service.create(params.merge(send_whatsapp_template: true, send_to_contact: false)) }.to change(sent_messages, :count).by(1)
+    expect(sent_messages.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
+  end
+
+  it 'treats the explicit WhatsApp opt-out as authoritative over the legacy contact notice option' do
+    expect { service.create(params.merge(send_whatsapp_template: false, send_to_contact: true)) }.not_to change(sent_messages, :count)
+  end
+
   it 'does not render what the contact typed as Liquid' do
     contact.update!(name: '{{ account.name }}')
 
@@ -114,6 +125,13 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
     service.create(params)
 
     expect { service.update('g-1', params.merge(summary: 'Edited')) }.not_to(change(sent_messages, :count))
+  end
+
+  it 'uses a template instead of free text when a person explicitly notifies an edited appointment' do
+    service.create(params)
+
+    expect { service.update('g-1', params.merge(summary: 'Edited', send_whatsapp_template: true)) }.to change(sent_messages, :count).by(1)
+    expect(sent_messages.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
   end
 
   context 'when the template is not approved' do

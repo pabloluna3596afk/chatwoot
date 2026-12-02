@@ -58,6 +58,41 @@ RSpec.describe 'Calendar Integration API', type: :request do
 
   after { Redis::Alfred.delete(event_lock_key('stale-1')) }
 
+  describe 'confirmation template preview' do
+    let(:channel) do
+      create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                validate_provider_config: false, message_templates: [])
+    end
+    let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
+
+    it 'returns no template while approval is pending and sends no message' do
+      expect do
+        get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+      end.not_to change(Message, :count)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('template' => nil)
+    end
+
+    it 'denies another account and agents without access to the conversation' do
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+      other_account = create(:account)
+      get "/api/v1/accounts/#{other_account.id}/integrations/calendar_connections/confirmation_template",
+          params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  it 'rejects malformed WhatsApp switches before writing or contacting Google' do
+    ['true', 1, {}, nil].each do |value|
+      post "#{base_url}/events", params: event_params(send_whatsapp_template: value), headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+    expect(client).not_to have_received(:create_event)
+    expect(CalendarEvent.count).to eq(0)
+  end
+
   describe 'availability and status request validation' do
     let(:account) { create(:account, locale: 'es') }
 
@@ -366,6 +401,7 @@ RSpec.describe 'Calendar Integration API', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
   end
+
   it 'exposes the calendar zone on both profile bootstrap and account refresh' do
     account.update!(settings: { reporting_timezone: 'Eastern Time (US & Canada)' })
     get '/api/v1/profile', headers: admin.create_new_auth_token

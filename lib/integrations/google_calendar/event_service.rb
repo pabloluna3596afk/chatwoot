@@ -942,12 +942,22 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def notify_contact_or_bot!(params, conversation, record, google_event, event_name)
+    return notify_explicit_whatsapp_template!(params, conversation, record) if params.key?(:send_whatsapp_template)
+
     if whatsapp_notice?(params, conversation, record, event_name)
       send_whatsapp_notice!(conversation, record)
     elsif send_to_contact?(params, conversation)
       send_to_contact!(conversation, record, google_event)
     end
   end
+
+  def notify_explicit_whatsapp_template!(params, conversation, record)
+    return unless params[:send_whatsapp_template] == true && actor_user && conversation.present?
+    return record_notice_not_sent!(record, :notice_not_sent) unless customer_notice(conversation, record).whatsapp_cloud?
+
+    return send_whatsapp_notice!(conversation, record)
+  end
+  private :notify_explicit_whatsapp_template!
 
   # An appointment booked by a person from a WhatsApp Cloud conversation is confirmed to the customer once, when it is
   # created. What Captain books it confirms itself in the conversation.
@@ -1000,6 +1010,8 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def send_to_contact?(params, conversation)
+    return conversation.present? && params[:send_whatsapp_template] == true if params.key?(:send_whatsapp_template)
+
     conversation.present? && ActiveModel::Type::Boolean.new.cast(params[:send_to_contact])
   end
 
