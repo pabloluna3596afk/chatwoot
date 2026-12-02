@@ -726,6 +726,7 @@ onDeactivated(() => {
 
 <template>
   <SettingsLayout
+    class="max-md:!h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] max-md:min-h-0 max-md:overflow-hidden max-md:[&>main]:flex-1 max-md:[&>main]:min-h-0 max-md:[&>main]:overflow-y-auto"
     :is-loading="showTemplates && isLoading"
     :loading-message="$t('WHATSAPP_TEMPLATE_MGMT.LOADING')"
     :no-records-found="showTemplates && !allTemplates.length"
@@ -864,7 +865,7 @@ onDeactivated(() => {
       />
       <div
         v-else-if="showTemplates && !filteredTemplates.length"
-        class="flex items-center justify-center p-8 max-md:pb-[calc(6rem+env(safe-area-inset-bottom))]"
+        class="flex items-center justify-center p-8 max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
       >
         <span class="text-base text-n-slate-11">
           {{ $t('WHATSAPP_TEMPLATE_MGMT.NO_RESULTS') }}

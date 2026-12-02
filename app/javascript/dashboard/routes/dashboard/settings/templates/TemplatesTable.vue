@@ -58,7 +58,7 @@ const columnClasses = key => {
 <template>
   <div
     :class="{
-      'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0': cardsOnMobile,
+      'pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:pb-0': cardsOnMobile,
     }"
   >
     <BaseTable
