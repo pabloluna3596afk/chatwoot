@@ -323,12 +323,7 @@ class Integrations::GoogleCalendar::EventService
     calendar_id = params[:calendar_id]
     ensure_calendar_accessible!(calendar_id)
     record = local_owner(event_id, calendar_id, required: params[:require_local])
-    notice_params = if actor_user && record&.contact && params[:send_whatsapp_template] == true
-                      params.merge(contact_id: record.contact_id, conversation_id: record.conversation&.display_id)
-                    else
-                      params
-                    end
-    _, notice_conversation = authorized_people!(notice_params, record: record)
+    _, notice_conversation = cancellation_people!(record, params)
     ensure_lock!(event_id)
     note = params[:note].to_s.strip
     raise MissingDeleteNote if note.blank? && record&.deleted_at.nil?
@@ -336,8 +331,11 @@ class Integrations::GoogleCalendar::EventService
     record ||= import_event_for_cancellation(calendar_id, event_id)
     client.delete_event(calendar_id: calendar_id, event_id: event_id, etag: params[:etag])
     if record.deleted_at.nil?
-      cancel_local_event!(record, note, send_notice: params.fetch(:send_whatsapp_template, true),
-                          notice_conversation: notice_conversation || record.conversation)
+      cancel_local_event!(
+        record, note,
+        send_notice: params.fetch(:send_whatsapp_template, true),
+        notice_conversation: notice_conversation || record.conversation
+      )
     end
     Integrations::GoogleCalendar::EventLock.new(account_id: account.id, event_id: event_id).release(user)
     record.reload
@@ -347,6 +345,15 @@ class Integrations::GoogleCalendar::EventService
   private
 
   attr_reader :account, :user, :connection
+
+  def cancellation_people!(record, params)
+    notice_params = if actor_user && record&.contact && params[:send_whatsapp_template] == true
+                      params.merge(contact_id: record.contact_id, conversation_id: record.conversation&.display_id)
+                    else
+                      params
+                    end
+    authorized_people!(notice_params, record: record)
+  end
 
   def visibility
     @visibility ||= Calendar::EventVisibility.new(account: account, user: user)
