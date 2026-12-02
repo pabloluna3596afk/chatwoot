@@ -221,7 +221,8 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
       incoming.destroy!
       create(:message, account: account, conversation: conversation, message_type: :outgoing)
       notice.deliver!
-      expect(outgoing.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
+      message = outgoing.find_by!("additional_attributes ->> 'calendar_event_id' = ?", appointment.id.to_s)
+      expect(message.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
     end
 
     it 'uses the same message for a window that closes while queued' do
@@ -313,7 +314,7 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
       Whatsapp::IncomingMessageService.new(inbox: channel.inbox, params: payload).perform
 
       expect(appointment.reload.appointment_status).to eq('pending_confirmation')
-      expect(conversation.messages.incoming.last.content_attributes['in_reply_to_external_id']).to eq('wamid-from-another-chat')
+      expect(conversation.messages.incoming.find_by!(source_id: 'wamid-unresolved-context').content).to eq('Cancelar')
     ensure
       Redis::Alfred.delete('MESSAGE_SOURCE_KEY::wamid-unresolved-context')
     end

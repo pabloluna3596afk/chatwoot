@@ -422,7 +422,7 @@ RSpec.describe Captain::AppointmentReminders do
 
         it 'persists reminder kind and occurrence for shared delivery' do
           create(:message, account: account, inbox: inbox, conversation: conversation,
-                           message_type: :incoming, created_at: now - 1.hour)
+                           message_type: :incoming, created_at: due_at - 1.hour)
           schedule
 
           expect(send_reminder).to eq(:sent)

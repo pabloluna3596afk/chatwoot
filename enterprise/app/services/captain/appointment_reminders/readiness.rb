@@ -32,6 +32,8 @@ class Captain::AppointmentReminders::Readiness
   end
 
   def entry
+    return if reference.blank?
+
     @entry ||= Captain::Messaging::Availability.new(assistant, inbox).available_template(reference)
   end
 
