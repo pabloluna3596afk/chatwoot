@@ -176,6 +176,17 @@
       "PRE_CHAT": "Pre-chat",
       "RESOLUTION": "Resolución"
     },
+    "ANALYTICS": {
+      "ELIGIBLE": "Disponible para análisis con IA",
+      "HELP": "Desactivado por defecto. Copilot solo puede usar este atributo escalar de contacto o conversación en cálculos agregados, según los permisos del agente.",
+      "UNSUPPORTED": "El análisis con IA solo admite atributos escalares de contactos y conversaciones.",
+      "UNIT_MODE": "Origen de la unidad de análisis",
+      "FIXED": "Unidad fija (opcional)",
+      "REFERENCE": "Unidad de otro atributo",
+      "UNIT": "Moneda o unidad fija",
+      "UNIT_PLACEHOLDER": "USD, EUR, kg",
+      "CURRENCY_HELP": "El análisis monetario requiere una moneda fija u otro atributo escalar apto para IA del mismo modelo. Los valores se agrupan por moneda o unidad."
+    },
     "DUPLICATE": {
       "TOOLTIP": "Duplicar",
       "API": {
