@@ -443,7 +443,7 @@ export default {
             :class="{ error: v$.editedValue.$error }"
             @focus="isFocused = true"
             @blur="v$.editedValue.$touch"
-            @keyup.enter="onUpdate"
+            @keydown.enter.prevent="onUpdate"
             @keydown.esc="onClickAway"
           />
           <span

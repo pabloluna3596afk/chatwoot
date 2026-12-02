@@ -73,7 +73,7 @@ describe('date attribute transport', () => {
       const value =
         attributeType === 'date' ? '2026-12-02' : '2026-12-02T08:30';
       await wrapper.get('input').setValue(value);
-      await wrapper.get('input').trigger('keyup.enter');
+      await wrapper.get('input').trigger('keydown.enter');
       await flushPromises();
       expect(wrapper.emitted('update')[0]).toEqual([
         'date',

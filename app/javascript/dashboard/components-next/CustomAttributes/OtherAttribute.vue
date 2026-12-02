@@ -214,7 +214,7 @@ const onClickAway = () => {
           :min="numberMin"
           class="!mb-0 !h-8 !border-0 !shadow-none !outline-none !bg-transparent !px-0 !text-sm w-full"
           autofocus
-          @keyup.enter="handleInputUpdate"
+          @keydown.enter.prevent="handleInputUpdate"
           @keydown.esc="onClickAway"
         />
         <span

@@ -19,9 +19,13 @@ describe('zero values in attribute editors', () => {
       expect(wrapper.find('.opacity-0').exists()).toBe(false);
       await wrapper.get('[role=button]').trigger('keydown.enter');
       expect(wrapper.get('input').element.value).toBe('0');
+      await wrapper.get('input').trigger('keyup.enter');
+      await flushPromises();
+      expect(wrapper.emitted('update')).toBeUndefined();
+      expect(wrapper.find('input').exists()).toBe(true);
       await wrapper.get('input').setValue('2');
       await wrapper.get('input').setValue('0');
-      await wrapper.get('input').trigger('keyup.enter');
+      await wrapper.get('input').trigger('keydown.enter');
       await flushPromises();
       expect(wrapper.emitted('update')[0]).toEqual([0]);
       wrapper.unmount();
@@ -44,6 +48,10 @@ describe('zero values in attribute editors', () => {
       await wrapper.get('[role=button]').trigger('keydown.enter');
       expect(wrapper.get('input').element.value).toBe('0');
       await wrapper.get('input').trigger('keyup.enter');
+      await flushPromises();
+      expect(wrapper.emitted('update')).toBeUndefined();
+      expect(wrapper.find('input').exists()).toBe(true);
+      await wrapper.get('input').trigger('keydown.enter');
       await flushPromises();
       expect(wrapper.emitted('update')[0]).toEqual(['amount', 0]);
       wrapper.unmount();
