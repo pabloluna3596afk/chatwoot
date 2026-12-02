@@ -66,21 +66,22 @@ const mountPage = async query => {
   });
   await router.push({ path: '/', query });
   await router.isReady();
+  const i18n = createI18n({
+    legacy: false,
+    locale: 'en',
+    messages: { en: { ...en, SIDEBAR: { CITAS: 'Appointments' } }, es },
+  });
   const wrapper = mount(RouterView, {
     global: {
-      plugins: [
-        router,
-        createI18n({
-          legacy: false,
-          locale: 'en',
-          messages: { en: { ...en, SIDEBAR: { CITAS: 'Appointments' } }, es },
-        }),
-      ],
+      plugins: [router, i18n],
       stubs: {
         SettingsLayout: {
           template: '<main><slot name="header"/><slot name="body"/></main>',
         },
-        BaseSettingsHeader: { template: '<header />' },
+        BaseSettingsHeader: {
+          props: ['description'],
+          template: '<header>{{ description }}</header>',
+        },
         CitasStepCalendar: stepStub('calendar-step'),
         CitasStepMessages: stepStub('messages-step'),
         CitasStepInvitation: stepStub('invitation-step'),
@@ -90,7 +91,7 @@ const mountPage = async query => {
     },
   });
   await flushPromises();
-  return { wrapper, router };
+  return { wrapper, router, i18n };
 };
 
 const keyPaths = (value, prefix = '') =>
@@ -142,10 +143,25 @@ describe('Citas screen', () => {
     ).toHaveLength(4);
   });
 
-  it('keeps English sources for Spanish keys while Crowdin catches up', () => {
-    expect(keyPaths(en.CITAS_SCREEN)).toEqual(
-      expect.arrayContaining(keyPaths(es.CITAS_SCREEN))
+  it('updates the subtitle when the interface language changes', async () => {
+    const { wrapper, i18n } = await mountPage({});
+    expect(wrapper.get('header').text()).toBe(
+      'Set up your calendar and WhatsApp notices.'
     );
+    i18n.global.locale.value = 'es';
+    await flushPromises();
+    expect(wrapper.get('header').text()).toBe(
+      'Configura tu agenda y los avisos por WhatsApp.'
+    );
+    i18n.global.locale.value = 'en';
+    await flushPromises();
+    expect(wrapper.get('header').text()).toBe(
+      'Set up your calendar and WhatsApp notices.'
+    );
+  });
+
+  it('provides complete Spanish translations for appointment settings', () => {
+    expect(keyPaths(en)).toEqual(keyPaths(es));
     const { t } = createI18n({
       legacy: false,
       locale: 'es',
