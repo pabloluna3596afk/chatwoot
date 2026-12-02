@@ -1,8 +1,10 @@
-import { mount } from '@vue/test-utils';
+import { h } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import TemplatesTable from '../TemplatesTable.vue';
 import TemplateRowActions from '../TemplateRowActions.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
 import en from 'dashboard/i18n/locale/en/whatsappTemplateMgmt.json';
 import es from 'dashboard/i18n/locale/es/whatsappTemplateMgmt.json';
@@ -143,12 +145,13 @@ describe('shared templates table', () => {
   it('renders template cards for mobile without changing the shared default for Flows', async () => {
     const wrapper = mount(TemplatesTable, {
       props: {
-        columns: [{ key: 'name', label: 'Name' }],
+        columns: [{ key: 'NAME', label: 'Name' }],
         items: [{ id: 1, name: 'Draft' }],
         total: 1,
         page: 1,
         pageSize: 10,
       },
+      slots: { NAME: ({ item }) => item.name },
     });
     expect(wrapper.find('[data-testid="template-cards"]').exists()).toBe(false);
     await wrapper.setProps({ cardsOnMobile: true });
@@ -160,5 +163,93 @@ describe('shared templates table', () => {
     await cards.get('article').trigger('keydown.enter');
     expect(wrapper.emitted('open')[0]).toEqual([{ id: 1, name: 'Draft' }]);
     wrapper.unmount();
+  });
+  it('groups mobile slots into three lines and opens the shared actions without opening the row', async () => {
+    const edit = vi.fn();
+    const item = { key: 'waba/es/1', name: 'appointment', language: 'es_MX' };
+    const keys = [
+      'NAME',
+      'STATUS',
+      'LANGUAGE',
+      'CATEGORY',
+      'TYPE',
+      'INBOX',
+      'UPDATED',
+      'ACTIONS',
+    ];
+    const wrapper = mount(TemplatesTable, {
+      props: {
+        cardsOnMobile: true,
+        columns: keys.map(key => ({ key, label: key })),
+        items: [item],
+        total: 1,
+        page: 1,
+        pageSize: 10,
+      },
+      slots: {
+        ...Object.fromEntries(
+          keys
+            .filter(key => key !== 'ACTIONS')
+            .map(key => [key, ({ item: row }) => row[key.toLowerCase()] || key])
+        ),
+        ACTIONS: ({ item: row }) =>
+          h(TemplateRowActions, {
+            canEdit: true,
+            canManage: false,
+            labels: { edit: 'Edit', duplicate: 'Duplicate', delete: 'Delete' },
+            onEdit: () => edit(row),
+          }),
+      },
+    });
+    const cards = wrapper.get('[data-testid="template-cards"]');
+    expect(cards.findAll('dl')).toHaveLength(3);
+    expect(
+      cards
+        .findAll('dl')
+        .map(line => line.findAll('dt').map(label => label.text()))
+    ).toEqual([
+      ['NAME', 'STATUS'],
+      ['LANGUAGE', 'CATEGORY', 'TYPE', 'INBOX'],
+      ['UPDATED', 'ACTIONS'],
+    ]);
+    expect(cards.text()).toContain('es_MX');
+    const menu = cards.getComponent(MenuPopover);
+    const trigger = menu.get('button');
+    expect(trigger.attributes('aria-label')).toBe('ACTIONS: appointment');
+    await trigger.trigger('click');
+    expect(wrapper.emitted('open')).toBeUndefined();
+    const actions = menu.getComponent(TemplateRowActions);
+    expect(
+      actions.get('[data-action="duplicate"]').attributes('disabled')
+    ).toBeDefined();
+    await actions.get('[data-action="edit"]').trigger('click');
+    await flushPromises();
+    expect(edit).toHaveBeenCalledWith(item);
+    expect(menu.findComponent(TemplateRowActions).exists()).toBe(false);
+    expect(wrapper.emitted('open')).toBeUndefined();
+    await cards.get('article').trigger('click');
+    expect(wrapper.emitted('open')[0]).toEqual([item]);
+    await wrapper.setProps({ mobileActions: false });
+    expect(cards.findComponent(MenuPopover).exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('keeps the mobile vocabulary aligned in English and Spanish', () => {
+    expect(Object.keys(en.WHATSAPP_TEMPLATE_MGMT.MOBILE)).toEqual(
+      Object.keys(es.WHATSAPP_TEMPLATE_MGMT.MOBILE)
+    );
+    Object.entries({ en, es }).forEach(([locale, messages]) => {
+      const i18n = createI18n({
+        legacy: false,
+        locale,
+        messages: { [locale]: messages },
+      });
+      expect(
+        i18n.global.t('WHATSAPP_TEMPLATE_MGMT.MOBILE.FILTER_COUNT', { n: 2 })
+      ).toContain('(2)');
+      expect(
+        i18n.global.t('WHATSAPP_TEMPLATE_MGMT.MOBILE.PENDING_COUNT', { n: 1 })
+      ).toMatch(/^1 /);
+    });
   });
 });

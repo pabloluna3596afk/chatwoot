@@ -1,10 +1,14 @@
 <script setup>
+import { computed } from 'vue';
 import BaseTable from 'dashboard/components-next/table/BaseTable.vue';
 import BaseTableRow from 'dashboard/components-next/table/BaseTableRow.vue';
 import BaseTableCell from 'dashboard/components-next/table/BaseTableCell.vue';
 import PaginationFooter from 'dashboard/components-next/pagination/PaginationFooter.vue';
+import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 
-defineProps({
+const props = defineProps({
+  mobileActions: { type: Boolean, default: true },
   cardsOnMobile: { type: Boolean, default: false },
   columns: { type: Array, required: true },
   items: { type: Array, required: true },
@@ -14,6 +18,20 @@ defineProps({
   perPageOptions: { type: Array, default: () => [] },
 });
 const emit = defineEmits(['update:page', 'update:pageSize', 'open']);
+const MOBILE_LINES = [
+  ['NAME', 'STATUS'],
+  ['LANGUAGE', 'CATEGORY', 'TYPE', 'INBOX'],
+  ['UPDATED', 'ACTIONS'],
+];
+const mobileLines = computed(() =>
+  MOBILE_LINES.map(line =>
+    line
+      .map(key => props.columns.find(column => column.key === key))
+      .filter(
+        column => column && (column.key !== 'ACTIONS' || props.mobileActions)
+      )
+  )
+);
 const CENTERED_COLUMNS = ['CATEGORY', 'TYPE', 'STATUS', 'META_STATUS'];
 const columnClasses = key => {
   const widths = {
@@ -38,7 +56,11 @@ const columnClasses = key => {
 </script>
 
 <template>
-  <div>
+  <div
+    :class="{
+      'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0': cardsOnMobile,
+    }"
+  >
     <BaseTable
       :class="{ 'hidden md:block': cardsOnMobile }"
       :headers="columns.map(column => column.label)"
@@ -78,25 +100,64 @@ const columnClasses = key => {
       <article
         v-for="item in items"
         :key="item.key || item.id"
-        class="grid min-w-0 gap-3 p-4 border rounded-xl border-n-weak bg-n-solid-1"
+        class="grid min-w-0 gap-1 px-3 py-2 border rounded-xl border-n-weak bg-n-solid-1 cursor-pointer focus-visible:outline focus-visible:outline-n-brand"
         tabindex="0"
         @click="emit('open', item)"
         @keydown.enter.self="emit('open', item)"
       >
-        <dl class="grid min-w-0 gap-3">
-          <div
-            v-for="column in columns"
-            :key="column.key"
-            class="min-w-0 break-words"
+        <div class="grid min-w-0 gap-1">
+          <dl
+            v-for="(line, index) in mobileLines"
+            :key="index"
+            class="flex min-w-0 items-center gap-2 min-h-6"
           >
-            <dt class="text-xs text-n-slate-11">{{ column.label }}</dt>
-            <dd class="mt-1 text-sm text-n-slate-12">
-              <slot :name="column.key" :item="item">
-                {{ item[column.key] }}
-              </slot>
-            </dd>
-          </div>
-        </dl>
+            <div
+              v-for="column in line"
+              :key="column.key"
+              class="min-w-0 text-xs text-n-slate-11"
+              :class="
+                ['NAME', 'INBOX', 'UPDATED'].includes(column.key)
+                  ? 'flex-1 truncate'
+                  : 'shrink-0'
+              "
+            >
+              <dt class="sr-only">
+                {{ column.label }}
+              </dt>
+              <dd>
+                <MenuPopover
+                  v-if="column.key === 'ACTIONS' && $slots.ACTIONS"
+                  :label="column.label"
+                  panel-class="w-auto p-2"
+                  @click.stop
+                >
+                  <template #trigger="{ toggle, open }">
+                    <Button
+                      intent="tertiary"
+                      size="sm"
+                      class="!h-6"
+                      icon="i-lucide-ellipsis"
+                      :aria-label="
+                        column.label + ': ' + (item.name || item.title || '')
+                      "
+                      aria-haspopup="dialog"
+                      :aria-expanded="open"
+                      @click.stop="toggle"
+                    />
+                  </template>
+                  <template #content="{ close }">
+                    <div @click.capture="close()" @click.stop>
+                      <slot name="ACTIONS" :item="item" :compact="true" />
+                    </div>
+                  </template>
+                </MenuPopover>
+                <slot v-else :name="column.key" :item="item" :compact="true">
+                  {{ item[column.key] }}
+                </slot>
+              </dd>
+            </div>
+          </dl>
+        </div>
       </article>
     </div>
     <PaginationFooter
