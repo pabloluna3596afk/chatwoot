@@ -1,0 +1,5 @@
+<% if field.attribute == :name && (field.resource.is_a?(Account) || field.resource.is_a?(Plan)) %>
+  <%= field.data %>
+<% else %>
+  <%= field.truncate %>
+<% end %>
