@@ -56,6 +56,7 @@ const newAppointment = {
 };
 
 const existing = (extra = {}) => ({
+  mode: 'edit',
   event: {
     id: 'e1',
     summary: 'Consulta',
@@ -132,7 +133,7 @@ describe('EventModal invitation text', () => {
       .get('[data-testid="message-preview-toggle"]')
       .trigger('click');
     await flushPromises();
-    expect(wrapper.findAllComponents({ name: 'Dialog' })).toHaveLength(2);
+    expect(wrapper.findAllComponents({ name: 'Dialog' })).toHaveLength(3);
     expect(CalendarAPI.updateEvent).not.toHaveBeenCalled();
     expect(CalendarAPI.createEvent).not.toHaveBeenCalled();
     wrapper.unmount();
@@ -170,7 +171,7 @@ describe('EventModal invitation text', () => {
     wrapper.unmount();
   });
 
-  it('keeps the editor and custom indicator inside the preview only', async () => {
+  it('keeps the editor in a separate dialog opened from preview', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open(newAppointment);
     await flushPromises();
@@ -193,6 +194,7 @@ describe('EventModal invitation text', () => {
       true
     );
     wrapper.findAllComponents(DialogStub).at(-1).vm.$emit('close');
+    wrapper.findAllComponents(DialogStub).at(-2).vm.$emit('close');
     await flushPromises();
     expect(textarea(wrapper).exists()).toBe(false);
     expect(wrapper.find('[data-testid="invitation-custom"]').exists()).toBe(
@@ -234,6 +236,7 @@ describe('EventModal invitation text', () => {
   it('sends nothing about the text while the appointment keeps the account text', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       ...newAppointment,
       defaults: { ...newAppointment.defaults },
     });

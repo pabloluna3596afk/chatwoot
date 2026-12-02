@@ -6,7 +6,6 @@ import CalendarEventsList from 'dashboard/components/widgets/conversation/Calend
 import AssistantAppointmentsForm from 'dashboard/components-next/captain/pageComponents/assistant/settings/AssistantAppointmentsForm.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import ContactAPI from 'dashboard/api/contacts';
-import SearchAPI from 'dashboard/api/search';
 import VariablesAPI from 'dashboard/api/variables';
 import { useAlert } from 'dashboard/composables';
 
@@ -173,7 +172,7 @@ it('loads the owner options on edit and allows a second connection on create', a
     connections: [{ id: 1 }, { id: 2 }],
     calendars: [{ id: 'wrong-owner' }],
   });
-  await wrapper.vm.open({ defaults: { connectionId: '1' } });
+  await wrapper.vm.open({ mode: 'edit', defaults: { connectionId: '1' } });
   await flushPromises();
   const state = wrapper.vm.$.setupState;
   const picker = wrapper.getComponent('[data-testid="appointment-calendar"]');
@@ -186,6 +185,7 @@ it('loads the owner options on edit and allows a second connection on create', a
   expect(CalendarAPI.getCalendars.mock.lastCall[0]).toBe('2');
   expect(state.calendarId).toBe('shared');
   await wrapper.vm.open({
+    mode: 'edit',
     event: { id: 'owned', connection_id: 2, calendar_id: 'shared' },
   });
   await flushPromises();
@@ -203,6 +203,7 @@ it('loads the owner options on edit and allows a second connection on create', a
 it('creates on the second connection and keeps that owner when editing', async () => {
   const wrapper = render(EventModal, { connections: [{ id: 1 }, { id: 2 }] });
   await wrapper.vm.open({
+    mode: 'edit',
     defaults: { connectionId: '1', dateKey: '2030-01-15' },
   });
   await flushPromises();
@@ -219,6 +220,7 @@ it('creates on the second connection and keeps that owner when editing', async (
     })
   );
   await wrapper.vm.open({
+    mode: 'edit',
     event: {
       id: 'created',
       connection_id: 2,
@@ -244,7 +246,7 @@ it('discards reverse modal calendar results, distinguishes errors and retries', 
   const wrapper = render(EventModal, { connections: [{ id: 1 }, { id: 2 }] });
   const old = deferred();
   CalendarAPI.getCalendars.mockReturnValueOnce(old.promise);
-  await wrapper.vm.open({ defaults: { connectionId: '1' } });
+  await wrapper.vm.open({ mode: 'edit', defaults: { connectionId: '1' } });
   const signal = CalendarAPI.getCalendars.mock.lastCall[1].signal;
   expect(wrapper.find('[role="status"]').exists()).toBe(true);
   wrapper.vm.$.setupState.connectionId = '2';
@@ -282,7 +284,10 @@ it('aborts modal invitation, lock and search on close without surfacing cancella
   CalendarAPI.lockEvent.mockReturnValueOnce(lock.promise);
   ContactAPI.search.mockReturnValueOnce(search.promise);
   const wrapper = render(EventModal);
-  const opening = wrapper.vm.open({ event: { id: 'old', connection_id: 1 } });
+  const opening = wrapper.vm.open({
+    mode: 'edit',
+    event: { id: 'old', connection_id: 1 },
+  });
   const searching = wrapper.vm.$.setupState.onSearchContacts('Alice');
   const invitationSignal = CalendarAPI.getInvitation.mock.lastCall[0].signal;
   const lockSignal = CalendarAPI.lockEvent.mock.lastCall[2].signal;
@@ -300,7 +305,7 @@ it('aborts modal invitation, lock and search on close without surfacing cancella
   expect(useAlert).not.toHaveBeenCalled();
 });
 
-it('invalidates contact and conversation searches on selection, reopening, short input and disposal', async () => {
+it('invalidates contact searches on selection, reopening, short input and disposal', async () => {
   const wrapper = render(EventModal);
   await wrapper.vm.open();
   const state = wrapper.vm.$.setupState;
@@ -312,13 +317,6 @@ it('invalidates contact and conversation searches on selection, reopening, short
   await searching;
   expect(state.contactResults).toEqual([]);
   expect(ContactAPI.search.mock.lastCall[4].signal.aborted).toBe(true);
-  const conversation = deferred();
-  SearchAPI.conversations.mockReturnValueOnce(conversation.promise);
-  const finding = state.onSearchConversations('12');
-  await state.onSearchConversations('');
-  conversation.resolve({ data: { payload: { conversations: [{ id: 12 }] } } });
-  await finding;
-  expect(state.conversationResults).toEqual([]);
   const pending = deferred();
   ContactAPI.search.mockReturnValueOnce(pending.promise);
   const request = state.onSearchContacts('Charlie');

@@ -23,6 +23,9 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
     getCalendars: vi.fn().mockImplementation(async () => ({
       data: { payload: [{ id: 'cal-1' }] },
     })),
+    getConfirmationTemplate: vi
+      .fn()
+      .mockResolvedValue({ data: { template: null } }),
     getInvitation: vi
       .fn()
       .mockResolvedValue({ data: { template: '{{fecha}} {{hora}}' } }),
@@ -55,7 +58,7 @@ const mountModal = () =>
         Dialog: {
           name: 'Dialog',
           props: ['disableConfirmButton'],
-          template: '<div><slot /></div>',
+          template: '<div><slot /><slot name="footer" /></div>',
           methods: { open() {}, close() {} },
         },
       },
@@ -72,10 +75,12 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       defaults: {
         connectionId: 1,
         calendarId: 'cal-1',
         startIso: start,
+        contactId: 1,
         contactEmail: 'ana@example.test',
       },
     });
@@ -98,6 +103,7 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
       expect.objectContaining({ start })
     );
     await wrapper.vm.open({
+      mode: 'edit',
       event: {
         id: 'e',
         contact: { id: 1, email: 'ana@example.test' },
@@ -120,6 +126,7 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     i18n.global.locale.value = language;
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       defaults: {
         connectionId: 1,
         calendarId: 'cal-1',
@@ -145,7 +152,7 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
       end: '2030-11-03T02:00:00-05:00',
     };
     CalendarAPI.updateEvent.mockResolvedValue({ data: { payload: event } });
-    await wrapper.vm.open({ event });
+    await wrapper.vm.open({ mode: 'edit', event });
     await flushPromises();
     wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
     await flushPromises();
@@ -160,6 +167,7 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     i18n.global.locale.value = language;
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       event: {
         id: 'e',
         contact: { id: 1, email: 'ana@example.test' },

@@ -88,21 +88,32 @@ const mountModal = (props = {}) =>
 
 const openWithConversation = async wrapper => {
   await wrapper.vm.open({
-    defaults: { connectionId: '1', calendarId: 'cal-1', conversationId: 9 },
+    mode: 'edit',
+    defaults: {
+      connectionId: '1',
+      calendarId: 'cal-1',
+      conversationId: 9,
+      contactId: 1,
+      contactPhoneNumber: '+593990000099',
+    },
   });
   await flushPromises();
 };
 
 describe('EventModal customer notification', () => {
-  it('explains the missing conversation and reveals its existing selector from the calendar', async () => {
+  it('marks the missing contact in red and disables preview and delivery', async () => {
     const wrapper = mountModal();
-    await wrapper.vm.open({
-      defaults: { connectionId: 1, hideConversation: true },
-    });
+    await wrapper.vm.open();
     await flushPromises();
-    expect(wrapper.get('[data-testid="notice-mode"]').text()).toBe(
-      'CALENDAR_INVITATION.MODAL.NO_CONTACT'
-    );
+    expect(
+      wrapper
+        .get('[data-testid="appointment-contact"]')
+        .attributes('aria-invalid')
+    ).toBe('true');
+    expect(
+      wrapper.getComponent('[data-testid="message-preview-toggle"]').vm.$attrs
+        .disabled
+    ).toBe(true);
     expect(
       wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
         .disabled
@@ -110,18 +121,7 @@ describe('EventModal customer notification', () => {
     expect(
       wrapper.find('[data-testid="appointment-conversation"]').exists()
     ).toBe(false);
-    await wrapper
-      .get('[data-testid="select-notice-conversation"]')
-      .trigger('click');
-    expect(
-      wrapper.find('[data-testid="appointment-conversation"]').exists()
-    ).toBe(true);
-    await wrapper
-      .get('[data-testid="message-preview-toggle"]')
-      .trigger('click');
-    expect(wrapper.get('[data-testid="whatsapp-off-reason"]').text()).toContain(
-      'CALENDAR_INVITATION.MODAL.NO_CONTACT'
-    );
+    expect(wrapper.find('[data-testid="notice-details"]').exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -138,7 +138,11 @@ describe('EventModal customer notification', () => {
         wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
           .disabled
       ).toBe(true);
-      expect(wrapper.get('[data-testid="notice-mode"]').text()).toBe(message);
+      expect(
+        wrapper
+          .getComponent('[data-testid="send-whatsapp-template"]')
+          .element.parentElement.getAttribute('title')
+      ).toBe(message);
       await wrapper
         .get('[data-testid="message-preview-toggle"]')
         .trigger('click');
@@ -149,20 +153,20 @@ describe('EventModal customer notification', () => {
     }
   );
 
-  it.each([
-    ['', 'NO_NUMBER'],
-    ['+593990000099', 'NO_CONVERSATION'],
-  ])(
+  it.each([['', 'NO_NUMBER']])(
     'explains a selected contact with phone %s before a conversation is linked',
     async (phone, key) => {
       const wrapper = mountModal();
       await wrapper.vm.open({
+        mode: 'edit',
         defaults: { connectionId: 1, contactId: 5, contactPhoneNumber: phone },
       });
       await flushPromises();
-      expect(wrapper.get('[data-testid="notice-mode"]').text()).toBe(
-        `CALENDAR_INVITATION.MODAL.${key}`
-      );
+      expect(
+        wrapper
+          .getComponent('[data-testid="send-whatsapp-template"]')
+          .element.parentElement.getAttribute('title')
+      ).toBe(`CALENDAR_INVITATION.MODAL.${key}`);
       expect(
         wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
           .disabled
@@ -174,6 +178,7 @@ describe('EventModal customer notification', () => {
   it('disables notices for confirmed and unclassified existing appointments', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       event: {
         id: 'existing',
         summary: 'Cita',
@@ -182,6 +187,7 @@ describe('EventModal customer notification', () => {
         calendar_id: 'cal-1',
         start: '2030-01-15T10:00:00-05:00',
         end: '2030-01-15T10:30:00-05:00',
+        contact: { id: 1, name: 'Ana', phone_number: '+593990000099' },
         conversation: { id: 9 },
       },
     });
@@ -212,6 +218,7 @@ describe('EventModal customer notification', () => {
     });
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       event: {
         id: 'saved',
         summary: 'Consulta guardada',
@@ -269,7 +276,9 @@ describe('EventModal customer notification', () => {
         .get('[data-status="pending_confirmation"]')
         .attributes('aria-pressed')
     ).toBe('true');
-    expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.META_COST');
+    expect(wrapper.get('[data-testid="notice-mode"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.TEMPLATE_MODE'
+    );
     wrapper.unmount();
   });
 
@@ -332,6 +341,7 @@ describe('EventModal customer notification', () => {
   it('requests cancellation and reschedule resources while keeping Google independent of Meet', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       event: {
         id: 'preview',
         summary: 'Consultation',
@@ -346,8 +356,8 @@ describe('EventModal customer notification', () => {
     });
     await flushPromises();
     expect(CalendarAPI.getConfirmationTemplate).toHaveBeenLastCalledWith(
-      '9',
-      expect.objectContaining({ reason: 'reschedule' })
+      undefined,
+      expect.objectContaining({ contactId: 1, reason: 'reschedule' })
     );
     await wrapper
       .get('[data-testid="message-preview-toggle"]')
@@ -360,8 +370,8 @@ describe('EventModal customer notification', () => {
     await wrapper.get('[data-status="cancelled"]').trigger('click');
     await flushPromises();
     expect(CalendarAPI.getConfirmationTemplate).toHaveBeenLastCalledWith(
-      '9',
-      expect.objectContaining({ reason: 'cancellation' })
+      undefined,
+      expect.objectContaining({ contactId: 1, reason: 'cancellation' })
     );
     wrapper.unmount();
   });
@@ -369,9 +379,12 @@ describe('EventModal customer notification', () => {
   it('retains an explicit eligible creation default and never automatically resends while editing', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       defaults: {
         connectionId: '1',
         calendarId: 'cal-1',
+        contactId: 1,
+        contactPhoneNumber: '+593990000099',
         conversationId: 9,
         sendToContact: true,
       },
@@ -383,6 +396,7 @@ describe('EventModal customer notification', () => {
         .props('modelValue')
     ).toBe(true);
     await wrapper.vm.open({
+      mode: 'edit',
       event: {
         id: 'e1',
         summary: 'Cita',
@@ -390,6 +404,7 @@ describe('EventModal customer notification', () => {
         end: '2030-01-15T10:30:00-05:00',
         connection_id: 1,
         calendar_id: 'cal-1',
+        contact: { id: 1, name: 'Ana', phone_number: '+593990000099' },
         conversation: { id: 9 },
         bot_followup_policy: { enabled: true },
       },
@@ -425,6 +440,7 @@ describe('EventModal customer notification', () => {
     CalendarAPI.updateEvent.mockResolvedValue({ data: { payload: {} } });
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       event: {
         id: 'pending-event',
         summary: 'Consulta',
@@ -445,8 +461,8 @@ describe('EventModal customer notification', () => {
     await flushPromises();
 
     expect(CalendarAPI.getConfirmationTemplate).toHaveBeenLastCalledWith(
-      '9',
-      expect.objectContaining({ reason: 'reschedule' })
+      undefined,
+      expect.objectContaining({ contactId: 1, reason: 'reschedule' })
     );
     wrapper
       .getComponent('[data-testid="send-whatsapp-template"]')
@@ -482,9 +498,11 @@ describe('EventModal customer notification', () => {
       wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
         .disabled
     ).toBe(true);
-    expect(wrapper.text()).toContain(
-      'CALENDAR_INVITATION.MODAL.TEMPLATE_REQUIRED'
-    );
+    expect(
+      wrapper
+        .getComponent('[data-testid="send-whatsapp-template"]')
+        .element.parentElement.getAttribute('title')
+    ).toBe('CALENDAR_INVITATION.MODAL.TEMPLATE_REQUIRED');
     wrapper.unmount();
   });
 });
@@ -494,10 +512,13 @@ describe('EventModal appointment status', () => {
     CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       defaults: {
         connectionId: '1',
         calendarId: 'cal-1',
         start: '2030-01-15T10:00:00-05:00',
+        contactId: 1,
+        contactPhoneNumber: '+593990000099',
         conversationId: 9,
         sendToContact: true,
       },
@@ -547,6 +568,7 @@ describe('EventModal appointment status', () => {
   it('keeps legacy status-only cancellations read-only', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
+      mode: 'edit',
       event: {
         id: 'cancelled',
         summary: 'Consultation',
@@ -570,6 +592,7 @@ describe('EventModal appointment status', () => {
 it('shows localized status and full date changes in the activity tab without broken text', async () => {
   const wrapper = mountModal();
   await wrapper.vm.open({
+    mode: 'edit',
     event: {
       id: 'history',
       summary: 'Consultation',
@@ -613,6 +636,7 @@ it('shows localized status and full date changes in the activity tab without bro
 it('keeps cancellation as a red link and requires confirmation before deleting', async () => {
   const wrapper = mountModal();
   await wrapper.vm.open({
+    mode: 'edit',
     event: {
       id: 'e1',
       connection_id: 1,
@@ -652,4 +676,112 @@ it('keeps all invitation and notice labels available in English and Spanish', ()
   expect(es.CALENDAR_INVITATION.MODAL.STATUS_NO_NOTICE).toBe(
     'Este estado no env\u00eda plantilla'
   );
+});
+
+it('opens existing events as a view without fields or lock and acquires the lock only for Edit', async () => {
+  CalendarAPI.lockEvent.mockClear();
+  const wrapper = mountModal();
+  await wrapper.vm.open({
+    event: {
+      id: 'view',
+      summary: 'Consulta',
+      connection_id: 1,
+      calendar_id: 'cal-1',
+      start: '2030-01-15T10:00:00-05:00',
+      end: '2030-01-15T10:30:00-05:00',
+    },
+  });
+  await flushPromises();
+  expect(wrapper.find('[data-testid="appointment-readonly"]').exists()).toBe(
+    true
+  );
+  expect(wrapper.findComponent({ name: 'Input' }).exists()).toBe(false);
+  expect(wrapper.findComponent({ name: 'TimeField' }).exists()).toBe(false);
+  expect(CalendarAPI.lockEvent).not.toHaveBeenCalled();
+  wrapper.getComponent('[data-testid="edit-appointment"]').vm.$emit('click');
+  await flushPromises();
+  expect(CalendarAPI.lockEvent).toHaveBeenCalledWith(
+    'view',
+    { connection_id: '1' },
+    expect.objectContaining({ signal: expect.anything() })
+  );
+  expect(wrapper.find('[data-testid="appointment-readonly"]').exists()).toBe(
+    false
+  );
+  expect(wrapper.findComponent({ name: 'Input' }).props('modelValue')).toBe(
+    'Consulta'
+  );
+  expect(CalendarAPI.updateEvent).not.toHaveBeenCalled();
+  wrapper.unmount();
+});
+
+it('shows a new conversation notice only when WhatsApp is enabled and keeps an open window quiet', async () => {
+  CalendarAPI.getConfirmationTemplate.mockResolvedValue({
+    data: {
+      available: true,
+      mode: 'free',
+      new_conversation: true,
+      template: { name: 'cita_confirmacion', language: 'es', components: [] },
+    },
+  });
+  const wrapper = mountModal();
+  await openWithConversation(wrapper);
+  expect(wrapper.find('[data-testid="new-conversation"]').exists()).toBe(false);
+  wrapper
+    .getComponent('[data-testid="send-whatsapp-template"]')
+    .vm.$emit('update:modelValue', true);
+  await flushPromises();
+  expect(wrapper.get('[data-testid="new-conversation"]').text()).toBe(
+    'CALENDAR_INVITATION.MODAL.NEW_CONVERSATION'
+  );
+  expect(wrapper.find('[data-testid="notice-mode"]').exists()).toBe(false);
+  wrapper.unmount();
+});
+
+it('clears the previous conversation when the contact changes and disables Meet if an entered email is removed', async () => {
+  const wrapper = mountModal();
+  await openWithConversation(wrapper);
+  const state = wrapper.vm.$.setupState;
+  state.selectContact({
+    id: 2,
+    name: 'Another',
+    phone_number: '+593990000088',
+  });
+  await flushPromises();
+  expect(state.payload()).toMatchObject({
+    contact_id: 2,
+    conversation_id: undefined,
+  });
+  state.inviteEmail = 'another@example.test';
+  await flushPromises();
+  state.includeMeet = true;
+  state.inviteEmail = '';
+  await flushPromises();
+  expect(state.includeMeet).toBe(false);
+  wrapper.unmount();
+});
+
+it('keeps View open when another agent holds the edit lock', async () => {
+  CalendarAPI.lockEvent.mockRejectedValueOnce({
+    response: { status: 423, data: { payload: { name: 'Other agent' } } },
+  });
+  const wrapper = mountModal();
+  await wrapper.vm.open({
+    event: {
+      id: 'locked',
+      connection_id: 1,
+      calendar_id: 'cal-1',
+      summary: 'Consulta',
+      start: '2030-01-15T10:00:00-05:00',
+      end: '2030-01-15T10:30:00-05:00',
+    },
+  });
+  wrapper.getComponent('[data-testid="edit-appointment"]').vm.$emit('click');
+  await flushPromises();
+  expect(wrapper.find('[data-testid="appointment-readonly"]').exists()).toBe(
+    true
+  );
+  expect(wrapper.findComponent({ name: 'Input' }).exists()).toBe(false);
+  expect(wrapper.vm.$.setupState.viewing).toBe(true);
+  wrapper.unmount();
 });
