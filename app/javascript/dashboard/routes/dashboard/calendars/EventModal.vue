@@ -968,7 +968,7 @@ defineExpose({ open, close });
       />
       <template v-if="showEventTab && viewing">
         <dl
-          class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-4 text-body-main"
+          class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-4 text-body-main [&>dd]:min-w-0 [&>dd]:break-words"
           data-testid="appointment-readonly"
         >
           <dt class="text-n-slate-11">
@@ -1015,7 +1015,7 @@ defineExpose({ open, close });
         >
         <p
           v-if="attendeeEmail"
-          class="m-0 whitespace-pre-wrap text-sm"
+          class="m-0 whitespace-pre-wrap break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
           data-testid="readonly-invitation"
         >
           {{ invitationPreview }}
@@ -1127,13 +1127,15 @@ defineExpose({ open, close });
           />
         </div>
         <div
-          class="grid gap-3 sm:grid-cols-[12rem_9rem_9rem]"
+          class="grid gap-3 sm:grid-cols-[16.5rem_9rem_9rem]"
           data-testid="appointment-time-row"
         >
           <label
             class="flex min-w-0 items-center gap-2 text-body-main text-n-slate-11"
           >
-            <span>{{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.DATE') }}</span>
+            <span class="sm:w-28 sm:shrink-0">{{
+              $t('SIDEBAR.CALENDAR_PAGE.MODAL.DATE')
+            }}</span>
             <DateField
               v-model="date"
               class="min-w-0 flex-1"
@@ -1233,9 +1235,9 @@ defineExpose({ open, close });
         </div>
         <div
           v-if="contactId && !hasContactEmail"
-          class="flex flex-col gap-2 sm:ms-[7.5rem]"
+          class="flex flex-col gap-3 rounded-lg border border-n-weak bg-n-alpha-1 p-3 sm:ms-[7.5rem]"
         >
-          <p class="text-sm text-n-amber-11">
+          <p class="m-0 text-sm text-n-amber-11">
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.NO_EMAIL') }}
           </p>
           <Input
@@ -1469,78 +1471,88 @@ defineExpose({ open, close });
     :cancel-button-label="$t('CITAS_SCREEN.CLOSE')"
     @close="showInvitationPreview = false"
   >
-    <div class="grid gap-5 sm:grid-cols-2">
-      <section class="min-w-0">
-        <h4 class="text-heading-3 text-n-slate-12">
-          {{ $t('CALENDAR_INVITATION.MODAL.EMAIL_PREVIEW') }}
-        </h4>
-        <p class="text-xs text-n-slate-11">
-          {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_EMAIL') }}
-        </p>
-        <Button
-          v-if="attendeeEmail"
-          type="button"
-          intent="link"
-          size="sm"
-          :label="$t('CALENDAR_INVITATION.MODAL.EDIT_GOOGLE_MESSAGE')"
-          :aria-expanded="invitationExpanded"
-          data-testid="invitation-expand"
-          :disabled="readOnly || viewing"
-          @click="openInvitationEditor"
-        />
-        <p
-          v-if="attendeeEmail && invitationOwn"
-          class="text-xs text-n-slate-11"
-          data-testid="invitation-custom"
-        >
-          {{ $t('CALENDAR_INVITATION.MODAL.CUSTOM') }}
-        </p>
+    <div class="grid gap-x-5 gap-y-3 sm:grid-cols-2 sm:grid-rows-[auto_1fr]">
+      <section
+        class="flex min-w-0 flex-col gap-3 sm:row-span-2 sm:grid sm:grid-rows-subgrid"
+      >
+        <div class="flex flex-col items-start gap-3">
+          <h4 class="m-0 text-heading-3 text-n-slate-12">
+            {{ $t('CALENDAR_INVITATION.MODAL.EMAIL_PREVIEW') }}
+          </h4>
+          <p class="m-0 text-xs text-n-slate-11">
+            {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_EMAIL') }}
+          </p>
+          <Button
+            v-if="attendeeEmail"
+            type="button"
+            intent="link"
+            size="sm"
+            :label="$t('CALENDAR_INVITATION.MODAL.EDIT_GOOGLE_MESSAGE')"
+            :aria-expanded="invitationExpanded"
+            data-testid="invitation-expand"
+            :disabled="readOnly || viewing"
+            @click="openInvitationEditor"
+          />
+          <p
+            v-if="attendeeEmail && invitationOwn"
+            class="m-0 text-xs text-n-slate-11"
+            data-testid="invitation-custom"
+          >
+            {{ $t('CALENDAR_INVITATION.MODAL.CUSTOM') }}
+          </p>
+        </div>
         <p
           v-if="attendeeEmail"
           data-testid="invitation-preview"
-          class="m-0 whitespace-pre-wrap rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
+          class="m-0 w-full whitespace-pre-wrap break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
         >
           {{ invitationPreview }}
         </p>
-        <p v-else class="text-sm text-n-slate-11">
+        <p v-else class="m-0 text-sm text-n-slate-11">
           {{ googleOffReason }}
         </p>
       </section>
-      <section class="min-w-0">
-        <h4 class="text-heading-3 text-n-slate-12">
-          {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE') }}
-        </h4>
-        <p
-          v-if="sendWhatsappTemplate && statusSendsNotice && whatsappPreview"
-          class="text-xs text-n-slate-11"
-          data-testid="whatsapp-mode"
-        >
-          {{
-            noticeMode === 'free'
-              ? $t('CALENDAR_INVITATION.MODAL.FREE_TEXT')
-              : $t('CALENDAR_INVITATION.MODAL.META_APPROVED', {
-                  language: confirmationTemplate.language,
-                })
-          }}
-        </p>
-        <WhatsAppBubble
-          v-if="sendWhatsappTemplate && statusSendsNotice && whatsappPreview"
-          v-bind="whatsappPreview"
-        />
-        <div
-          v-else
-          class="flex flex-col gap-1 text-sm text-n-slate-11"
-          data-testid="whatsapp-off-reason"
-        >
-          <p class="m-0">{{ $t('CALENDAR_INVITATION.MODAL.NOT_SENT') }}</p>
-          <p class="m-0 text-xs">{{ whatsappOffReason }}</p>
+      <section
+        class="flex min-w-0 flex-col gap-3 sm:row-span-2 sm:grid sm:grid-rows-subgrid"
+      >
+        <div class="flex flex-col items-start gap-3">
+          <h4 class="m-0 text-heading-3 text-n-slate-12">
+            {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE') }}
+          </h4>
+          <p
+            v-if="sendWhatsappTemplate && statusSendsNotice && whatsappPreview"
+            class="m-0 text-xs text-n-slate-11"
+            data-testid="whatsapp-mode"
+          >
+            {{
+              noticeMode === 'free'
+                ? $t('CALENDAR_INVITATION.MODAL.FREE_TEXT')
+                : $t('CALENDAR_INVITATION.MODAL.META_APPROVED', {
+                    language: confirmationTemplate.language,
+                  })
+            }}
+          </p>
         </div>
-        <p
-          v-if="sendWhatsappTemplate && noticeMode === 'template'"
-          class="text-xs text-n-slate-11"
-        >
-          {{ $t('CALENDAR_INVITATION.MODAL.META_COST') }}
-        </p>
+        <div class="flex min-w-0 flex-col gap-3">
+          <WhatsAppBubble
+            v-if="sendWhatsappTemplate && statusSendsNotice && whatsappPreview"
+            v-bind="whatsappPreview"
+          />
+          <div
+            v-else
+            class="flex flex-col gap-1 text-sm text-n-slate-11"
+            data-testid="whatsapp-off-reason"
+          >
+            <p class="m-0">{{ $t('CALENDAR_INVITATION.MODAL.NOT_SENT') }}</p>
+            <p class="m-0 text-xs">{{ whatsappOffReason }}</p>
+          </div>
+          <p
+            v-if="sendWhatsappTemplate && noticeMode === 'template'"
+            class="m-0 text-xs text-n-slate-11"
+          >
+            {{ $t('CALENDAR_INVITATION.MODAL.META_COST') }}
+          </p>
+        </div>
       </section>
     </div>
   </Dialog>
@@ -1567,7 +1579,7 @@ defineExpose({ open, close });
       @update:model-value="onInvitationInput"
     />
     <div
-      class="flex flex-wrap items-center gap-2"
+      class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-n-weak bg-n-alpha-1 p-3"
       data-testid="invitation-section"
     >
       <VariablePicker
