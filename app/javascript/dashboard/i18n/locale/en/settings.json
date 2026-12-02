@@ -473,7 +473,7 @@
         "CONFIRMED": "Confirmed",
         "PENDING_CONFIRMATION": "Pending",
         "RESCHEDULED": "Rescheduled",
-        "NONE": "Meeting",
+        "NONE": "No status",
         "CANCELLED": "Cancelled"
       },
       "LEGEND_HELP": "Appointment status. Moving an appointment keeps its confirmation; cancel with a reason."

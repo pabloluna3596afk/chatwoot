@@ -473,7 +473,7 @@
         "CONFIRMED": "Confirmada",
         "PENDING_CONFIRMATION": "Pendiente",
         "RESCHEDULED": "Reprogramada",
-        "NONE": "Reunión",
+        "NONE": "Sin estado",
         "CANCELLED": "Cancelada"
       },
       "LEGEND_HELP": "Estado de la cita. Al moverla se conserva su confirmación; para cancelarla debes indicar un motivo."
