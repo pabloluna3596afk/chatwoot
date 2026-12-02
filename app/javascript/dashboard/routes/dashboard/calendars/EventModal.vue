@@ -1188,7 +1188,7 @@ defineExpose({ open, close });
               v-if="contactId"
               class="flex items-center justify-between gap-2"
             >
-              <span class="truncate text-sm">{{
+              <span class="truncate text-sm text-n-slate-12">{{
                 [contactLabel, contactEmail].filter(Boolean).join(' · ')
               }}</span>
               <Button
