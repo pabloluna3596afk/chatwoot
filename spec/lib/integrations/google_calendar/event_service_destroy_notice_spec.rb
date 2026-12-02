@@ -49,6 +49,12 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#destroy' do
     expect(appointment.reload).to be_discarded
   end
 
+  it 'honors an explicit notice opt-out on cancellation' do
+    service.destroy('g-1', params.merge(send_whatsapp_template: false))
+    expect(outgoing).to be_empty
+    expect(appointment.reload).to be_discarded
+  end
+
   it 'does not send when Captain cancels' do
     bot = create(:agent_bot, account: account)
 

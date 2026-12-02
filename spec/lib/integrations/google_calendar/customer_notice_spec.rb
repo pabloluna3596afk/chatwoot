@@ -135,4 +135,137 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
       expect(outgoing).to be_empty
     end
   end
+
+  describe 'unified customer delivery' do
+    around { |example| travel_to(Time.utc(2030, 1, 14, 15)) { example.run } }
+
+    let(:templates) do
+      Calendar::TemplateDefinitions::FUNCTIONS.map do |function, name|
+        definition = Calendar::TemplateDefinitions.definition(function, 'es')
+        { 'name' => name, 'language' => 'es', 'status' => 'APPROVED', 'category' => 'UTILITY', 'parameter_format' => 'NAMED',
+          'components' => [{ 'type' => 'BODY', 'text' => definition[:body] },
+                           { 'type' => 'BUTTONS', 'buttons' => definition[:buttons].map { |text| { 'type' => 'QUICK_REPLY', 'text' => text } } }] }
+      end
+    end
+    let(:notice) do
+      described_class.new(conversation: conversation, record: appointment, timezone: 'America/Guayaquil', reason: :confirmation)
+    end
+    let!(:incoming) { create(:message, conversation: conversation, message_type: :incoming, sender: contact, created_at: 1.hour.ago) }
+    let(:requests) { [] }
+    let(:endpoint) { %r{https://graph.facebook.com/[^/]+/[^/]+/messages} }
+
+    before do
+      channel.update!(provider_config: channel.provider_config.merge('phone_number_id' => 'notice-phone'))
+      conversation.contact_inbox.update!(source_id: '593999999999')
+      stub_request(:post, endpoint).to_return do |request|
+        requests << JSON.parse(request.body)
+        { status: 200, body: { messages: [{ id: 'wamid-notice' }] }.to_json, headers: { 'Content-Type' => 'application/json' } }
+      end
+    end
+
+    it 'queues one resolved interactive message for repeated requests, sends once through the job and accepts its button reply' do
+      appointment.update!(appointment_status: 'pending_confirmation')
+      2.times { expect(notice.deliver!).to be(true) }
+      expect(outgoing.count).to eq(1)
+      message = outgoing.last
+      expect(message.content_type).to eq('input_select')
+      expect(message.additional_attributes['template_params']).to be_nil
+      expect(message.content_attributes['items']).to eq(%w[Confirmar Reagendar Cancelar].map { |text| { 'value' => text, 'title' => text } })
+      expect(notice.chat_text).to eq(message.content)
+      2.times { SendReplyJob.perform_now(message.id) }
+      expect(requests.size).to eq(1)
+      expect(requests.first['type']).to eq('interactive')
+      expect(requests.first.dig('interactive', 'action')).to be_a(Hash)
+
+      payload = {
+        contacts: [{ profile: { name: contact.name }, wa_id: conversation.contact_inbox.source_id }],
+        messages: [{ from: conversation.contact_inbox.source_id, id: 'wamid-notice-answer', timestamp: Time.current.to_i.to_s,
+                     type: 'interactive', context: { id: 'wamid-notice' },
+                     interactive: { type: 'button_reply', button_reply: { id: 'Confirmar', title: 'Confirmar' } } }]
+      }.with_indifferent_access
+      Whatsapp::IncomingMessageService.new(inbox: channel.inbox, params: payload).perform
+      expect(appointment.reload.appointment_status).to eq('confirmed')
+      expect(conversation.messages.incoming.last.content).to eq('Confirmar')
+    ensure
+      Redis::Alfred.delete('MESSAGE_SOURCE_KEY::wamid-notice-answer')
+    end
+
+    [24.hours - 1.second, 24.hours, 24.hours + 1.second].each do |age|
+      it "uses a strict 24 hour boundary at #{age} seconds" do
+        incoming.update!(created_at: Time.current - age)
+        notice.deliver!
+        expect(outgoing.last.additional_attributes['template_params'].present?).to eq(age >= 24.hours)
+      end
+    end
+
+    it 'does not count outgoing traffic as opening the window' do
+      incoming.destroy!
+      create(:message, conversation: conversation, message_type: :outgoing)
+      notice.deliver!
+      expect(outgoing.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
+    end
+
+    it 'uses the same message for a window that closes while queued' do
+      notice.deliver!
+      message = outgoing.last
+      incoming.update!(created_at: 24.hours.ago)
+      expect { SendReplyJob.perform_now(message.id) }.not_to change(Message, :count)
+      expect(requests.map { |request| request['type'] }).to eq(['template'])
+      expect(message.reload.source_id).to eq('wamid-notice')
+    end
+
+    it 'falls back only on Meta 131047 and preserves content, variables and id' do
+      notice.deliver!
+      message = outgoing.last
+      content = message.content
+      stub_request(:post, endpoint).to_return(
+        { status: 400, body: { error: { code: 131047, message: 'Window closed' } }.to_json, headers: { 'Content-Type' => 'application/json' } },
+        { status: 200, body: { messages: [{ id: 'wamid-fallback' }] }.to_json, headers: { 'Content-Type' => 'application/json' } }
+      )
+      expect { SendReplyJob.perform_now(message.id) }.not_to change(Message, :count)
+      expect(message.reload).to have_attributes(source_id: 'wamid-fallback', content: content)
+      expect(message.additional_attributes.dig('template_params', 'processed_params', 'body', 'cita')).to eq(appointment.summary)
+      expect(message.content_attributes['items']).to be_nil
+      expect(a_request(:post, endpoint)).to have_been_made.twice
+    end
+
+    it 'does not fall back for an unrelated provider error' do
+      notice.deliver!
+      stub_request(:post, endpoint).to_return(status: 400, body: { error: { code: 131026, message: 'Undeliverable' } }.to_json,
+                                            headers: { 'Content-Type' => 'application/json' })
+      SendReplyJob.perform_now(outgoing.last.id)
+      expect(outgoing.last).to be_failed
+      expect(outgoing.last.additional_attributes['template_params']).to be_nil
+      expect(a_request(:post, endpoint)).to have_been_made.once
+    end
+
+    it 'never resends after a provider id exists, including a later failed status' do
+      notice.deliver!
+      outgoing.last.update!(source_id: 'wamid-already-accepted', status: :failed)
+      SendReplyJob.perform_now(outgoing.last.id)
+      expect(requests).to be_empty
+    end
+
+    it 'keeps cancellation buttonless and rescheduling free only' do
+      cancellation = described_class.new(conversation: conversation, record: appointment, timezone: 'America/Guayaquil', reason: :cancellation)
+      expect(cancellation.deliver!).to be(true)
+      expect(outgoing.last.content_attributes['items']).to be_nil
+      expect(outgoing.last.content_attributes.dig('calendar_template_resource', 'actions')).to eq({})
+      reschedule = described_class.new(conversation: conversation, record: appointment, timezone: 'America/Guayaquil', reason: :reschedule)
+      expect(reschedule.deliver!).to be(true)
+      incoming.update!(created_at: 24.hours.ago)
+      appointment.update!(start_at: appointment.start_at + 1.day, end_at: appointment.end_at + 1.day)
+      expect(reschedule.deliver!).to be(false)
+    end
+
+    it 'rejects a button whose correlated appointment belongs to another conversation' do
+      appointment.update!(appointment_status: 'pending_confirmation')
+      notice.deliver!
+      other = create(:conversation, account: account, inbox: channel.inbox)
+      forged = create(:message, conversation: other, message_type: :incoming, content: 'Confirmar',
+                                content_attributes: { 'in_reply_to' => outgoing.last.id })
+      Calendar::TemplateButtonReply.new(forged).perform
+      expect(appointment.reload.appointment_status).to eq('pending_confirmation')
+    end
+  end
 end

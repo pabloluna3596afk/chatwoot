@@ -146,11 +146,7 @@ const categoryOptions = computed(() => [
     ).length,
   })),
 ]);
-const columns = computed(() => {
-  return templateTableColumns(t, ['LANGUAGE', 'TYPE']).filter(
-    column => column.key !== 'CATEGORY'
-  );
-});
+const columns = computed(() => templateTableColumns(t, ['LANGUAGE', 'TYPE']));
 const CATEGORY_ICONS = {
   UTILITY: 'i-lucide-wrench',
   MARKETING: 'i-lucide-megaphone',
@@ -829,17 +825,23 @@ onDeactivated(abortTemplateRequest);
             <TemplatePendingIndicator :template="item" />
           </span>
         </template>
-        <template #LANGUAGE="{ item }">
+        <template #CATEGORY="{ item }">
           {{
-            item.language
-              ? formatTemplateLanguage(item.language)
+            item.category
+              ? $t(
+                  'WHATSAPP_TEMPLATE_MGMT.FILTERS.CATEGORIES.' +
+                    item.category.toUpperCase()
+                )
               : formatTemplateLabel(null)
           }}
+        </template>
+        <template #LANGUAGE="{ item }">
+          {{ item.language ? item.language : formatTemplateLabel(null) }}
         </template>
         <template #TYPE="{ item }">
           <Icon
             :icon="TYPE_ICONS[templateTypeKey(item)] || 'i-lucide-file'"
-            class="size-4 text-n-slate-11"
+            class="mx-auto size-4 text-n-slate-11"
             :title="typeLabels[templateTypeKey(item)]"
             :aria-label="typeLabels[templateTypeKey(item)]"
             role="img"

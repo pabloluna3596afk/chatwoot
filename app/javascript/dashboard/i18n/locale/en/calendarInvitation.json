@@ -37,17 +37,26 @@
       "HELP": "If you do not change it, the account's text is used. The variables are filled in with this appointment's data.",
       "CUSTOM": "Text of this appointment",
       "USE_ACCOUNT": "Use the account's text",
-      "SHOW_PREVIEW": "See how the customer will see it",
+      "SHOW_PREVIEW": "Message preview",
       "HIDE_PREVIEW": "Hide preview",
       "PREVIEW": "How the customer will see it",
       "MEET_NOTE": "The Meet link is added when the appointment is created.",
       "WHATSAPP_SEND": "Send WhatsApp template",
       "GOOGLE_EMAIL": "Google sends the invitation to the email provided. Adding Meet is optional.",
-      "TEMPLATE_REQUIRED": "Select a WhatsApp conversation with an approved confirmation template linked to its WABA.",
+      "TEMPLATE_REQUIRED": "Select a WhatsApp conversation with an approved, linked resource for this status.",
       "TEMPLATE_ERROR": "Could not load this conversation’s template. Reopen the appointment to try again.",
       "META_COST": "Meta may charge for this template, including outside the 24-hour window. Existing billing rules apply.",
       "EMAIL_PREVIEW": "Google email invitation",
-      "WHATSAPP_OFF": "WhatsApp delivery is off. Previewing does not send messages."
+      "WHATSAPP_OFF": "WhatsApp delivery is off. Previewing does not send messages.",
+      "STATUS_NO_NOTICE": "This status sends no notice",
+      "NOT_SENT": "Not sent",
+      "DELIVERY_MODE": "Will be sent as: {mode}",
+      "FREE_TEXT": "Free text",
+      "TEMPLATE_MODE": "Template {name}",
+      "WHATSAPP_NOTICE": "WhatsApp notice",
+      "EDIT_GOOGLE_MESSAGE": "Edit message",
+      "META_APPROVED": "Approved by Meta · {language}",
+      "MEET_CHIP": "Google Meet"
     }
   }
 }

@@ -130,8 +130,24 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
   it 'uses a template instead of free text when a person explicitly notifies an edited appointment' do
     service.create(params)
 
-    expect { service.update('g-1', params.merge(summary: 'Edited', send_whatsapp_template: true)) }.to change(sent_messages, :count).by(1)
+    expect do
+      service.update('g-1', params.merge(summary: 'Edited', appointment_status: 'pending_confirmation', send_whatsapp_template: true))
+    end.to change(sent_messages, :count).by(1)
     expect(sent_messages.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
+  end
+
+  %w[confirmed none].each do |status|
+    it "does not notify a manual appointment saved as #{status}" do
+      service.create(params)
+      expect { service.update('g-1', params.merge(appointment_status: status, send_whatsapp_template: true)) }
+        .not_to change(sent_messages, :count)
+    end
+  end
+
+  it 'creates a manual appointment with an active notice as pending, even if the client supplied confirmed' do
+    result = service.create(params.merge(appointment_status: 'confirmed', send_whatsapp_template: true))
+    expect(result[:appointment_status]).to eq('pending_confirmation')
+    expect(sent_messages.count).to eq(1)
   end
 
   context 'when the template is not approved' do

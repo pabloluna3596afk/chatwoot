@@ -37,17 +37,26 @@
       "HELP": "Si no lo cambias, se usa el texto de la cuenta. Las variables se llenan con los datos de esta cita.",
       "CUSTOM": "Texto propio de esta cita",
       "USE_ACCOUNT": "Usar el texto de la cuenta",
-      "SHOW_PREVIEW": "Ver cómo lo verá el cliente",
+      "SHOW_PREVIEW": "Vista previa del mensaje",
       "HIDE_PREVIEW": "Ocultar vista previa",
       "PREVIEW": "Así lo verá el cliente",
       "MEET_NOTE": "El enlace de Meet se añade cuando se crea la cita.",
       "WHATSAPP_SEND": "Enviar plantilla de WhatsApp",
       "GOOGLE_EMAIL": "Google envía la invitación al correo indicado. Agregar Meet es opcional.",
-      "TEMPLATE_REQUIRED": "Selecciona una conversación de WhatsApp con la plantilla de confirmación aprobada y vinculada a su WABA.",
+      "TEMPLATE_REQUIRED": "Selecciona una conversación de WhatsApp con un recurso aprobado y vinculado para este estado.",
       "TEMPLATE_ERROR": "No se pudo consultar la plantilla de esta conversación. Vuelve a abrir la cita para reintentar.",
       "META_COST": "Meta puede cobrar por esta plantilla, incluso fuera de las 24 horas. Se aplican las reglas de cobro vigentes.",
       "EMAIL_PREVIEW": "Invitación de Google por correo",
-      "WHATSAPP_OFF": "El envío por WhatsApp está apagado. La vista previa no envía mensajes."
+      "WHATSAPP_OFF": "El envío por WhatsApp está apagado. La vista previa no envía mensajes.",
+      "STATUS_NO_NOTICE": "Este estado no envía plantilla",
+      "NOT_SENT": "No se envía",
+      "DELIVERY_MODE": "Se enviará como: {mode}",
+      "FREE_TEXT": "Texto libre",
+      "TEMPLATE_MODE": "Plantilla {name}",
+      "WHATSAPP_NOTICE": "Aviso por WhatsApp",
+      "EDIT_GOOGLE_MESSAGE": "Editar mensaje",
+      "META_APPROVED": "Aprobada por Meta · {language}",
+      "MEET_CHIP": "Google Meet"
     }
   }
 }

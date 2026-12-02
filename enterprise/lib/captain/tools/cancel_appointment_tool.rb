@@ -18,7 +18,7 @@ class Captain::Tools::CancelAppointmentTool < Captain::Tools::BaseAppointmentToo
     event_service_for(event).destroy(event[:id], calendar_id: event.fetch(:calendar_id),
                                                  note: translate('cancel_note', assistant: @assistant.name), require_local: true)
     log_tool_usage('cancel_appointment', conversation_id: conversation.id, event_id: event[:id])
-    translate('cancelled', time: format_time(Time.iso8601(event[:start])))
+    appointment_notice_text(conversation, event, :cancellation) || translate('cancelled', time: format_time(Time.iso8601(event[:start])))
   rescue StandardError => e
     calendar_error_message(e)
   end

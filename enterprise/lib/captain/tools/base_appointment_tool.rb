@@ -207,6 +207,18 @@ class Captain::Tools::BaseAppointmentTool < Captain::Tools::BasePublicTool
     end.join(', ')
   end
 
+  # Captain returns this text in its existing chat response; it never queues a second message or handles templates.
+  def appointment_notice_text(conversation, event, reason)
+    return unless conversation.inbox.channel.is_a?(Channel::Whatsapp) && conversation.inbox.channel.provider == 'whatsapp_cloud'
+
+    record = @assistant.account.calendar_events.find_by!(calendar_connection_id: event.fetch(:connection_id),
+                                                        external_calendar_id: event.fetch(:calendar_id), google_event_id: event[:id])
+    Integrations::GoogleCalendar::CustomerNotice.new(
+      conversation: conversation, record: record, timezone: Integrations::GoogleCalendar::Timezone.for(conversation.account).name,
+      reason: reason, in_chat: true
+    ).chat_text
+  end
+
   # What went wrong AFTER the event exists is not a calendar failure: the booking stands. It is reported (so it gets
   # looked at) and the reply carries on.
   def report_side_failure(error)

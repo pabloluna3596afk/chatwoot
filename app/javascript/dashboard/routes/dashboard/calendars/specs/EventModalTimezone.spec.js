@@ -72,7 +72,12 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
     const wrapper = mountModal();
     await wrapper.vm.open({
-      defaults: { connectionId: 1, calendarId: 'cal-1', startIso: start },
+      defaults: {
+        connectionId: 1,
+        calendarId: 'cal-1',
+        startIso: start,
+        contactEmail: 'ana@example.test',
+      },
     });
     const inputs = wrapper.findAllComponents({ name: 'Input' });
     inputs[0].vm.$emit('update:modelValue', 'Consultation');
@@ -95,6 +100,7 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     await wrapper.vm.open({
       event: {
         id: 'e',
+        contact: { id: 1, email: 'ana@example.test' },
         summary: 'Consultation',
         connection_id: 1,
         calendar_id: 'cal-1',
@@ -131,6 +137,7 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     ).toBe(true);
     const event = {
       id: 'e',
+      contact: { id: 1, email: 'ana@example.test' },
       summary: 'Consultation',
       connection_id: 1,
       calendar_id: 'cal-1',
@@ -155,6 +162,7 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     await wrapper.vm.open({
       event: {
         id: 'e',
+        contact: { id: 1, email: 'ana@example.test' },
         summary: 'Consultation',
         connection_id: 1,
         calendar_id: 'cal-1',

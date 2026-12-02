@@ -47,10 +47,11 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
     conversation = Current.account.conversations.find_by!(display_id: id)
     authorize conversation, :show?
-    template = Calendar::TemplateResources.new(account: Current.account, function: :confirmation,
-                                               language: Calendar::TemplateDefinitions.language(Current.account),
-                                               channel: conversation.inbox.channel).resolve
-    render json: { template: template&.slice('id', 'name', 'language', 'category', 'status', 'components', 'parameter_format') }
+    reason = params.fetch(:reason, 'confirmation')
+    unless %w[confirmation cancellation reschedule].include?(reason)
+      raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input'
+    end
+    render json: notice_preview(conversation, reason)
   rescue StandardError => e
     render_calendar_error(e)
   end
@@ -156,6 +157,19 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   private
+
+  def notice_preview(conversation, reason)
+    notice = Integrations::GoogleCalendar::CustomerNotice.new(
+      conversation: conversation, record: CalendarEvent.new(summary: '', start_at: Time.current),
+      timezone: Integrations::GoogleCalendar::Timezone.for(Current.account).name, reason: reason
+    )
+    # Return the same source body/actions used by delivery; the browser only fills appointment values.
+    template = notice.preview_template
+    window_open = Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
+    { template: template&.slice('id', 'name', 'language', 'category', 'status', 'components', 'parameter_format'),
+      mode: reason == 'reschedule' || window_open ? 'free' : 'template',
+      available: template.present? && (reason != 'reschedule' || window_open) }
+  end
 
   def ensure_google_configured
     return if Integrations::GoogleCalendar::Oauth.configured?

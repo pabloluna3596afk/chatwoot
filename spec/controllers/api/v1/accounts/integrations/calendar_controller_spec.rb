@@ -71,7 +71,24 @@ RSpec.describe 'Calendar Integration API', type: :request do
       end.not_to change(Message, :count)
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to eq('template' => nil)
+      expect(response.parsed_body).to include('template' => nil, 'mode' => 'template')
+    end
+
+    it 'returns free rescheduling copy from the backend without sending or saving anything' do
+      create(:message, conversation: conversation, message_type: :incoming)
+      expect do
+        get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id, reason: 'reschedule' },
+                                               headers: admin.create_new_auth_token
+      end.not_to change(Message, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('mode' => 'free', 'available' => true)
+      expect(response.parsed_body.dig('template', 'components').first['text']).to include('{{cita}}', '{{fecha}}', '{{hora}}')
+    end
+
+    it 'rejects undocumented notice reasons at the request boundary' do
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id, reason: 'anything' },
+                                             headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
     end
 
     it 'denies another account and agents without access to the conversation' do

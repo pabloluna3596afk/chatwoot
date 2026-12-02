@@ -47,9 +47,12 @@ class CalendarAPI extends ApiClient {
     return axios.get(`${this.url}/invitation`, { signal });
   }
 
-  getConfirmationTemplate(conversationId, { signal } = {}) {
+  getConfirmationTemplate(
+    conversationId,
+    { signal, reason = 'confirmation' } = {}
+  ) {
     return axios.get(`${this.url}/confirmation_template`, {
-      params: { conversation_id: conversationId },
+      params: { conversation_id: conversationId, reason },
       signal,
     });
   }

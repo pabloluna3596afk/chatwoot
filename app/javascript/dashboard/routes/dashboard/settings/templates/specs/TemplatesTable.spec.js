@@ -64,8 +64,10 @@ describe('shared templates table', () => {
     });
     expect(wrapper.findAll('th')).toHaveLength(3);
     expect(wrapper.get('td:nth-child(2)').classes()).toContain('truncate');
-    expect(wrapper.get('td:nth-child(2)').classes()).toContain('lg:w-[11rem]');
+    expect(wrapper.get('td:nth-child(2)').classes()).toContain('lg:w-[5rem]');
     expect(wrapper.get('td').classes()).toContain('h-12');
+    expect(wrapper.get('td:nth-child(3)').classes()).toContain('text-center');
+    expect(wrapper.get('th:nth-child(3)').classes()).toContain('!text-center');
     expect(wrapper.findComponent({ name: 'ChannelIcon' }).exists()).toBe(false);
     wrapper.unmount();
   });

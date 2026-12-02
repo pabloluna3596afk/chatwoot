@@ -53,6 +53,11 @@ class Whatsapp::Providers::BaseService
     error_message = error_message(response)
     return if error_message.blank?
 
+    if message.additional_attributes['calendar_notice'].present?
+      message.additional_attributes = message.additional_attributes.merge(
+        'calendar_notice_error_code' => response.parsed_response.dig('error', 'code')
+      )
+    end
     message.external_error = error_message
     message.status = :failed
     message.save!

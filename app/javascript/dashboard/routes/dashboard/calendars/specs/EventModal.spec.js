@@ -1,6 +1,8 @@
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import EventModal from '../EventModal.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
+import en from 'dashboard/i18n/locale/en/calendarInvitation.json';
+import es from 'dashboard/i18n/locale/es/calendarInvitation.json';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -99,11 +101,109 @@ describe('EventModal customer notification', () => {
       '[data-testid="send-whatsapp-template"]'
     );
     expect(toggle.props('modelValue')).toBe(false);
+    expect(toggle.vm.$attrs.disabled).toBe(true);
+    expect(wrapper.text()).toContain(
+      'CALENDAR_INVITATION.MODAL.STATUS_NO_NOTICE'
+    );
+    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
     expect(toggle.vm.$attrs.disabled).toBe(false);
     expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.GOOGLE_EMAIL');
     toggle.vm.$emit('update:modelValue', true);
     await flushPromises();
     expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.META_COST');
+    wrapper.unmount();
+  });
+
+  it('uses the status resource and free mode in a readonly WhatsApp preview without saving', async () => {
+    CalendarAPI.getConfirmationTemplate.mockResolvedValue({
+      data: {
+        available: true,
+        mode: 'free',
+        template: {
+          name: 'confirmation_v2',
+          language: 'es',
+          components: [
+            {
+              type: 'BODY',
+              text: 'Hola {{nombre}}, {{cita}}: {{fecha}} {{hora}}',
+            },
+            {
+              type: 'BUTTONS',
+              buttons: ['Confirmar', 'Reagendar', 'Cancelar'].map(text => ({
+                type: 'QUICK_REPLY',
+                text,
+              })),
+            },
+          ],
+        },
+      },
+    });
+    const wrapper = mountModal();
+    await openWithConversation(wrapper);
+    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
+    wrapper
+      .getComponent('[data-testid="send-whatsapp-template"]')
+      .vm.$emit('update:modelValue', true);
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="message-preview-toggle"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="whatsapp-mode"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.FREE_TEXT'
+    );
+    expect(
+      wrapper.getComponent({ name: 'WhatsAppBubble' }).props('buttons')
+    ).toEqual(
+      ['Confirmar', 'Reagendar', 'Cancelar'].map(text => ({
+        text,
+        type: 'QUICK_REPLY',
+      }))
+    );
+    expect(wrapper.findAllComponents({ name: 'TextArea' })).toHaveLength(1);
+    expect(CalendarAPI.createEvent).not.toHaveBeenCalled();
+    await wrapper.get('[data-status="none"]').trigger('click');
+    expect(wrapper.findComponent({ name: 'WhatsAppBubble' }).exists()).toBe(
+      false
+    );
+    expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.NOT_SENT');
+    wrapper.unmount();
+  });
+
+  it('requests cancellation and reschedule resources while keeping Google independent of Meet', async () => {
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      event: {
+        id: 'preview',
+        summary: 'Consultation',
+        connection_id: 1,
+        calendar_id: 'cal-1',
+        start: '2030-01-15T10:00:00-05:00',
+        end: '2030-01-15T10:30:00-05:00',
+        conversation: { id: 9 },
+        contact: { id: 1, email: 'ana@example.test' },
+        appointment_status: 'rescheduled',
+      },
+    });
+    await flushPromises();
+    expect(CalendarAPI.getConfirmationTemplate).toHaveBeenLastCalledWith(
+      '9',
+      expect.objectContaining({ reason: 'reschedule' })
+    );
+    await wrapper
+      .get('[data-testid="message-preview-toggle"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
+      true
+    );
+    wrapper.findAllComponents({ name: 'Dialog' }).at(-1).vm.$emit('close');
+    await wrapper.get('[data-status="cancelled"]').trigger('click');
+    await flushPromises();
+    expect(CalendarAPI.getConfirmationTemplate).toHaveBeenLastCalledWith(
+      '9',
+      expect.objectContaining({ reason: 'cancellation' })
+    );
     wrapper.unmount();
   });
 
@@ -151,6 +251,7 @@ describe('EventModal customer notification', () => {
     });
     const wrapper = mountModal();
     await openWithConversation(wrapper);
+    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
     expect(
       wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
         .disabled
@@ -179,7 +280,13 @@ describe('EventModal appointment status', () => {
       wrapper
         .findAll('[data-status]')
         .map(chip => chip.attributes('data-status'))
-    ).toEqual(['confirmed', 'pending_confirmation', 'rescheduled', 'none']);
+    ).toEqual([
+      'confirmed',
+      'pending_confirmation',
+      'rescheduled',
+      'none',
+      'cancelled',
+    ]);
     expect(
       wrapper.get('[data-status="rescheduled"]').attributes('disabled')
     ).toBeDefined();
@@ -309,4 +416,14 @@ it('keeps cancellation as a red link and requires confirmation before deleting',
   expect(wrapper.vm.$.setupState.confirmingDelete).toBe(true);
   expect(wrapper.get('footer').text()).not.toContain('CITAS_SCREEN.CLOSE');
   wrapper.unmount();
+});
+
+it('keeps all invitation and notice labels available in English and Spanish', () => {
+  expect(Object.keys(en.CALENDAR_INVITATION.MODAL)).toEqual(
+    Object.keys(es.CALENDAR_INVITATION.MODAL)
+  );
+  expect(es.CALENDAR_INVITATION.MODAL.NOT_SENT).toBe('No se env\u00eda');
+  expect(es.CALENDAR_INVITATION.MODAL.STATUS_NO_NOTICE).toBe(
+    'Este estado no env\u00eda plantilla'
+  );
 });

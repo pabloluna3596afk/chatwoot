@@ -330,7 +330,7 @@ class Integrations::GoogleCalendar::EventService
 
     record ||= import_event_for_cancellation(calendar_id, event_id)
     client.delete_event(calendar_id: calendar_id, event_id: event_id, etag: params[:etag])
-    cancel_local_event!(record, note) if record.deleted_at.nil?
+    cancel_local_event!(record, note, send_notice: params.fetch(:send_whatsapp_template, true)) if record.deleted_at.nil?
     Integrations::GoogleCalendar::EventLock.new(account_id: account.id, event_id: event_id).release(user)
     record.reload
     self.class.payload_from_record(record)
@@ -353,7 +353,7 @@ class Integrations::GoogleCalendar::EventService
     )
   end
 
-  def cancel_local_event!(record, note)
+  def cancel_local_event!(record, note, send_notice: true)
     was_cancelled = record.discarded?
     attrs = { deleted_at: Time.current, appointment_status: 'cancelled', idempotency_key: nil }
     attrs[:deleted_by] = actor_user if actor_user
@@ -363,7 +363,7 @@ class Integrations::GoogleCalendar::EventService
       record_activity!(record, 'deleted', activity_details_from(record).merge('note' => note))
     end
     notify_conversation!(record.conversation, :event_deleted, record)
-    send_cancellation_notice!(record) unless was_cancelled
+    send_cancellation_notice!(record) if send_notice && !was_cancelled
   end
 
   # Captain may mutate only a kept local appointment. The dashboard can also import Google-only events.
@@ -701,6 +701,7 @@ class Integrations::GoogleCalendar::EventService
       conversation: conversation
     }
     attrs[:appointment_status] = params[:appointment_status].to_s if params[:appointment_status].present?
+    attrs[:appointment_status] = 'pending_confirmation' if creating && actor_user && send_to_contact?(params, conversation)
     attrs[:customer_reminder_status] = 'skipped_opt_out' if creating && actor_user && conversation.present? &&
                                                             !send_to_contact?(params, conversation)
     if !was_new && slot_changed?(record, attrs[:start_at], attrs[:end_at]) &&
@@ -953,9 +954,10 @@ class Integrations::GoogleCalendar::EventService
 
   def notify_explicit_whatsapp_template!(params, conversation, record)
     return unless params[:send_whatsapp_template] == true && actor_user && conversation.present?
+    return unless %w[pending_confirmation rescheduled].include?(record.appointment_status)
     return record_notice_not_sent!(record, :notice_not_sent) unless customer_notice(conversation, record).whatsapp_cloud?
 
-    return send_whatsapp_notice!(conversation, record)
+    send_whatsapp_notice!(conversation, record)
   end
   private :notify_explicit_whatsapp_template!
 
@@ -967,11 +969,11 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def customer_notice(conversation, record)
-    Integrations::GoogleCalendar::CustomerNotice.new(conversation: conversation, record: record, timezone: account_timezone, sender: user)
+    Integrations::GoogleCalendar::CustomerNotice.new(conversation: conversation, record: record, timezone: account_timezone, sender: user,
+                                                    reason: record.appointment_status == 'rescheduled' ? :reschedule : :confirmation)
   end
 
-  # Missing or reclassified templates never fall back to free text. The appointment
-  # remains booked and both its activity and the API explain where to fix the notice.
+  # Unusable configured resources leave the appointment booked and explain where to fix the notice.
   def send_whatsapp_notice!(conversation, record)
     return { status: 'queued' } if customer_notice(conversation, record).deliver!
 
@@ -999,7 +1001,7 @@ class Integrations::GoogleCalendar::EventService
 
     notice = Integrations::GoogleCalendar::CustomerNotice.new(
       conversation: record.conversation, record: record, timezone: account_timezone, sender: user,
-      template_name: Calendar::ActivationKit::CANCEL_TEMPLATE_NAME
+      reason: :cancellation
     )
     return unless notice.whatsapp_cloud?
     return if notice.deliver!

@@ -12,11 +12,25 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
     end
     return send_contact_info_request if contact_info_request?
 
-    return send_session_message if message.conversation.can_reply?
+    if message.additional_attributes['calendar_notice'].present?
+      return send_template_message if !Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation) &&
+                                      Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
+      return send_calendar_session_message if Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
+    elsif message.conversation.can_reply?
+      return send_session_message
+    end
 
     message.update!(status: :failed, external_error: I18n.t('errors.whatsapp.message_outside_messaging_window'))
   rescue CustomExceptions::WhatsappContactInfoRequestError => e
     message.update!(status: :failed, external_error: e.message)
+  end
+
+  def send_calendar_session_message
+    send_session_message
+    return unless message.source_id.blank? && message.additional_attributes['calendar_notice_error_code'] == 131047
+    return unless Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
+
+    send_template_message
   end
 
   def send_contact_info_request

@@ -642,6 +642,7 @@ es:
       event_cancelled: La cita está cancelada y no se puede editar.
       invalid_range: La hora de fin debe ser posterior a la de inicio.
       customer_message: 'Tu cita "%{title}" quedó agendada para el %{start_at}.'
+      customer_rescheduled_message: 'Tu cita "%{title}" fue reprogramada para el %{start_at}.'
     leadsquared:
       name: 'LeadSquared'
       short_description: 'Sync your contacts and conversations with LeadSquared CRM.'

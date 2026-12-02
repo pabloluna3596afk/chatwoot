@@ -51,6 +51,7 @@ const newAppointment = {
     startIso: '2030-01-15T10:00:00-05:00',
     contactId: 5,
     contactName: 'ana pérez',
+    contactEmail: 'ana@example.test',
   },
 };
 
@@ -62,7 +63,7 @@ const existing = (extra = {}) => ({
     end: '2030-01-15T10:30:00-05:00',
     connection_id: 1,
     calendar_id: 'cal-1',
-    contact: { id: 5, name: 'ana pérez' },
+    contact: { id: 5, name: 'ana pérez', email: 'ana@example.test' },
     ...extra,
   },
   defaults: {},

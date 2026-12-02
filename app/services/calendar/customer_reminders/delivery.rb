@@ -50,7 +50,8 @@ class Calendar::CustomerReminders::Delivery
     resources = Calendar::TemplateResources.new(account: event.account, function: :reminder,
                                                 language: Calendar::TemplateDefinitions.language(event.account), channel: @message.inbox.channel)
     template = resources.resolve
-    return false unless template && template['name'] == @message.additional_attributes.dig('template_params', 'name')
+    selection = @message.additional_attributes['calendar_notice_template'] || @message.additional_attributes['template_params']
+    return false unless template && template['name'] == selection&.fetch('name')
 
     snapshot = @message.content_attributes['calendar_template_resource']
     snapshot.nil? || snapshot['version'] == resources.message_snapshot(template)['version']

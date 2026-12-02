@@ -47,8 +47,9 @@ class Captain::Tools::BookAppointmentTool < Captain::Tools::BaseAppointmentTool
     start_at = Time.iso8601(booked.fetch(:start))
     log_tool_usage('book_appointment', conversation_id: conversation.id, start: start_at.iso8601)
     schedule_reminders(conversation, booked[:id])
-    [translate(contact.email.present? ? 'booked_with_invite' : 'booked', time: format_time(start_at), email: contact.email),
-     confirmation_hint(conversation, tool_context, booked[:id], start_at)].compact.join(' ')
+    text = appointment_notice_text(conversation, booked, :booking) ||
+      translate(contact.email.present? ? 'booked_with_invite' : 'booked', time: format_time(start_at), email: contact.email)
+    [text, confirmation_hint(conversation, tool_context, booked[:id], start_at)].compact.join(' ')
   end
 
   # A failure after the Google event was created (the activity note, the notification...) must not turn the reply

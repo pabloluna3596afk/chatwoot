@@ -61,7 +61,7 @@ class Calendar::CustomerReminders::Dispatcher
   def notice(event)
     Integrations::GoogleCalendar::CustomerNotice.new(
       conversation: event.conversation, record: event, timezone: Integrations::GoogleCalendar::Timezone.for(event.account).name,
-      template_name: Calendar::ActivationKit::REMINDER_TEMPLATE_NAME
+      reason: :reminder
     )
   end
 

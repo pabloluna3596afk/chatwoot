@@ -14,15 +14,16 @@ defineProps({
   perPageOptions: { type: Array, default: () => [] },
 });
 const emit = defineEmits(['update:page', 'update:pageSize', 'open']);
+const CENTERED_COLUMNS = ['CATEGORY', 'TYPE', 'STATUS', 'META_STATUS'];
 const columnClasses = key => {
   const widths = {
     NAME: 'w-[13rem] min-w-[13rem] max-w-[13rem]',
     CATEGORY:
-      'hidden 2xl:table-cell 2xl:w-[7rem] 2xl:min-w-[7rem] 2xl:max-w-[7rem]',
+      'hidden xl:table-cell xl:w-[7rem] xl:min-w-[7rem] xl:max-w-[7rem]',
     INBOX:
       'hidden xl:table-cell xl:w-[12rem] xl:min-w-[12rem] xl:max-w-[12rem]',
     LANGUAGE:
-      'hidden lg:table-cell lg:w-[11rem] lg:min-w-[11rem] lg:max-w-[11rem] truncate',
+      'hidden lg:table-cell lg:w-[5rem] lg:min-w-[5rem] lg:max-w-[5rem] truncate',
     TYPE: 'hidden lg:table-cell lg:w-[3rem] lg:min-w-[3rem] lg:max-w-[3rem]',
     STATUS: 'w-[10rem] min-w-[10rem] max-w-[10rem]',
     META_STATUS: 'w-[9rem] min-w-[9rem] max-w-[9rem]',
@@ -31,7 +32,8 @@ const columnClasses = key => {
     ACTIONS:
       'sticky right-0 z-10 w-[8rem] min-w-[8rem] max-w-[8rem] bg-n-solid-1 shadow-[-0.5rem_0_0.5rem_-0.5rem_rgba(0,0,0,0.2)]',
   };
-  return widths[key] || '';
+  const alignment = CENTERED_COLUMNS.includes(key) ? ' !text-center' : '';
+  return (widths[key] || '') + alignment;
 };
 </script>
 
@@ -57,6 +59,7 @@ const columnClasses = key => {
           <BaseTableCell
             v-for="column in columns"
             :key="column.key"
+            :align="CENTERED_COLUMNS.includes(column.key) ? 'center' : 'start'"
             class="h-12 !py-2 whitespace-nowrap overflow-hidden text-ellipsis"
             :class="columnClasses(column.key)"
           >
