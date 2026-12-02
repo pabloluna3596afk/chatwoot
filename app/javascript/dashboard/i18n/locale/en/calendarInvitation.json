@@ -40,7 +40,14 @@
       "SHOW_PREVIEW": "See how the customer will see it",
       "HIDE_PREVIEW": "Hide preview",
       "PREVIEW": "How the customer will see it",
-      "MEET_NOTE": "The Meet link is added when the appointment is created."
+      "MEET_NOTE": "The Meet link is added when the appointment is created.",
+      "WHATSAPP_SEND": "Send WhatsApp template",
+      "GOOGLE_EMAIL": "Google sends the invitation to the email provided. Adding Meet is optional.",
+      "TEMPLATE_REQUIRED": "Select a WhatsApp conversation with an approved confirmation template linked to its WABA.",
+      "TEMPLATE_ERROR": "Could not load this conversation’s template. Reopen the appointment to try again.",
+      "META_COST": "Meta may charge for this template, including outside the 24-hour window. Existing billing rules apply.",
+      "EMAIL_PREVIEW": "Google email invitation",
+      "WHATSAPP_OFF": "WhatsApp delivery is off. Previewing does not send messages."
     }
   }
 }

@@ -9,8 +9,43 @@ import CalendarLegend from '../CalendarLegend.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import WeekGrid from '../WeekGrid.vue';
 import AppointmentOriginLogo from 'dashboard/components/widgets/conversation/AppointmentOriginLogo.vue';
+import EventModal from '../EventModal.vue';
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }));
+
+it('opens the generic new appointment on the account day instead of the first day of the displayed week', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2030-01-16T02:00:00Z'));
+  const open = vi.fn();
+  CalendarAPI.getConnections.mockResolvedValue({
+    data: { payload: [{ id: 7, provider: 'google' }] },
+  });
+  CalendarAPI.getCalendars.mockResolvedValue({
+    data: { payload: [{ id: 'cal-1' }] },
+  });
+  const wrapper = shallowMount(CalendarView, {
+    global: {
+      mocks: { $t: key => key },
+      stubs: { EventModal: { template: '<div />', methods: { open } } },
+    },
+  });
+  try {
+    await flushPromises();
+    const button = wrapper
+      .findAllComponents(Button)
+      .find(item => item.props('label') === 'SIDEBAR.CALENDAR_PAGE.NEW_EVENT');
+    expect(wrapper.findComponent(EventModal).exists()).toBe(true);
+    button.vm.$emit('click');
+    expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaults: expect.objectContaining({ dateKey: '2030-01-15' }),
+      })
+    );
+  } finally {
+    wrapper.unmount();
+    vi.useRealTimers();
+  }
+});
 
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/useAccount', () => ({

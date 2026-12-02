@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useAlert } from 'dashboard/composables';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
+import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import Button from 'dashboard/components-next/button/Button.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import {
@@ -18,6 +19,7 @@ import {
 const emit = defineEmits(['dirty', 'state']);
 
 const { t, locale } = useI18n();
+const { timezone } = useCalendarTime();
 
 const template = ref('');
 const location = ref('');
@@ -32,7 +34,7 @@ const textBox = ref(null);
 const preview = computed(() =>
   renderInvitation(
     template.value,
-    sampleValues(locale.value, location.value.trim())
+    sampleValues(locale.value, location.value.trim(), timezone.value)
   )
 );
 const unknown = computed(() => unknownTokens(template.value));

@@ -1,6 +1,7 @@
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import EventModal from '../EventModal.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
+import { INVITATION_TOKENS } from 'dashboard/helper/invitationText';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, locale: { value: 'es' } }),
@@ -20,6 +21,9 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
       data: { payload: [{ id: 'cal-1' }] },
     })),
     getInvitation: vi.fn(),
+    getConfirmationTemplate: vi
+      .fn()
+      .mockResolvedValue({ data: { template: null } }),
     createEvent: vi.fn(),
     updateEvent: vi.fn(),
   },
@@ -86,6 +90,45 @@ const save = async wrapper => {
 const textarea = wrapper => wrapper.findComponent({ name: 'TextArea' });
 
 describe('EventModal invitation text', () => {
+  it('keeps edits local when opening the editor, scrolling, blurring and opening a second preview dialog', async () => {
+    const FormDialog = {
+      name: 'Dialog',
+      template:
+        '<form @submit.prevent="$emit(\'confirm\')"><slot /><slot name="footer" /></form>',
+      methods: { open() {}, close() {} },
+    };
+    const wrapper = mountModal({
+      Dialog: FormDialog,
+      Button: false,
+      VariablePicker: true,
+    });
+    await wrapper.vm.open(existing());
+    await flushPromises();
+    CalendarAPI.updateEvent.mockClear();
+    CalendarAPI.createEvent.mockClear();
+    const expand = wrapper.get('[data-testid="invitation-expand"]');
+    expect(expand.attributes('type')).toBe('button');
+    expand.element.click();
+    await flushPromises();
+    expect(
+      wrapper
+        .getComponent({ name: 'VariablePicker' })
+        .props('bindings')
+        .map(binding => binding.name)
+    ).toEqual(INVITATION_TOKENS);
+    await wrapper.get('[data-testid="invitation-section"]').trigger('scroll');
+    textarea(wrapper).vm.$emit('update:modelValue', 'Unsaved invitation');
+    await wrapper.get('[data-testid="invitation-section"]').trigger('blur');
+    await wrapper
+      .get('[data-testid="invitation-preview-toggle"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.findAllComponents({ name: 'Dialog' })).toHaveLength(2);
+    expect(CalendarAPI.updateEvent).not.toHaveBeenCalled();
+    expect(CalendarAPI.createEvent).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   beforeEach(() => {
     CalendarAPI.getCalendars.mockResolvedValue({
       data: { payload: [{ id: 'cal-1' }] },
@@ -134,9 +177,8 @@ describe('EventModal invitation text', () => {
     expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
       true
     );
-    await wrapper
-      .get('[data-testid="invitation-preview-toggle"]')
-      .trigger('click');
+    wrapper.findAllComponents(DialogStub).at(-1).vm.$emit('close');
+    await flushPromises();
     expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
       false
     );

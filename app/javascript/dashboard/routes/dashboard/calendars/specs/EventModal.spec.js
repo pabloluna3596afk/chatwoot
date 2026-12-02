@@ -28,11 +28,35 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
     getCalendars: vi.fn().mockImplementation(async () => ({
       data: { payload: [{ id: 'cal-1' }] },
     })),
+    getConfirmationTemplate: vi.fn().mockResolvedValue({
+      data: {
+        template: {
+          id: 'confirmed',
+          name: 'cita_confirmacion',
+          language: 'es',
+          category: 'UTILITY',
+          status: 'APPROVED',
+          components: [],
+        },
+      },
+    }),
     getInvitation: vi.fn().mockResolvedValue({ data: {} }),
   },
 }));
 
 beforeEach(() => {
+  CalendarAPI.getConfirmationTemplate.mockResolvedValue({
+    data: {
+      template: {
+        id: 'confirmed',
+        name: 'cita_confirmacion',
+        language: 'es',
+        category: 'UTILITY',
+        status: 'APPROVED',
+        components: [],
+      },
+    },
+  });
   CalendarAPI.getCalendars.mockResolvedValue({
     data: { payload: [{ id: 'cal-1' }] },
   });
@@ -60,9 +84,6 @@ const mountModal = (props = {}) =>
     },
   });
 
-const followupOptions = wrapper =>
-  wrapper.findAll('button[data-followup]').map(input => input.element.value);
-
 const openWithConversation = async wrapper => {
   await wrapper.vm.open({
     defaults: { connectionId: '1', calendarId: 'cal-1', conversationId: 9 },
@@ -71,17 +92,22 @@ const openWithConversation = async wrapper => {
 };
 
 describe('EventModal customer notification', () => {
-  it('offers human notification options with no automatic notice by default', async () => {
+  it('offers an explicit WhatsApp switch off by default', async () => {
     const wrapper = mountModal();
     await openWithConversation(wrapper);
-    expect(followupOptions(wrapper)).toEqual(['none', 'notice_only']);
-    expect(
-      wrapper.find('button[value="none"]').attributes('aria-pressed')
-    ).toBe('true');
+    const toggle = wrapper.getComponent(
+      '[data-testid="send-whatsapp-template"]'
+    );
+    expect(toggle.props('modelValue')).toBe(false);
+    expect(toggle.vm.$attrs.disabled).toBe(false);
+    expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.GOOGLE_EMAIL');
+    toggle.vm.$emit('update:modelValue', true);
+    await flushPromises();
+    expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.META_COST');
     wrapper.unmount();
   });
 
-  it('defaults an explicitly eligible new appointment to notice only', async () => {
+  it('retains an explicit eligible creation default and never automatically resends while editing', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
       defaults: {
@@ -93,12 +119,10 @@ describe('EventModal customer notification', () => {
     });
     await flushPromises();
     expect(
-      wrapper.find('button[value="notice_only"]').attributes('aria-pressed')
-    ).toBe('true');
-  });
-
-  it('does not apply the notice default to an existing appointment', async () => {
-    const wrapper = mountModal();
+      wrapper
+        .getComponent('[data-testid="send-whatsapp-template"]')
+        .props('modelValue')
+    ).toBe(true);
     await wrapper.vm.open({
       event: {
         id: 'e1',
@@ -108,52 +132,33 @@ describe('EventModal customer notification', () => {
         connection_id: 1,
         calendar_id: 'cal-1',
         conversation: { id: 9 },
+        bot_followup_policy: { enabled: true },
       },
       defaults: { sendToContact: true },
     });
     await flushPromises();
     expect(
-      wrapper.find('button[value="none"]').attributes('aria-pressed')
-    ).toBe('true');
+      wrapper
+        .getComponent('[data-testid="send-whatsapp-template"]')
+        .props('modelValue')
+    ).toBe(false);
+    wrapper.unmount();
   });
 
-  it('ignores the retired follow-up policy of an existing appointment', async () => {
-    const wrapper = mountModal();
-    await wrapper.vm.open({
-      event: {
-        id: 'e1',
-        summary: 'Cita',
-        start: '2030-01-15T10:00:00-05:00',
-        end: '2030-01-15T10:30:00-05:00',
-        connection_id: 1,
-        calendar_id: 'cal-1',
-        conversation: { id: 9 },
-        bot_followup_policy: { enabled: true, confirmation: true },
-      },
-      defaults: {},
+  it('disables WhatsApp when the conversation has no eligible template', async () => {
+    CalendarAPI.getConfirmationTemplate.mockResolvedValueOnce({
+      data: { template: null },
     });
-    await flushPromises();
-
-    expect(followupOptions(wrapper)).toEqual(['none', 'notice_only']);
-    expect(
-      wrapper.find('button[value="none"]').attributes('aria-pressed')
-    ).toBe('true');
-  });
-
-  it('explains every option and that Captain handles its own appointments', async () => {
     const wrapper = mountModal();
     await openWithConversation(wrapper);
-
+    expect(
+      wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
+        .disabled
+    ).toBe(true);
     expect(wrapper.text()).toContain(
-      'SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_CAPTAIN_NOTE'
+      'CALENDAR_INVITATION.MODAL.TEMPLATE_REQUIRED'
     );
-    expect(wrapper.text()).toContain(
-      'SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NONE_HELP'
-    );
-    await wrapper.find('button[value="notice_only"]').trigger('click');
-    expect(wrapper.text()).toContain(
-      'SIDEBAR.CALENDAR_PAGE.MODAL.FOLLOWUP_NOTICE_HELP'
-    );
+    wrapper.unmount();
   });
 });
 
@@ -197,7 +202,7 @@ describe('EventModal appointment status', () => {
     expect(CalendarAPI.createEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         appointment_status: 'pending_confirmation',
-        send_to_contact: true,
+        send_whatsapp_template: true,
       })
     );
     expect(CalendarAPI.createEvent.mock.calls[0][0]).not.toHaveProperty(

@@ -9,6 +9,8 @@ import CaretAnchoredPicker from 'dashboard/components-next/preview-picker/CaretA
 import Button from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
+  // A domain with its own rendering contract can supply the exact supported catalog.
+  bindings: { type: Array, default: null },
   presentation: {
     type: String,
     default: 'field',
@@ -57,7 +59,13 @@ const emit = defineEmits([
 ]);
 defineOptions({ inheritAttrs: false });
 const { t, te } = useI18n();
-const { bindings, status, refresh } = useTemplateBindings(() => props.surface);
+const { bindings, status, refresh } = props.bindings
+  ? {
+      bindings: computed(() => props.bindings),
+      status: ref('ready'),
+      refresh: () => Promise.resolve(),
+    }
+  : useTemplateBindings(() => props.surface);
 const currentRole = useMapGetter('getCurrentRole');
 const isAdmin = computed(() => currentRole.value === 'administrator');
 const store = useStore();
@@ -95,7 +103,8 @@ const eligible = computed(() =>
   )
 );
 const labelFor = binding => {
-  if (binding.reference.kind === 'custom_attribute') return binding.label;
+  if (props.bindings || binding.reference.kind === 'custom_attribute')
+    return binding.label;
   const aliasKey = `VARIABLE_PICKER.LABELS.${binding.name}`;
   const pathKey = `VARIABLES.LABELS.${binding.reference.path}`;
   if (te(aliasKey)) return t(aliasKey);
@@ -269,7 +278,7 @@ const placeholder = computed(
           @click="toggle"
         />
       </template>
-      <template v-if="isAdmin" #footer="{ close }">
+      <template v-if="isAdmin && !props.bindings" #footer="{ close }">
         <Button
           type="button"
           ghost

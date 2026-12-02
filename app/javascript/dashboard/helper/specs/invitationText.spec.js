@@ -8,6 +8,21 @@ import {
 } from '../invitationText';
 
 describe('renderInvitation', () => {
+  it.each([
+    ['UTC', 'Thursday, January 17'],
+    ['America/Guayaquil', 'Wednesday, January 16'],
+  ])(
+    'uses tomorrow in the account timezone %s for sample dates',
+    (timezone, expected) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2030-01-16T02:00:00Z'));
+      try {
+        expect(sampleValues('en', '', timezone).fecha).toBe(expected);
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
   it('fills the variables in, with or without spaces inside the braces', () => {
     expect(
       renderInvitation('Hola {{nombre}} y {{ agente }}', {

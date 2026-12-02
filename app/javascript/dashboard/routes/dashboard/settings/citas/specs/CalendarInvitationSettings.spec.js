@@ -6,6 +6,11 @@ vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, locale: { value: 'es' } }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/useAccount', () => ({
+  useAccount: () => ({
+    currentAccount: { value: { calendar_timezone: 'America/Guayaquil' } },
+  }),
+}));
 vi.mock('dashboard/api/integrations/calendar', () => ({
   default: { getInvitation: vi.fn(), updateInvitation: vi.fn() },
 }));

@@ -40,7 +40,14 @@
       "SHOW_PREVIEW": "Ver cómo lo verá el cliente",
       "HIDE_PREVIEW": "Ocultar vista previa",
       "PREVIEW": "Así lo verá el cliente",
-      "MEET_NOTE": "El enlace de Meet se añade cuando se crea la cita."
+      "MEET_NOTE": "El enlace de Meet se añade cuando se crea la cita.",
+      "WHATSAPP_SEND": "Enviar plantilla de WhatsApp",
+      "GOOGLE_EMAIL": "Google envía la invitación al correo indicado. Agregar Meet es opcional.",
+      "TEMPLATE_REQUIRED": "Selecciona una conversación de WhatsApp con la plantilla de confirmación aprobada y vinculada a su WABA.",
+      "TEMPLATE_ERROR": "No se pudo consultar la plantilla de esta conversación. Vuelve a abrir la cita para reintentar.",
+      "META_COST": "Meta puede cobrar por esta plantilla, incluso fuera de las 24 horas. Se aplican las reglas de cobro vigentes.",
+      "EMAIL_PREVIEW": "Invitación de Google por correo",
+      "WHATSAPP_OFF": "El envío por WhatsApp está apagado. La vista previa no envía mensajes."
     }
   }
 }
