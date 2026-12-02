@@ -46,6 +46,11 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#destroy' do
     expect(outgoing).to be_empty
     expect(latest.messages.outgoing.last.additional_attributes.dig('template_params', 'name')).to eq('cita_cancelacion')
     expect(appointment.reload.conversation).to eq(conversation)
+
+    delivery = instance_double(Whatsapp::SendOnWhatsappService, perform: true)
+    allow(Whatsapp::SendOnWhatsappService).to receive(:new).with(message: latest.messages.outgoing.last).and_return(delivery)
+    Calendar::CustomerNoticeDelivery.new(latest.messages.outgoing.last).perform
+    expect(delivery).to have_received(:perform)
   end
 
   it 'sends cancellation once, without the internal note or free text' do

@@ -5,8 +5,11 @@ class Calendar::CustomerNoticeDelivery
   end
 
   def perform
-    event = @message.account.calendar_events.where(conversation_id: @message.conversation_id)
-                    .find(@message.additional_attributes.fetch('calendar_event_id'))
+    events = @message.account.calendar_events.where(conversation_id: @message.conversation_id)
+    if @message.additional_attributes.dig('calendar_notice', 'reason') == 'cancellation'
+      events = events.or(@message.account.calendar_events.where(contact_id: @message.conversation.contact_id))
+    end
+    event = events.find(@message.additional_attributes.fetch('calendar_event_id'))
     event.with_lock do
       @message.reload
       next unless current_notice?(event)
