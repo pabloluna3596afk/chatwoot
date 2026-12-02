@@ -59,21 +59,10 @@ watch(
           @click="openCopilot(COPILOT_OPEN_SOURCES.LAUNCHER)"
         >
           <template #icon>
-            <i class="inline-block i-woot-copilot" />
+            <i class="inline-block i-woot-captain" aria-hidden="true" />
           </template>
         </Button>
       </CopilotNudge>
-      <span
-        v-if="uiSettings.copilot_unread_count"
-        class="absolute -top-1 -right-1 flex min-w-4 h-4 items-center justify-center rounded-full bg-n-ruby-9 px-1 text-[10px] font-medium text-white"
-        aria-live="polite"
-      >
-        {{
-          uiSettings.copilot_unread_count > 9
-            ? $t('CAPTAIN.COPILOT.MANY_UNREAD')
-            : uiSettings.copilot_unread_count
-        }}
-      </span>
     </ButtonGroup>
   </div>
   <template v-else />
