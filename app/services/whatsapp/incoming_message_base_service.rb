@@ -101,9 +101,8 @@ class Whatsapp::IncomingMessageBaseService
 
   # A quick-reply button of the appointment confirmation template (Confirmar, Reagendar, Cancelar) answers the appointment.
   def answer_appointment_template(message)
-    return if outgoing_echo
+    return if outgoing_echo || (@in_reply_to_external_id.present? && @in_reply_to_message_id.blank?)
     return unless message[:type] == 'button' || message.dig(:interactive, :type) == 'button_reply'
-    return if @in_reply_to_external_id.present? && @in_reply_to_message_id.blank?
 
     Calendar::TemplateButtonReply.new(@message).perform
   rescue StandardError => e
