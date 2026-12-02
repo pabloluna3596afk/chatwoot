@@ -795,7 +795,7 @@ onDeactivated(() => {
             intent="secondary"
             size="sm"
             icon="i-lucide-list-filter"
-            class="shrink-0 md:hidden"
+            class="shrink-0 dark:bg-n-slate-3 dark:text-n-slate-12 md:hidden"
             :label="
               t('WHATSAPP_TEMPLATE_MGMT.MOBILE.FILTER_COUNT', {
                 n: activeFilterCount,
