@@ -57,8 +57,8 @@ class Calendar::TemplateDefinitions
 
   def self.button_labels(template, function, language)
     buttons = Array(template&.dig('components')).find { |component| component['type'] == 'BUTTONS' }
-    labels = Array(buttons&.fetch('buttons', [])).map { |button| button['text'] }
-    labels.any? ? labels : definition(function, language).fetch(:buttons)
+    labels = Array(buttons&.fetch('buttons', [])).pluck('text')
+    buttons ? labels : definition(function, language).fetch(:buttons)
   end
 
   def self.free_form_body(function, language)

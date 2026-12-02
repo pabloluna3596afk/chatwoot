@@ -62,6 +62,17 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
     expect(outgoing.last.content).to include('{{ account.name }}', '{{ contact.name }}')
   end
 
+  %w[booking reschedule].each do |reason|
+    it "previews a free #{reason} notice without looking up template buttons" do
+      free_notice = described_class.new(conversation: conversation, record: appointment, timezone: 'America/Guayaquil', reason: reason)
+
+      preview = free_notice.preview_template
+
+      expect(preview.fetch('components').find { |component| component['type'] == 'BODY' }.fetch('text')).to include('{{cita}}')
+      expect(preview.fetch('components').find { |component| component['type'] == 'BUTTONS' }.fetch('buttons')).to eq([])
+    end
+  end
+
   it 'does not use an approved confirmation template as a cancellation notice' do
     channel.update!(message_templates: templates.map { |template| template.merge('name' => 'cita_confirmacion') })
 

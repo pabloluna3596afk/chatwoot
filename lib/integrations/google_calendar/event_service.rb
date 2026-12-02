@@ -969,8 +969,10 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def customer_notice(conversation, record)
-    Integrations::GoogleCalendar::CustomerNotice.new(conversation: conversation, record: record, timezone: account_timezone, sender: user,
-                                                    reason: record.appointment_status == 'rescheduled' ? :reschedule : :confirmation)
+    Integrations::GoogleCalendar::CustomerNotice.new(
+      conversation: conversation, record: record, timezone: account_timezone, sender: user,
+      reason: record.appointment_status == 'rescheduled' ? :reschedule : :confirmation
+    )
   end
 
   # Unusable configured resources leave the appointment booked and explain where to fix the notice.
