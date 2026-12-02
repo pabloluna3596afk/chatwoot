@@ -165,9 +165,19 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     # Return the same source body/actions used by delivery; the browser only fills appointment values.
     template = notice.preview_template
     window_open = Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
+    unavailable_reason = notice_unavailable_reason(conversation, notice, template, reason, window_open)
     { template: template&.slice('id', 'name', 'language', 'category', 'status', 'components', 'parameter_format'),
       mode: reason == 'reschedule' || window_open ? 'free' : 'template',
-      available: template.present? && (reason != 'reschedule' || window_open) }
+      available: unavailable_reason.nil?, unavailable_reason: unavailable_reason }
+  end
+
+  def notice_unavailable_reason(conversation, notice, template, reason, window_open)
+    return 'not_whatsapp_cloud' unless notice.whatsapp_cloud?
+    return 'missing_number' if conversation.contact_inbox.source_id.blank?
+    return 'reschedule_window_closed' if reason == 'reschedule' && !window_open
+    return unless template.nil?
+
+    window_open ? 'invalid_template' : 'window_closed_without_template'
   end
 
   def ensure_google_configured

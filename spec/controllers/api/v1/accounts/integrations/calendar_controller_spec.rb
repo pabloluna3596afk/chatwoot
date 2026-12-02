@@ -71,7 +71,41 @@ RSpec.describe 'Calendar Integration API', type: :request do
       end.not_to change(Message, :count)
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to include('template' => nil, 'mode' => 'template')
+      expect(response.parsed_body).to include('template' => nil, 'mode' => 'template', 'available' => false,
+                                              'unavailable_reason' => 'window_closed_without_template')
+    end
+
+    it 'explains when the selected conversation is not WhatsApp Cloud' do
+      other_conversation = create(:conversation, account: account)
+      get "#{base_url}/confirmation_template", params: { conversation_id: other_conversation.display_id },
+                                               headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to include('available' => false, 'unavailable_reason' => 'not_whatsapp_cloud')
+    end
+
+    it 'explains a missing destination number even inside the messaging window' do
+      conversation.contact_inbox.update_column(:source_id, '') # rubocop:disable Rails/SkipsModelValidations -- legacy fixture
+      create(:message, account: account, conversation: conversation, message_type: :incoming)
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to include('available' => false, 'unavailable_reason' => 'missing_number')
+    end
+
+    it 'explains that rescheduling requires an open window' do
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id, reason: 'reschedule' },
+                                               headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to include('available' => false, 'unavailable_reason' => 'reschedule_window_closed')
+    end
+
+    it 'explains an invalid linked template without suggesting that the window is closed' do
+      create(:message, account: account, conversation: conversation, message_type: :incoming)
+      account.calendar_template_resources.create!(function: 'confirmation', language: Calendar::TemplateDefinitions.language(account),
+                                                  waba_id: channel.provider_config['business_account_id'], template_name: 'cita_confirmacion',
+                                                  status: 'incompatible')
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to include('mode' => 'free', 'available' => false, 'unavailable_reason' => 'invalid_template')
     end
 
     it 'returns free rescheduling copy from the backend without sending or saving anything' do
@@ -81,7 +115,7 @@ RSpec.describe 'Calendar Integration API', type: :request do
             params: { conversation_id: conversation.display_id, reason: 'reschedule' }, headers: admin.create_new_auth_token
       end.not_to change(Message, :count)
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body).to include('mode' => 'free', 'available' => true)
+      expect(response.parsed_body).to include('mode' => 'free', 'available' => true, 'unavailable_reason' => nil)
       expect(response.parsed_body.dig('template', 'components').first['text']).to include('{{cita}}', '{{fecha}}', '{{hora}}')
     end
 
