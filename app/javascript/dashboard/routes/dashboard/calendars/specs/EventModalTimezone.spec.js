@@ -87,7 +87,7 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
     ).toBe('10:00');
     expect(wrapper.text()).not.toContain(timezone);
     await wrapper
-      .get('[data-testid="invitation-preview-toggle"]')
+      .get('[data-testid="message-preview-toggle"]')
       .trigger('click');
     expect(wrapper.get('[data-testid="invitation-preview"]').text()).toContain(
       '10:00'

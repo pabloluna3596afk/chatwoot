@@ -6,6 +6,17 @@ const mountField = (props = {}) =>
     global: { stubs: { Teleport: true } },
   });
 describe('TimeField', () => {
+  it('names the input and time menu when the visible label is supplied by the parent', async () => {
+    const wrapper = mountField({ label: '', ariaLabel: 'Inicio' });
+    expect(wrapper.find('label').exists()).toBe(false);
+    expect(wrapper.get('input').attributes('aria-label')).toBe('Inicio');
+    await wrapper.get('input').trigger('click');
+    expect(wrapper.get('[role="listbox"]').attributes('aria-label')).toBe(
+      'Inicio'
+    );
+    wrapper.unmount();
+  });
+
   it('offers every quarter hour and selects without changing the value format', async () => {
     const wrapper = mountField();
     await wrapper.get('input').trigger('click');

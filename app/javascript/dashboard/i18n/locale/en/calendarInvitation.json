@@ -56,7 +56,20 @@
       "WHATSAPP_NOTICE": "WhatsApp notice",
       "EDIT_GOOGLE_MESSAGE": "Edit message",
       "META_APPROVED": "Approved by Meta · {language}",
-      "MEET_CHIP": "Google Meet"
+      "MEET_CHIP": "Google Meet",
+      "NO_CONTACT": "No contact or conversation is selected. Select the customer’s WhatsApp conversation to send the notice.",
+      "NO_CONVERSATION": "No conversation is selected for this contact. Select their WhatsApp conversation to send the notice.",
+      "SELECT_CONVERSATION": "Select conversation",
+      "CHECKING_WHATSAPP": "Checking whether the WhatsApp notice can be sent…",
+      "BLOCKED_STATUS": "This status does not send notices. Select Pending to send a confirmation request.",
+      "BLOCKED": {
+        "not_whatsapp_cloud": "This conversation does not use WhatsApp Cloud. Select the customer’s WhatsApp Cloud conversation.",
+        "missing_number": "This conversation has no destination WhatsApp number. Check the contact’s number and select their WhatsApp conversation.",
+        "invalid_template": "The template linked to this status is invalid. Check its approval and link it again in Settings → Appointments.",
+        "reschedule_window_closed": "The 24-hour window is closed. Ask the customer to message you again to send the rescheduling notice.",
+        "window_closed_without_template": "The 24-hour window is closed and there is no approved template linked to this status. Approve and link it in Settings → Appointments, or ask the customer to message you again."
+      },
+      "NO_NUMBER": "This contact has no phone number. Add it in Contacts and select their WhatsApp conversation to send the notice."
     }
   }
 }

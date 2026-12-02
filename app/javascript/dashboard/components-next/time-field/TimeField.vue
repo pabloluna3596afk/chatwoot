@@ -7,6 +7,7 @@ import Input from 'next/input/Input.vue';
 const props = defineProps({
   modelValue: { type: String, default: '' },
   label: { type: String, default: '' },
+  ariaLabel: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
   message: { type: String, default: '' },
   messageType: { type: String, default: 'info' },
@@ -80,13 +81,14 @@ const validate = () => {
     v-model:open="open"
     align="start"
     panel-class="w-40 max-w-[calc(100vw-2rem)]"
-    :label="label"
+    :label="ariaLabel || label"
   >
     <template #trigger="{ toggle }">
       <div class="w-full relative">
         <Input
           v-model="draft"
           :label="label"
+          :aria-label="ariaLabel || label || undefined"
           :disabled="disabled"
           placeholder="HH:mm"
           :aria-expanded="open"
@@ -113,7 +115,7 @@ const validate = () => {
         ref="list"
         class="max-h-60 overflow-y-auto p-1"
         role="listbox"
-        :aria-label="label"
+        :aria-label="ariaLabel || label"
       >
         <button
           v-for="value in times"

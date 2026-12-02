@@ -94,6 +94,83 @@ const openWithConversation = async wrapper => {
 };
 
 describe('EventModal customer notification', () => {
+  it('explains the missing conversation and reveals its existing selector from the calendar', async () => {
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      defaults: { connectionId: 1, hideConversation: true },
+    });
+    await flushPromises();
+    expect(wrapper.get('[data-testid="notice-mode"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.NO_CONTACT'
+    );
+    expect(
+      wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
+        .disabled
+    ).toBe(true);
+    expect(
+      wrapper.find('[data-testid="appointment-conversation"]').exists()
+    ).toBe(false);
+    await wrapper
+      .get('[data-testid="select-notice-conversation"]')
+      .trigger('click');
+    expect(
+      wrapper.find('[data-testid="appointment-conversation"]').exists()
+    ).toBe(true);
+    await wrapper
+      .get('[data-testid="message-preview-toggle"]')
+      .trigger('click');
+    expect(wrapper.get('[data-testid="whatsapp-off-reason"]').text()).toContain(
+      'CALENDAR_INVITATION.MODAL.NO_CONTACT'
+    );
+    wrapper.unmount();
+  });
+
+  it.each(Object.keys(es.CALENDAR_INVITATION.MODAL.BLOCKED))(
+    'explains %s beside the disabled toggle and in the preview',
+    async reason => {
+      CalendarAPI.getConfirmationTemplate.mockResolvedValue({
+        data: { template: null, available: false, unavailable_reason: reason },
+      });
+      const wrapper = mountModal();
+      await openWithConversation(wrapper);
+      const message = `CALENDAR_INVITATION.MODAL.BLOCKED.${reason}`;
+      expect(
+        wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
+          .disabled
+      ).toBe(true);
+      expect(wrapper.get('[data-testid="notice-mode"]').text()).toBe(message);
+      await wrapper
+        .get('[data-testid="message-preview-toggle"]')
+        .trigger('click');
+      expect(
+        wrapper.get('[data-testid="whatsapp-off-reason"]').text()
+      ).toContain(message);
+      wrapper.unmount();
+    }
+  );
+
+  it.each([
+    ['', 'NO_NUMBER'],
+    ['+593990000099', 'NO_CONVERSATION'],
+  ])(
+    'explains a selected contact with phone %s before a conversation is linked',
+    async (phone, key) => {
+      const wrapper = mountModal();
+      await wrapper.vm.open({
+        defaults: { connectionId: 1, contactId: 5, contactPhoneNumber: phone },
+      });
+      await flushPromises();
+      expect(wrapper.get('[data-testid="notice-mode"]').text()).toBe(
+        `CALENDAR_INVITATION.MODAL.${key}`
+      );
+      expect(
+        wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
+          .disabled
+      ).toBe(true);
+      wrapper.unmount();
+    }
+  );
+
   it('disables notices for confirmed and unclassified existing appointments', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
@@ -242,7 +319,7 @@ describe('EventModal customer notification', () => {
         type: 'QUICK_REPLY',
       }))
     );
-    expect(wrapper.findAllComponents({ name: 'TextArea' })).toHaveLength(1);
+    expect(wrapper.findAllComponents({ name: 'TextArea' })).toHaveLength(0);
     expect(CalendarAPI.createEvent).not.toHaveBeenCalled();
     await wrapper.get('[data-status="none"]').trigger('click');
     expect(wrapper.findComponent({ name: 'WhatsAppBubble' }).exists()).toBe(

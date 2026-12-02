@@ -56,7 +56,20 @@
       "WHATSAPP_NOTICE": "Aviso por WhatsApp",
       "EDIT_GOOGLE_MESSAGE": "Editar mensaje",
       "META_APPROVED": "Aprobada por Meta · {language}",
-      "MEET_CHIP": "Google Meet"
+      "MEET_CHIP": "Google Meet",
+      "NO_CONTACT": "No hay un contacto ni una conversación seleccionados. Selecciona la conversación de WhatsApp del cliente para enviar el aviso.",
+      "NO_CONVERSATION": "Este contacto no tiene una conversación seleccionada. Selecciona su conversación de WhatsApp para enviar el aviso.",
+      "SELECT_CONVERSATION": "Seleccionar conversación",
+      "CHECKING_WHATSAPP": "Comprobando si se puede enviar el aviso por WhatsApp…",
+      "BLOCKED_STATUS": "Este estado no envía avisos. Selecciona Pendiente para enviar una solicitud de confirmación.",
+      "BLOCKED": {
+        "not_whatsapp_cloud": "Esta conversación no usa WhatsApp Cloud. Selecciona una conversación de WhatsApp Cloud del cliente.",
+        "missing_number": "Esta conversación no tiene un número de WhatsApp de destino. Revisa el número del contacto y selecciona su conversación de WhatsApp.",
+        "invalid_template": "La plantilla vinculada a este estado no es válida. Revisa su aprobación y vuelve a vincularla en Ajustes → Citas.",
+        "reschedule_window_closed": "La ventana de 24 horas está cerrada. Pide al cliente que escriba de nuevo para enviar el aviso de reprogramación.",
+        "window_closed_without_template": "La ventana de 24 horas está cerrada y no hay una plantilla aprobada y vinculada para este estado. Apruébala y vincúlala en Ajustes → Citas, o pide al cliente que escriba de nuevo."
+      },
+      "NO_NUMBER": "Este contacto no tiene un número de teléfono. Añádelo en Contactos y selecciona su conversación de WhatsApp para enviar el aviso."
     }
   }
 }

@@ -70,6 +70,16 @@ const existing = (extra = {}) => ({
 });
 
 const preview = async wrapper => {
+  if (!wrapper.find('[data-testid="invitation-preview"]').exists()) {
+    await wrapper
+      .get('[data-testid="message-preview-toggle"]')
+      .trigger('click');
+    await flushPromises();
+  }
+  return wrapper.get('[data-testid="invitation-preview"]').text();
+};
+const edit = async wrapper => {
+  await preview(wrapper);
   if (
     wrapper
       .get('[data-testid="invitation-expand"]')
@@ -77,12 +87,6 @@ const preview = async wrapper => {
   ) {
     await wrapper.get('[data-testid="invitation-expand"]').trigger('click');
   }
-  if (!wrapper.find('[data-testid="invitation-preview"]').exists()) {
-    await wrapper
-      .get('[data-testid="invitation-preview-toggle"]')
-      .trigger('click');
-  }
-  return wrapper.get('[data-testid="invitation-preview"]').text();
 };
 const save = async wrapper => {
   wrapper.findComponent(DialogStub).vm.$emit('confirm');
@@ -107,6 +111,10 @@ describe('EventModal invitation text', () => {
     await flushPromises();
     CalendarAPI.updateEvent.mockClear();
     CalendarAPI.createEvent.mockClear();
+    expect(wrapper.find('[data-testid="invitation-section"]').exists()).toBe(
+      false
+    );
+    await preview(wrapper);
     const expand = wrapper.get('[data-testid="invitation-expand"]');
     expect(expand.attributes('type')).toBe('button');
     expand.element.click();
@@ -121,7 +129,7 @@ describe('EventModal invitation text', () => {
     textarea(wrapper).vm.$emit('update:modelValue', 'Unsaved invitation');
     await wrapper.get('[data-testid="invitation-section"]').trigger('blur');
     await wrapper
-      .get('[data-testid="invitation-preview-toggle"]')
+      .get('[data-testid="message-preview-toggle"]')
       .trigger('click');
     await flushPromises();
     expect(wrapper.findAllComponents({ name: 'Dialog' })).toHaveLength(2);
@@ -153,7 +161,7 @@ describe('EventModal invitation text', () => {
     const wrapper = mountModal({ TextArea: false });
     await wrapper.vm.open(newAppointment);
     await flushPromises();
-    await wrapper.get('[data-testid="invitation-expand"]').trigger('click');
+    await edit(wrapper);
     const field = wrapper.get('textarea');
     expect(field.attributes('id')).toBeTruthy();
     expect(wrapper.get(`label[for="${field.attributes('id')}"]`).text()).toBe(
@@ -162,39 +170,40 @@ describe('EventModal invitation text', () => {
     wrapper.unmount();
   });
 
-  it('opens with preview hidden and hides it again when reopened', async () => {
+  it('keeps the editor and custom indicator inside the preview only', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open(newAppointment);
     await flushPromises();
-    expect(
-      wrapper
-        .get('[data-testid="invitation-expand"]')
-        .attributes('aria-expanded')
-    ).toBe('false');
-    expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
+    expect(wrapper.find('[data-testid="invitation-expand"]').exists()).toBe(
       false
     );
+    expect(textarea(wrapper).exists()).toBe(false);
     await preview(wrapper);
-    expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
-      true
-    );
-    wrapper.findAllComponents(DialogStub).at(-1).vm.$emit('close');
-    await flushPromises();
-    expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
-      false
-    );
-    await preview(wrapper);
-    await wrapper.vm.open(newAppointment);
-    await flushPromises();
-    expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
-      false
-    );
+    expect(textarea(wrapper).exists()).toBe(false);
+    await edit(wrapper);
     expect(textarea(wrapper).props()).toMatchObject({
       autoHeight: true,
       resize: true,
       minHeight: '8rem',
       maxHeight: '24rem',
     });
+    textarea(wrapper).vm.$emit('update:modelValue', 'Custom text');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="invitation-custom"]').exists()).toBe(
+      true
+    );
+    wrapper.findAllComponents(DialogStub).at(-1).vm.$emit('close');
+    await flushPromises();
+    expect(textarea(wrapper).exists()).toBe(false);
+    expect(wrapper.find('[data-testid="invitation-custom"]').exists()).toBe(
+      false
+    );
+    await wrapper.vm.open(newAppointment);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
+      false
+    );
+    wrapper.unmount();
   });
 
   it("shows the account's text with the values of this appointment", async () => {
@@ -246,6 +255,7 @@ describe('EventModal invitation text', () => {
     await flushPromises();
     wrapper.vm.$.setupState.summary = 'Consulta';
 
+    await edit(wrapper);
     textarea(wrapper).vm.$emit(
       'update:modelValue',
       ' Trae tu cédula, {{nombre}} '
@@ -266,6 +276,7 @@ describe('EventModal invitation text', () => {
     );
     await flushPromises();
 
+    await edit(wrapper);
     expect(textarea(wrapper).props('modelValue')).toBe('Texto propio {{hora}}');
     expect(await preview(wrapper)).toBe('Texto propio 10:00');
 
@@ -280,6 +291,7 @@ describe('EventModal invitation text', () => {
     await wrapper.vm.open(existing({ invitation_text: 'Texto propio' }));
     await flushPromises();
 
+    await edit(wrapper);
     await wrapper
       .get('[data-testid="invitation-use-account"]')
       .trigger('click');
