@@ -20,6 +20,7 @@ const testState = vi.hoisted(() => ({
   route: null,
   push: vi.fn(),
   replace: vi.fn(),
+  messages: null,
 }));
 
 vi.mock('vue-router', () => ({
@@ -29,7 +30,10 @@ vi.mock('vue-router', () => ({
 vi.mock('dashboard/composables/useCopilotAskBar', () => ({
   useCopilotAskBar: () => ({ hasCopilotPage: ref(true) }),
 }));
-vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables', () => ({
+  useAlert: vi.fn(),
+  useTrack: vi.fn(),
+}));
 vi.mock('dashboard/api/captain/copilotActionItems', () => ({
   default: {
     get: vi.fn().mockResolvedValue({ data: [] }),
@@ -83,7 +87,7 @@ vi.mock('dashboard/composables/store', async () => {
       dispatch: testState.dispatch,
       getters: {
         'copilotMessages/getMessagesByThreadId': threadId =>
-          threadId ? [{ id: threadId }] : [],
+          testState.messages[threadId] || (threadId ? [{ id: threadId }] : []),
       },
     }),
   };
@@ -135,6 +139,7 @@ describe('CopilotContainer', () => {
     expect(testState.dispatch).not.toHaveBeenCalled();
   });
   beforeEach(() => {
+    testState.messages = reactive({});
     testState.route = reactive({
       name: 'home',
       params: { accountId: 1 },
@@ -168,7 +173,61 @@ describe('CopilotContainer', () => {
     };
   });
 
-  it('minimizes without reopening or clearing the active thread and unread count', async () => {
+  it.each(['panel', 'page', 'reload'])(
+    'dismisses discovery when opening through %s',
+    async entry => {
+      testState.uiSettings.value.copilot_dot_dismissed = false;
+      testState.uiSettings.value.copilot_active_thread_id = 23;
+      testState.uiSettings.value.is_copilot_panel_open = entry === 'reload';
+      if (entry === 'page') {
+        testState.route.name = 'copilot_index';
+        testState.route.params.threadId = '23';
+      }
+      mountComponent();
+      await flushPromises();
+      if (entry === 'panel') {
+        expect(testState.uiSettings.value.copilot_dot_dismissed).toBe(false);
+        testState.uiSettings.value.is_copilot_panel_open = true;
+        await flushPromises();
+      }
+      expect(testState.uiSettings.value.copilot_dot_dismissed).toBe(true);
+    }
+  );
+
+  it('does not accumulate unread counts from restored history, own messages or assistant replies', async () => {
+    testState.uiSettings.value.is_copilot_panel_open = false;
+    testState.uiSettings.value.copilot_active_thread_id = 23;
+    testState.uiSettings.value.copilot_dot_dismissed = true;
+    const wrapper = mountComponent();
+    await flushPromises();
+    testState.messages[23] = [{ id: 1, message_type: 'assistant' }];
+    await flushPromises();
+    testState.messages[23].push({ id: 2, message_type: 'user' });
+    await flushPromises();
+    testState.messages[23].push({ id: 3, message_type: 'assistant' });
+    await flushPromises();
+    wrapper.unmount();
+    mountComponent();
+    await flushPromises();
+    expect(testState.uiSettings.value.copilot_unread_count).toBe(2);
+    expect(testState.uiSettings.value.copilot_dot_dismissed).toBe(true);
+  });
+
+  it('keeps discovery dismissed across thread and account changes', async () => {
+    testState.uiSettings.value.copilot_dot_dismissed = true;
+    const wrapper = mountComponent();
+    await flushPromises();
+    wrapper
+      .findComponent({ name: 'Copilot' })
+      .vm.$emit('selectThread', { id: 42 });
+    await flushPromises();
+    testState.refs.getCurrentAccountId.value = 2;
+    await flushPromises();
+    expect(testState.uiSettings.value.copilot_dot_dismissed).toBe(true);
+    expect(testState.uiSettings.value.copilot_unread_count).toBe(2);
+  });
+
+  it('minimizes without reopening or clearing the active thread and existing preferences', async () => {
     testState.uiSettings.value.is_contact_sidebar_open = true;
     testState.uiSettings.value.copilot_active_thread_id = 23;
     const wrapper = mountComponent();

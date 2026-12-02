@@ -80,7 +80,7 @@ describe('CopilotLauncher', () => {
     testState.uiSettings.value.is_copilot_panel_open = false;
     await nextTick();
     expect(testState.uiSettings.value.is_copilot_panel_open).toBe(false);
-    expect(wrapper.find('i').classes()).toContain('i-woot-copilot');
+    expect(wrapper.find('i').classes()).toContain('i-woot-captain');
   });
 
   it('opens above the contact panel without changing its state', async () => {
@@ -120,7 +120,7 @@ describe('CopilotLauncher', () => {
     expect(launcher.classList).toContain('ltr:right-4');
   });
 
-  it('shows unread count and nudge only while closed', async () => {
+  it('ignores the obsolete unread count and dismisses the upstream nudge on open', async () => {
     testState.uiSettings.value.copilot_unread_count = 2;
     testState.uiSettings.value.is_copilot_panel_open = true;
     const wrapper = mount(CopilotLauncher, {
@@ -142,7 +142,7 @@ describe('CopilotLauncher', () => {
     await nextTick();
 
     expect(testState.uiSettings.value.is_copilot_panel_open).toBe(false);
-    expect(wrapper.text()).toContain('2');
+    expect(wrapper.find('[aria-live="polite"]').exists()).toBe(false);
     expect(wrapper.find('[data-test-id="copilot-dot"]').exists()).toBe(true);
     expect(wrapper.get('button').attributes('aria-expanded')).toBe('false');
     expect(wrapper.get('button').attributes('aria-controls')).toBe(
@@ -150,6 +150,10 @@ describe('CopilotLauncher', () => {
     );
     await wrapper.get('button').trigger('click');
     expect(testState.uiSettings.value.copilot_dot_dismissed).toBe(true);
+    testState.uiSettings.value.is_copilot_panel_open = false;
+    await nextTick();
+    expect(wrapper.find('[data-test-id="copilot-dot"]').exists()).toBe(false);
+    expect(wrapper.find('[aria-live="polite"]').exists()).toBe(false);
   });
   it.each(['gate', 'askBar', 'page'])(
     'keeps the existing %s visibility gate',

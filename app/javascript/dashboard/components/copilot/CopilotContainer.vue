@@ -14,6 +14,7 @@ import { useAlert } from 'dashboard/composables';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import Copilot from 'dashboard/components-next/copilot/Copilot.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useCopilotDot } from 'dashboard/composables/useCopilotDot';
 import { useConfig } from 'dashboard/composables/useConfig';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { MESSAGE_TYPE } from 'shared/constants/messages';
@@ -33,6 +34,7 @@ const draft = ref('');
 const isLoadingSelectedThread = ref(false);
 const { t } = useI18n();
 const { uiSettings, updateUISettings } = useUISettings();
+const { showDot } = useCopilotDot();
 const { isEnterprise } = useConfig();
 const assistants = useMapGetter('captainAssistants/getRecords');
 const uiFlags = useMapGetter('captainAssistants/getUIFlags');
@@ -67,7 +69,6 @@ const isLoadingHistory = ref(false);
 const historyPage = ref(1);
 const hasMoreHistory = ref(false);
 const actionItems = ref([]);
-const unreadCount = ref(uiSettings.value.copilot_unread_count || 0);
 
 const conversationId = computed(() =>
   isFullScreen.value ? undefined : currentChat.value?.id
@@ -144,6 +145,13 @@ const shouldShowCopilotPanel = computed(() => {
     !uiFlags.value.fetchingList
   );
 });
+watch(
+  () => shouldShowCopilotPanel.value && showDot.value,
+  isOpenWithDot => {
+    if (isOpenWithDot) updateUISettings({ copilot_dot_dismissed: true });
+  },
+  { immediate: true }
+);
 const persistThread = threadId => {
   selectedCopilotThreadId.value = threadId;
   syncThreadRoute(threadId);
@@ -327,8 +335,6 @@ const selectThread = async thread => {
       return;
     persistThread(thread.id);
     await loadActionItems(thread.id);
-    unreadCount.value = 0;
-    updateUISettings({ copilot_unread_count: 0 });
   } catch (error) {
     if (
       accountId !== currentAccountId.value ||
@@ -446,17 +452,11 @@ watch(
       .length,
   (count, previousCount) => {
     if (count > previousCount) store.dispatch('accounts/limits');
-    if (!isOpen.value && !isFullScreen.value && count > previousCount) {
-      unreadCount.value += count - previousCount;
-      updateUISettings({ copilot_unread_count: unreadCount.value });
-    }
   }
 );
 watch(isOpen, open => {
   if (open) {
     store.dispatch('accounts/limits');
-    unreadCount.value = 0;
-    updateUISettings({ copilot_unread_count: 0 });
   }
 });
 
