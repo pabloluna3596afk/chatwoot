@@ -2,6 +2,7 @@ import { shallowMount } from '@vue/test-utils';
 import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { domPurifyConfig } from 'shared/helpers/HTMLSanitizer';
 import CopilotAssistantMessage from '../CopilotAssistantMessage.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('vue-router', () => ({
@@ -24,6 +25,15 @@ const mountMessage = () =>
   });
 
 describe('CopilotAssistantMessage conversation links', () => {
+  it('labels the author in bold blue with the existing Copilot icon', () => {
+    const wrapper = mountMessage();
+    const author = wrapper.get('.font-bold.text-n-blue-11');
+    expect(author.text()).toBe('CAPTAIN.COPILOT.TITLE');
+    expect(author.getComponent(Icon).props('icon')).toBe('i-woot-copilot');
+    expect(author.getComponent(Icon).attributes('aria-hidden')).toBe('true');
+    wrapper.unmount();
+  });
+
   it('opens a sanitized table link in the current dashboard', () => {
     const wrapper = mountMessage();
     const link = wrapper.get('td a');

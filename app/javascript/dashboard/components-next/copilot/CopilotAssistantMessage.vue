@@ -9,6 +9,7 @@ import { COPILOT_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import MessageFormatter from 'shared/helpers/MessageFormatter.js';
 
 import Button from 'dashboard/components-next/button/Button.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import BarChart from 'shared/components/charts/BarChart.vue';
 
 const props = defineProps({
@@ -96,7 +97,10 @@ const useCopilotResponse = () => {
 
 <template>
   <div class="flex flex-col gap-1 text-n-slate-12">
-    <div class="font-medium">{{ $t('CAPTAIN.COPILOT.TITLE') }}</div>
+    <div class="flex items-center gap-1 font-bold text-n-blue-11">
+      <Icon icon="i-woot-copilot" class="size-4 shrink-0" aria-hidden="true" />
+      {{ $t('CAPTAIN.COPILOT.TITLE') }}
+    </div>
     <span v-if="hasEmptyMessageContent" class="text-n-ruby-11">
       {{ $t('CAPTAIN.COPILOT.EMPTY_MESSAGE') }}
     </span>
