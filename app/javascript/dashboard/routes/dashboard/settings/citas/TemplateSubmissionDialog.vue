@@ -293,7 +293,7 @@ defineExpose({
         />
         <Button
           intent="primary"
-          icon="i-ri-meta-line"
+          icon="i-logos-meta-icon"
           type="button"
           :label="$t('CITAS_SCREEN.SUBMIT.SEND')"
           :disabled="!sendableTemplates.length || !currentAccount || isLoading"

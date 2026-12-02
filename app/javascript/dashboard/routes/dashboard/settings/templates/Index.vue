@@ -989,7 +989,7 @@ onDeactivated(() => {
             :title="remoteStatusLabel(item)"
           >
             <Icon
-              icon="i-ri-meta-line"
+              icon="i-logos-meta-icon"
               class="size-4 shrink-0"
               aria-hidden="true"
             />
