@@ -1162,6 +1162,9 @@ es:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    boolean:
+      'yes': 'Sí'
+      'no': 'No'
     features:
       title: 'Funciones'
       premium: 'Funciones premium'
