@@ -968,7 +968,7 @@ defineExpose({ open, close });
       />
       <template v-if="showEventTab && viewing">
         <dl
-          class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-4 text-body-main [&>dd]:min-w-0 [&>dd]:break-words"
+          class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-4 text-body-main text-n-slate-12 [&>dd]:min-w-0 [&>dd]:break-words"
           data-testid="appointment-readonly"
         >
           <dt class="text-n-slate-11">
@@ -1504,7 +1504,7 @@ defineExpose({ open, close });
         <p
           v-if="attendeeEmail"
           data-testid="invitation-preview"
-          class="m-0 w-full whitespace-pre-wrap break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
+          class="m-0 w-full self-start whitespace-pre-wrap break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
         >
           {{ invitationPreview }}
         </p>
