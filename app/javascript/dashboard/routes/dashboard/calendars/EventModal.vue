@@ -343,6 +343,7 @@ const activityColor = action =>
   })[action] || 'bg-n-slate-3 text-n-slate-11';
 
 const originalRange = ref({});
+const originalEvent = ref(null);
 const currentRange = computed(() =>
   rangeFromStartEnd(date.value, time.value, endTime.value, originalRange.value)
 );
@@ -359,6 +360,11 @@ const effectiveAppointmentStatus = computed(() =>
   timeChanged.value && appointmentStatus.value !== 'confirmed'
     ? 'rescheduled'
     : appointmentStatus.value
+);
+const selectedAppointmentStatus = computed(() =>
+  confirmingDelete.value || isDeleted.value
+    ? 'cancelled'
+    : effectiveAppointmentStatus.value
 );
 const canSelectRescheduled = computed(
   () =>
@@ -466,15 +472,17 @@ const insertInvitationVariable = token => {
 };
 const whatsappPreview = computed(() => {
   if (!confirmationTemplate.value) return null;
-  const [year, month, day] = date.value.split('-');
+  const saved = confirmingDelete.value ? originalEvent.value : null;
+  const parts = saved ? dateAndTimeParts(saved.start) : null;
+  const [year, month, day] = (parts?.date || date.value).split('-');
   return bubbleFromTemplate(confirmationTemplate.value, {
-    nombre: contactLabel.value,
-    cita: summary.value,
+    nombre: saved ? saved.contact?.name : contactLabel.value,
+    cita: saved ? saved.summary : summary.value,
     fecha:
       confirmationTemplate.value.language === 'en'
         ? `${month}/${day}/${year}`
         : `${day}/${month}/${year}`,
-    hora: time.value,
+    hora: parts?.time || time.value,
   });
 });
 const noticeReason = computed(() => {
@@ -603,6 +611,7 @@ const startHeartbeat = () => {
 };
 
 const applyEvent = (event, defaults) => {
+  originalEvent.value = event || null;
   originalRange.value =
     event && !event.all_day ? { start: event.start, end: event.end } : {};
   isCreate.value = !event;
@@ -948,11 +957,7 @@ defineExpose({ open, close });
               :key="option.value"
               type="button"
               :data-status="option.value"
-              :aria-pressed="
-                option.value === 'cancelled'
-                  ? confirmingDelete || isDeleted
-                  : appointmentStatus === option.value
-              "
+              :aria-pressed="selectedAppointmentStatus === option.value"
               :disabled="
                 readOnly ||
                 (option.value === 'rescheduled' && !canSelectRescheduled) ||
@@ -960,7 +965,7 @@ defineExpose({ open, close });
               "
               class="flex min-h-11 sm:min-h-8 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-n-slate-12 ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-50"
               :class="
-                appointmentStatus === option.value
+                selectedAppointmentStatus === option.value
                   ? 'ring-n-brand bg-n-alpha-2'
                   : 'ring-n-weak'
               "

@@ -120,6 +120,63 @@ describe('EventModal customer notification', () => {
     wrapper.unmount();
   });
 
+  it('previews cancellation of the saved appointment after unsaved edits', async () => {
+    CalendarAPI.getConfirmationTemplate.mockResolvedValue({
+      data: {
+        mode: 'free',
+        template: {
+          name: 'cita_cancelacion',
+          language: 'es',
+          components: [
+            { type: 'BODY', text: '{{nombre}} {{cita}} {{fecha}} {{hora}}' },
+          ],
+        },
+      },
+    });
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      event: {
+        id: 'saved',
+        summary: 'Consulta guardada',
+        appointment_status: 'pending_confirmation',
+        connection_id: 1,
+        calendar_id: 'cal-1',
+        start: '2030-01-15T10:00:00-05:00',
+        end: '2030-01-15T10:30:00-05:00',
+        conversation: { id: 9 },
+        contact: { id: 1, name: 'Ana' },
+      },
+    });
+    await flushPromises();
+    wrapper
+      .findAllComponents({ name: 'TimeField' })[0]
+      .vm.$emit('update:modelValue', '11:00');
+    await flushPromises();
+    expect(
+      wrapper.get('[data-status="rescheduled"]').attributes('aria-pressed')
+    ).toBe('true');
+    await wrapper.get('[data-status="cancelled"]').trigger('click');
+    await flushPromises();
+    expect(
+      wrapper.get('[data-status="cancelled"]').attributes('aria-pressed')
+    ).toBe('true');
+    expect(
+      wrapper.get('[data-status="rescheduled"]').attributes('aria-pressed')
+    ).toBe('false');
+    wrapper
+      .getComponent('[data-testid="send-whatsapp-template"]')
+      .vm.$emit('update:modelValue', true);
+    await wrapper
+      .get('[data-testid="message-preview-toggle"]')
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.getComponent({ name: 'WhatsAppBubble' }).props('body')).toBe(
+      'Ana Consulta guardada 15/01/2030 10:00'
+    );
+    expect(CalendarAPI.updateEvent).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it('offers an explicit WhatsApp switch off by default', async () => {
     const wrapper = mountModal();
     await openWithConversation(wrapper);
