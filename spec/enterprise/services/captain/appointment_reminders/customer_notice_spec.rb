@@ -39,4 +39,28 @@ RSpec.describe Captain::AppointmentReminders::CustomerNotice do
       } }
     )
   end
+
+  it 'releases a failed template fallback and checks eligibility again on retry' do
+    message = create(:message, account: account, inbox: channel.inbox, conversation: conversation, sender: assistant,
+                               message_type: :outgoing, additional_attributes: {
+                                 'calendar_notice' => { 'reason' => 'reminder', 'captain_reminder' => { 'kind' => 'reminder_1' } },
+                                 'calendar_notice_template' => { 'name' => 'cita_recordatorio' }
+                               })
+    service = Whatsapp::SendOnWhatsappService.new(message: message)
+    fallback = instance_double(Captain::AppointmentReminders::TemplateFallback)
+    cap = instance_double(Captain::TemplateDailyCap, release!: true)
+    allow(Captain::AppointmentReminders::TemplateFallback).to receive(:new).with(message).and_return(fallback)
+    allow(fallback).to receive(:reserve).and_return(cap, nil)
+    allow(service).to receive(:send_template_message) { message.update!(status: :failed) }
+    allow(message.conversation).to receive(:can_reply?).and_return(false)
+
+    service.perform
+    expect(message.reload.additional_attributes['template_params']).to be_nil
+    expect(cap).to have_received(:release!).once
+
+    service.perform
+    expect(fallback).to have_received(:reserve).twice
+    expect(service).to have_received(:send_template_message).once
+    expect(message.reload).to be_failed
+  end
 end

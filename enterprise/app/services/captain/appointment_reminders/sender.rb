@@ -164,7 +164,7 @@ class Captain::AppointmentReminders::Sender
   # "jueves 1 de octubre, 11:30" and {{ appointment.title }}, in the language and timezone of the account.
   def create_message(content, **attributes)
     additional_attributes = attributes.delete(:additional_attributes) || {}
-    metadata = customer_notice.message_attributes(additional_attributes)
+    metadata = attributes[:private] ? {} : customer_notice.message_attributes(additional_attributes)
     message = conversation.messages.build(
       message_type: :outgoing, account_id: account.id, inbox_id: conversation.inbox_id, sender: assistant,
       content: content, preserve_waiting_since: true,

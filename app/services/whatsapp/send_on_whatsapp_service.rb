@@ -34,39 +34,8 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
   end
 
   def send_calendar_template_fallback
-    return send_captain_template_fallback if captain_reminder_metadata.present?
     return send_template_message if Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
 
-    fail_calendar_notice
-  end
-
-  def send_captain_template_fallback
-    cap = Captain::AppointmentReminders::TemplateFallback.new(message).reserve
-    return fail_calendar_notice unless cap
-
-    send_reserved_template_fallback(cap)
-  rescue StandardError
-    release_template_cap(cap)
-    raise
-  end
-
-  def send_reserved_template_fallback(cap)
-    return release_and_fail(cap) unless Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
-
-    send_template_message
-    release_template_cap(cap)
-  end
-
-  def release_template_cap(cap)
-    cap&.release! if cap && message.reload.source_id.blank?
-  end
-
-  def captain_reminder_metadata
-    message.additional_attributes.dig('calendar_notice', 'captain_reminder')
-  end
-
-  def release_and_fail(cap)
-    cap&.release!
     fail_calendar_notice
   end
 
@@ -132,3 +101,5 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
     end
   end
 end
+
+Whatsapp::SendOnWhatsappService.prepend_mod_with('Whatsapp::SendOnWhatsappService')
