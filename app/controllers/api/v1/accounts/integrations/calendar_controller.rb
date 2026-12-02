@@ -42,15 +42,16 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   def confirmation_template
-    id = params[:conversation_id]
-    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless id.is_a?(String) && id.match?(/\A[1-9]\d*\z/)
-
-    conversation = Current.account.conversations.find_by!(display_id: id)
-    authorize conversation, :show?
     reason = params.fetch(:reason, 'confirmation')
     raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless %w[confirmation cancellation reschedule].include?(reason)
 
-    render json: notice_preview(conversation, reason)
+    conversation, contact = confirmation_destination
+    preview = if conversation
+                notice_preview(conversation, reason)
+              else
+                { available: false, unavailable_reason: 'no_whatsapp_inbox', template: nil }
+              end
+    render json: preview.merge(contact: contact.as_json(only: [:id, :name, :email, :phone_number]))
   rescue StandardError => e
     render_calendar_error(e)
   end
@@ -157,6 +158,21 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
   private
 
+  def confirmation_destination
+    id = params[:contact_id] || params[:conversation_id]
+    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless id.is_a?(String) && id.match?(/\A[1-9]\d*\z/)
+
+    if params[:contact_id]
+      contact = Current.account.contacts.find(id)
+      conversation = Integrations::GoogleCalendar::NoticeDestination.new(account: Current.account, user: Current.user, contact: contact).resolve
+      return [conversation, contact]
+    end
+
+    conversation = Current.account.conversations.find_by!(display_id: id)
+    authorize conversation, :show?
+    [conversation, conversation.contact]
+  end
+
   def notice_preview(conversation, reason)
     notice = Integrations::GoogleCalendar::CustomerNotice.new(
       conversation: conversation, record: CalendarEvent.new(summary: '', start_at: Time.current),
@@ -168,7 +184,7 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     unavailable_reason = notice_unavailable_reason(conversation, notice, template, reason, window_open)
     { template: template&.slice('id', 'name', 'language', 'category', 'status', 'components', 'parameter_format'),
       mode: reason == 'reschedule' || window_open ? 'free' : 'template',
-      available: unavailable_reason.nil?, unavailable_reason: unavailable_reason }
+      available: unavailable_reason.nil?, unavailable_reason: unavailable_reason, new_conversation: conversation.new_record? }
   end
 
   def notice_unavailable_reason(conversation, notice, template, reason, window_open)

@@ -40,6 +40,14 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#destroy' do
     Redis::Alfred.delete(format(Redis::RedisKeys::CALENDAR_EVENT_LOCK, account_id: account.id, event_id: 'g-1'))
   end
 
+  it 'sends an explicit cancellation notice to the latest conversation and keeps the appointment origin' do
+    latest = create(:conversation, account: account, contact: contact, inbox: channel.inbox)
+    service.destroy('g-1', params.merge(send_whatsapp_template: true))
+    expect(outgoing).to be_empty
+    expect(latest.messages.outgoing.last.additional_attributes.dig('template_params', 'name')).to eq('cita_cancelacion')
+    expect(appointment.reload.conversation).to eq(conversation)
+  end
+
   it 'sends cancellation once, without the internal note or free text' do
     2.times { service.destroy('g-1', params) }
 

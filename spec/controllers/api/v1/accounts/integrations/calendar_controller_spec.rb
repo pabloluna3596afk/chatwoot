@@ -65,6 +65,25 @@ RSpec.describe 'Calendar Integration API', type: :request do
     end
     let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
 
+    it 'previews the latest conversation by contact without writing' do
+      conversation
+      expect do
+        get "#{base_url}/confirmation_template", params: { contact_id: conversation.contact_id }, headers: admin.create_new_auth_token
+      end.not_to change(Conversation, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('new_conversation' => false, 'mode' => 'template')
+    end
+
+    it 'previews a new WhatsApp conversation without persisting it' do
+      channel
+      contact.update!(phone_number: '+593990000099')
+      expect do
+        get "#{base_url}/confirmation_template", params: { contact_id: contact.id }, headers: admin.create_new_auth_token
+      end.not_to change(Conversation, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('new_conversation' => true, 'mode' => 'template')
+    end
+
     it 'returns no template while approval is pending and sends no message' do
       expect do
         get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token

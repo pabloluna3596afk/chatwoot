@@ -323,14 +323,22 @@ class Integrations::GoogleCalendar::EventService
     calendar_id = params[:calendar_id]
     ensure_calendar_accessible!(calendar_id)
     record = local_owner(event_id, calendar_id, required: params[:require_local])
-    authorized_people!(params, record: record)
+    notice_params = if actor_user && record&.contact && params[:send_whatsapp_template] == true
+                      params.merge(contact_id: record.contact_id, conversation_id: record.conversation&.display_id)
+                    else
+                      params
+                    end
+    _, notice_conversation = authorized_people!(notice_params, record: record)
     ensure_lock!(event_id)
     note = params[:note].to_s.strip
     raise MissingDeleteNote if note.blank? && record&.deleted_at.nil?
 
     record ||= import_event_for_cancellation(calendar_id, event_id)
     client.delete_event(calendar_id: calendar_id, event_id: event_id, etag: params[:etag])
-    cancel_local_event!(record, note, send_notice: params.fetch(:send_whatsapp_template, true)) if record.deleted_at.nil?
+    if record.deleted_at.nil?
+      cancel_local_event!(record, note, send_notice: params.fetch(:send_whatsapp_template, true),
+                          notice_conversation: notice_conversation || record.conversation)
+    end
     Integrations::GoogleCalendar::EventLock.new(account_id: account.id, event_id: event_id).release(user)
     record.reload
     self.class.payload_from_record(record)
@@ -353,7 +361,7 @@ class Integrations::GoogleCalendar::EventService
     )
   end
 
-  def cancel_local_event!(record, note, send_notice: true)
+  def cancel_local_event!(record, note, send_notice: true, notice_conversation: record.conversation)
     was_cancelled = record.discarded?
     attrs = { deleted_at: Time.current, appointment_status: 'cancelled', idempotency_key: nil }
     attrs[:deleted_by] = actor_user if actor_user
@@ -363,7 +371,7 @@ class Integrations::GoogleCalendar::EventService
       record_activity!(record, 'deleted', activity_details_from(record).merge('note' => note))
     end
     notify_conversation!(record.conversation, :event_deleted, record)
-    send_cancellation_notice!(record) if send_notice && !was_cancelled
+    send_cancellation_notice!(record, notice_conversation) if send_notice && !was_cancelled
   end
 
   # Captain may mutate only a kept local appointment. The dashboard can also import Google-only events.
@@ -602,7 +610,18 @@ class Integrations::GoogleCalendar::EventService
     contact = find_contact(params[:contact_id])
     raise ContactMismatch if contact && conversation && contact.id != conversation.contact_id
 
+    conversation = notice_destination!(contact) || conversation if params[:send_whatsapp_template] == true
+
     [contact, conversation]
+  end
+
+  def notice_destination!(contact)
+    return unless actor_user && contact
+
+    conversation = Integrations::GoogleCalendar::NoticeDestination.new(account: account, user: user, contact: contact).resolve
+    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless conversation
+
+    conversation
   end
 
   def authorize_conversation!(conversation)
@@ -685,6 +704,7 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def upsert_local!(google_event, calendar_id, contact, conversation, creating:, idempotency_key: nil, params: {})
+    conversation.save! if conversation&.new_record?
     record = connection.calendar_events.find_or_initialize_by(google_event_id: google_event['id'])
     was_new = record.new_record?
     before = snapshot(record) unless was_new
@@ -922,7 +942,7 @@ class Integrations::GoogleCalendar::EventService
   def contact_payload(contact)
     return if contact.blank?
 
-    { id: contact.id, name: contact.name, email: contact.email }
+    { id: contact.id, name: contact.name, email: contact.email, phone_number: contact.phone_number }
   end
 
   def conversation_payload(conversation)
@@ -994,15 +1014,17 @@ class Integrations::GoogleCalendar::EventService
 
   # Only a person cancelling an upcoming appointment of a conversation tells the customer. The customer (template button),
   # Captain and Google do not.
-  def cancellation_notice?(record)
-    user.is_a?(User) && record.start_at&.future? && record.conversation.present?
+  def cancellation_notice?(record, conversation)
+    user.is_a?(User) && record.start_at&.future? && conversation.present?
   end
 
-  def send_cancellation_notice!(record)
-    return unless cancellation_notice?(record)
+  def send_cancellation_notice!(record, conversation)
+    return unless cancellation_notice?(record, conversation)
+
+    conversation.save! if conversation.new_record?
 
     notice = Integrations::GoogleCalendar::CustomerNotice.new(
-      conversation: record.conversation, record: record, timezone: account_timezone, sender: user,
+      conversation: conversation, record: record, timezone: account_timezone, sender: user,
       reason: :cancellation
     )
     return unless notice.whatsapp_cloud?
