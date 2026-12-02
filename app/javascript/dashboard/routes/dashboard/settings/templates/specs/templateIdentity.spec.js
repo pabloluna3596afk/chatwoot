@@ -11,7 +11,22 @@ const source = {
   definition: {},
   lock_version: 0,
 };
-const copy = { ...source, id: 13, source_draft_id: 10, waba_id: 'waba-1' };
+const submission = {
+  revision: 0,
+  status: 'submitted',
+  waba_id: 'waba-1',
+  name: source.name,
+  language: 'es',
+  remote_id: 'remote-1',
+  remote_status: 'PENDING',
+};
+const copy = {
+  ...source,
+  id: 13,
+  source_draft_id: 10,
+  waba_id: 'waba-1',
+  submissions: [submission],
+};
 const mirror = {
   id: 'remote-1',
   name: source.name,
@@ -52,3 +67,21 @@ it('uses the synced approval status without losing the editable local copy', () 
     remoteStatus: 'APPROVED',
   });
 });
+
+it.each([
+  { ...copy, submissions: [] },
+  { ...copy, lock_version: 1 },
+  { ...copy, submissions: [{ ...submission, remote_id: 'different' }] },
+  { ...copy, submissions: [{ ...submission, waba_id: 'waba-2' }] },
+  { ...copy, submissions: [{ ...submission, language: 'en' }] },
+])(
+  'does not attribute an installed approval to an unproven draft revision: %j',
+  draft => {
+    const installed = { ...mirror, status: 'APPROVED' };
+    const rows = consolidateTemplateRows([draft], [installed], inboxes);
+    expect(rows).toHaveLength(2);
+    expect(rows[0].remoteTemplate).toBeUndefined();
+    expect(rows[0].remoteStatus).not.toBe('APPROVED');
+    expect(rows[1]).toBe(installed);
+  }
+);

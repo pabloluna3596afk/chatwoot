@@ -308,10 +308,17 @@ const applyPreset = preset =>
   formDrawerRef.value?.open(null, presetToForm(preset));
 const duplicateTemplate = template =>
   formDrawerRef.value?.openDuplicate(template);
-const openEdit = template =>
-  template.isLocalDraft
-    ? formDrawerRef.value?.openDraft(template)
-    : formDrawerRef.value?.openBindings(template);
+const openEdit = template => {
+  if (
+    template.remoteTemplate &&
+    templateDataEligible(template.remoteTemplate)
+  ) {
+    formDrawerRef.value?.openBindings(template.remoteTemplate);
+    return;
+  }
+  if (template.isLocalDraft) formDrawerRef.value?.openDraft(template);
+  else formDrawerRef.value?.openBindings(template);
+};
 const openedDraftId = ref(null);
 const onDraftClosed = () => {
   if (!route.query.draft) return;

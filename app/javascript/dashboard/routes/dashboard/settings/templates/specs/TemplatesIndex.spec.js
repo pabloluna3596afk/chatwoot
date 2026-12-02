@@ -132,6 +132,63 @@ describe('Templates page', () => {
     return wrapper;
   };
 
+  it('keeps the installed bindings action and missing-variable filter on an attested consolidated row', async () => {
+    DraftsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            ...draftFromForm(emptyForm(), []),
+            id: 13,
+            name: 'appointment',
+            language: 'es',
+            waba_id: 'waba-a',
+            lock_version: 0,
+            status: 'submitted',
+            source_draft_id: 10,
+            submissions: [
+              {
+                revision: 0,
+                remote_id: 'remote-1',
+                waba_id: 'waba-a',
+                name: 'appointment',
+                language: 'es',
+                remote_status: 'APPROVED',
+              },
+            ],
+          },
+        ],
+        meta: { total_count: 1 },
+      },
+    });
+    const wrapper = await render([
+      {
+        id: 'remote-1',
+        name: 'appointment',
+        language: 'es',
+        status: 'APPROVED',
+        category: 'UTILITY',
+        components: [{ type: 'BODY', text: 'Hello {{reference}}' }],
+        missing_variables: ['reference'],
+        variable_sources: {
+          body: { reference: { source: 'missing', path: null } },
+        },
+      },
+    ]);
+    const row = wrapper.getComponent(TemplatesTable).props('items')[0];
+    expect(wrapper.getComponent(TemplatesTable).props('items')).toHaveLength(1);
+    expect(row).toMatchObject({
+      isLocalDraft: true,
+      remoteTemplate: { id: 'remote-1' },
+    });
+    wrapper.findComponent(TemplateRowActions).vm.$emit('edit');
+    await flushPromises();
+    expect(openBindings).toHaveBeenCalledWith(row.remoteTemplate);
+    expect(openDraft).not.toHaveBeenCalled();
+    await wrapper.get('button[aria-pressed="false"]').trigger('click');
+    expect(wrapper.getComponent(TemplatesTable).props('items')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
   it('leaves task recovery to the global tray instead of the templates list', async () => {
     DraftsAPI.get.mockResolvedValue({
       data: {

@@ -172,10 +172,16 @@ export const consolidateTemplateRows = (drafts, templates, inboxes) => {
   const remaining = new Set(templates);
   const rows = drafts.map(draft => {
     const row = draftRow(draft, inboxes);
+    const submission = currentSubmission(draft);
     const mirror =
       draft.waba_id &&
+      submission?.remote_id &&
+      submission.waba_id === draft.waba_id &&
       templates.find(
         template =>
+          template.id === submission.remote_id &&
+          template.name === submission.name &&
+          template.language === submission.language &&
           template.name === draft.name &&
           template.language === row.language &&
           template.inboxes.some(
@@ -189,6 +195,7 @@ export const consolidateTemplateRows = (drafts, templates, inboxes) => {
       ...mirror,
       ...row,
       remoteStatus: mirror.status,
+      remoteTemplate: mirror,
       variable_sources: mirror.variable_sources,
       missing_variables: mirror.missing_variables,
     };
