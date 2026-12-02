@@ -21,7 +21,7 @@ RSpec.describe Captain::Copilot::Resources::Contacts do
 
   it 'lists only eligible definitions and exposes no legacy custom attribute paths' do
     definitions = Captain::Tools::Copilot::ListCustomAttributesService.new(assistant, user: user).execute(resource: 'contacts')
-    expect(definitions.map { |definition| definition[:definition_id] }).to eq([eligible.id])
+    expect(definitions[:custom_attributes].pluck(:definition_id)).to eq([eligible.id])
     schema = Captain::Tools::Copilot::DescribeSchemaService.new(assistant, user: user).execute(resource: 'contacts')
     expect(schema[:custom_attributes].map { |definition| definition[:definition_id] }).to eq([eligible.id])
     expect(resource.describe[:json_keys]).not_to have_key('custom_attributes')

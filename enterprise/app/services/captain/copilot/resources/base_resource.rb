@@ -99,12 +99,13 @@ class Captain::Copilot::Resources::BaseResource
   end
 
   def describe(cursor: nil)
+    model = self.class::MODEL
     columns = Captain::Copilot::Resources::Columns
-    keys = columns.json(self.class::MODEL).index_with { |column| columns.json_keys(scope, column) }
+    keys = columns.json(model).index_with { |column| columns.json_keys(scope, column) }
     filters = self.class.filter_schema['properties'].except(*COMMON_FILTERS.keys.map(&:to_s), 'date_field', *COLUMN_OPERATORS)
     schema = { resource: self.class::NAME, date_fields: self.class.date_fields, filters: filters, groups: self.class::GROUPS,
                can_start_from: self.class.sources.keys, linked_from: self.class.owners.keys, json_keys: keys }
-    return schema unless [Contact, Conversation].include?(self.class::MODEL)
+    return schema unless [Contact, Conversation].include?(model)
 
     schema.merge(Captain::Copilot::AttributeSchema.new(self).page(cursor: cursor))
   end

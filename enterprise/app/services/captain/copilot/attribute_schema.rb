@@ -8,7 +8,7 @@ class Captain::Copilot::AttributeSchema
   end
 
   def page(cursor: nil)
-    raise ArgumentError, 'cursor must be a positive integer definition ID' unless cursor.nil? || (cursor.is_a?(Integer) && cursor.positive?)
+    validate_cursor!(cursor)
 
     definitions = @resource.attribute_definitions.reject do |definition|
       Captain::Copilot::Resources::Columns.secret_key?(definition.attribute_key)
@@ -22,6 +22,12 @@ class Captain::Copilot::AttributeSchema
   end
 
   private
+
+  def validate_cursor!(cursor)
+    return if cursor.nil? || (cursor.is_a?(Integer) && cursor.positive?)
+
+    raise ArgumentError, 'cursor must be a positive integer definition ID'
+  end
 
   def schema(definition)
     type = definition.attribute_display_type

@@ -45,7 +45,7 @@ RSpec.describe 'Attribute analytics metadata', type: :request do
     id = response.parsed_body.fetch('id')
 
     patch "#{collection_url}/#{id}", headers: admin.create_new_auth_token,
-                                    params: { custom_attribute_definition: { ai_eligible: true, analytics_unit_attribute_id: unit.id } }, as: :json
+                                     params: { custom_attribute_definition: { ai_eligible: true, analytics_unit_attribute_id: unit.id } }, as: :json
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body).to include('ai_eligible' => true, 'analytics_unit' => nil, 'analytics_unit_attribute_id' => unit.id)
     get collection_url, headers: admin.create_new_auth_token

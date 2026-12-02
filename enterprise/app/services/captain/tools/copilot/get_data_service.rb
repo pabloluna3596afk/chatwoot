@@ -19,7 +19,8 @@ class Captain::Tools::Copilot::GetDataService < Captain::Tools::Copilot::Workflo
               'with definition_id from describe_schema, optional typed predicates and definition_id group_by references. ' \
               'Describe returns 50 eligible definitions with total, has_more and next_cursor; pass cursor to continue. ' \
               'Never use custom_attributes.key. Ask which date the agent means when ambiguous. Currency requires configured units. ' \
-              'Always report all five coverage counters and filters. Heavy attribute queries need authenticated approval for one extra Copilot unit. ' \
+              'Always report all five coverage counters and filters. ' \
+              'Heavy attribute queries need authenticated approval for one extra Copilot unit. ' \
               'count_present counts valid useful values including 0 and false; blanks and absent values are missing. ' \
               'Return matched_rows, present_rows, valid_rows, invalid_rows, missing_rows and dimension coverage; invalids are excluded. ' \
               'Keep exact decimal strings and separate currency/unit groups. Civil dates use YYYY-MM-DD; instants require an offset. ' \
