@@ -1194,7 +1194,10 @@ defineExpose({ open, close });
             <Switch
               v-model="sendWhatsappTemplate"
               :disabled="
-                readOnly || !noticeAvailable || templateRequest.isPending.value
+                readOnly ||
+                (!isCreate && !statusSendsNotice) ||
+                !noticeAvailable ||
+                templateRequest.isPending.value
               "
               :aria-label="$t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE')"
               data-testid="send-whatsapp-template"

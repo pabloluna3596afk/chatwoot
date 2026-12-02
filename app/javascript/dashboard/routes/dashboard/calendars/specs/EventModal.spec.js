@@ -94,6 +94,32 @@ const openWithConversation = async wrapper => {
 };
 
 describe('EventModal customer notification', () => {
+  it('disables notices for confirmed and unclassified existing appointments', async () => {
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      event: {
+        id: 'existing',
+        summary: 'Cita',
+        appointment_status: 'confirmed',
+        connection_id: 1,
+        calendar_id: 'cal-1',
+        start: '2030-01-15T10:00:00-05:00',
+        end: '2030-01-15T10:30:00-05:00',
+        conversation: { id: 9 },
+      },
+    });
+    await flushPromises();
+    const toggle = wrapper.getComponent(
+      '[data-testid="send-whatsapp-template"]'
+    );
+    expect(toggle.vm.$attrs.disabled).toBe(true);
+    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
+    expect(toggle.vm.$attrs.disabled).toBe(false);
+    await wrapper.get('[data-status="none"]').trigger('click');
+    expect(toggle.vm.$attrs.disabled).toBe(true);
+    wrapper.unmount();
+  });
+
   it('offers an explicit WhatsApp switch off by default', async () => {
     const wrapper = mountModal();
     await openWithConversation(wrapper);
