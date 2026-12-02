@@ -580,6 +580,7 @@ Rails.application.routes.draw do
                 get :oauth
                 get :events
                 get :invitation
+                get :confirmation_template
                 patch :invitation, action: :update_invitation
                 get :appointment_attributes, to: 'calendar_appointment_attributes#show'
                 patch :appointment_attributes, to: 'calendar_appointment_attributes#update'

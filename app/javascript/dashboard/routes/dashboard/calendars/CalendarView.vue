@@ -512,7 +512,7 @@ onMounted(loadConnections);
           class="hidden md:inline-flex"
           :label="$t('SIDEBAR.CALENDAR_PAGE.NEW_EVENT')"
           :disabled="!selectedCalendarId"
-          @click="openCreate({ dateKey: weekStartKey, hours: 9, minutes: 0 })"
+          @click="openCreate({ dateKey: todayKey(now), hours: 9, minutes: 0 })"
         />
         <Button
           intent="primary"
@@ -521,7 +521,7 @@ onMounted(loadConnections);
           class="min-h-11 min-w-11 md:hidden"
           :aria-label="$t('SIDEBAR.CALENDAR_PAGE.NEW_EVENT')"
           :disabled="!selectedCalendarId"
-          @click="openCreate({ dateKey: weekStartKey, hours: 9, minutes: 0 })"
+          @click="openCreate({ dateKey: todayKey(now), hours: 9, minutes: 0 })"
         />
       </div>
     </header>

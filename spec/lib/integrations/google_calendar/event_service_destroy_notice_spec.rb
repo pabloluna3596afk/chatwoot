@@ -40,12 +40,31 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#destroy' do
     Redis::Alfred.delete(format(Redis::RedisKeys::CALENDAR_EVENT_LOCK, account_id: account.id, event_id: 'g-1'))
   end
 
+  it 'sends an explicit cancellation notice to the latest conversation and keeps the appointment origin' do
+    latest = create(:conversation, account: account, contact: contact, inbox: channel.inbox)
+    service.destroy('g-1', params.merge(send_whatsapp_template: true))
+    expect(outgoing).to be_empty
+    expect(latest.messages.outgoing.last.additional_attributes.dig('template_params', 'name')).to eq('cita_cancelacion')
+    expect(appointment.reload.conversation).to eq(conversation)
+
+    delivery = instance_double(Whatsapp::SendOnWhatsappService, perform: true)
+    allow(Whatsapp::SendOnWhatsappService).to receive(:new).with(message: latest.messages.outgoing.last).and_return(delivery)
+    Calendar::CustomerNoticeDelivery.new(latest.messages.outgoing.last).perform
+    expect(delivery).to have_received(:perform)
+  end
+
   it 'sends cancellation once, without the internal note or free text' do
     2.times { service.destroy('g-1', params) }
 
     expect(outgoing.count).to eq(1)
     expect(outgoing.last.additional_attributes['template_params']['name']).to eq('cita_cancelacion')
     expect(outgoing.last.content).not_to include(params[:note])
+    expect(appointment.reload).to be_discarded
+  end
+
+  it 'honors an explicit notice opt-out on cancellation' do
+    service.destroy('g-1', params.merge(send_whatsapp_template: false))
+    expect(outgoing).to be_empty
     expect(appointment.reload).to be_discarded
   end
 

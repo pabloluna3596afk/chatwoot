@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import { KeepAlive, h } from 'vue';
 import { mockNativeDialog } from 'dashboard/helper/specs/mockNativeDialog';
 import Index from '../Index.vue';
@@ -11,6 +11,8 @@ import FilterDropdown from 'dashboard/components-next/filter-dropdown/FilterDrop
 import InboxesAPI from 'dashboard/api/inboxes';
 import WhatsappTemplatesAPI from 'dashboard/api/whatsappTemplates';
 import DraftsAPI from 'dashboard/api/whatsappTemplateDrafts';
+import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { useAlert } from 'dashboard/composables';
 import { ref } from 'vue';
@@ -31,7 +33,19 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: key => key, te: () => false, locale: { value: 'en' } }),
+  useI18n: () => ({
+    t: (key, values) => {
+      if (key === 'WHATSAPP_TEMPLATE_MGMT.MOBILE.FILTER_COUNT')
+        return `Filters (${values.n})`;
+      if (key === 'WHATSAPP_TEMPLATE_MGMT.COUNT')
+        return `${values.n} templates`;
+      if (key === 'WHATSAPP_TEMPLATE_MGMT.MOBILE.PENDING_COUNT')
+        return `${values.n} with pending variables`;
+      return key;
+    },
+    te: () => false,
+    locale: { value: 'en' },
+  }),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 const backgroundDispatch = vi.hoisted(() => vi.fn());
@@ -131,6 +145,76 @@ describe('Templates page', () => {
     await flushPromises();
     return wrapper;
   };
+
+  it('keeps the installed bindings action and missing-variable filter on an attested consolidated row', async () => {
+    DraftsAPI.get.mockResolvedValue({
+      data: {
+        payload: [
+          {
+            ...draftFromForm(emptyForm(), []),
+            id: 13,
+            name: 'appointment',
+            language: 'es',
+            waba_id: 'waba-a',
+            lock_version: 0,
+            status: 'submitted',
+            source_draft_id: 10,
+            submissions: [
+              {
+                revision: 0,
+                remote_id: 'remote-1',
+                waba_id: 'waba-a',
+                name: 'appointment',
+                language: 'es',
+                remote_status: 'APPROVED',
+              },
+            ],
+          },
+        ],
+        meta: { total_count: 1 },
+      },
+    });
+    const wrapper = await render([
+      {
+        id: 'remote-1',
+        name: 'appointment',
+        language: 'es',
+        status: 'APPROVED',
+        category: 'UTILITY',
+        components: [{ type: 'BODY', text: 'Hello {{reference}}' }],
+        missing_variables: ['reference'],
+        variable_sources: {
+          body: { reference: { source: 'missing', path: null } },
+        },
+      },
+    ]);
+    const row = wrapper.getComponent(TemplatesTable).props('items')[0];
+    expect(wrapper.getComponent(TemplatesTable).props('items')).toHaveLength(1);
+    expect(row).toMatchObject({
+      isLocalDraft: true,
+      remoteTemplate: { id: 'remote-1' },
+    });
+    wrapper.findComponent(TemplateRowActions).vm.$emit('edit');
+    await flushPromises();
+    expect(openBindings).toHaveBeenCalledWith(row.remoteTemplate);
+    await wrapper
+      .get('[data-testid="template-cards"]')
+      .get('button[aria-haspopup="dialog"]')
+      .trigger('click');
+    await flushPromises();
+    await wrapper
+      .findAllComponents(TemplateRowActions)
+      .at(-1)
+      .get('[data-action="edit"]')
+      .trigger('click');
+    await flushPromises();
+    expect(openBindings).toHaveBeenCalledTimes(2);
+    expect(openBindings).toHaveBeenLastCalledWith(row.remoteTemplate);
+    expect(openDraft).not.toHaveBeenCalled();
+    await wrapper.get('button[aria-pressed="false"]').trigger('click');
+    expect(wrapper.getComponent(TemplatesTable).props('items')).toHaveLength(1);
+    wrapper.unmount();
+  });
 
   it('leaves task recovery to the global tray instead of the templates list', async () => {
     DraftsAPI.get.mockResolvedValue({
@@ -427,7 +511,7 @@ describe('Templates page', () => {
     );
     const table = wrapper.findComponent(TemplatesTable);
     expect(table.props('total')).toBe(2);
-    expect(table.props('columns').map(column => column.key)).toContain(
+    expect(table.props('columns').map(column => column.key)).not.toContain(
       'META_STATUS'
     );
     const status = wrapper.findComponent('[data-testid="status-filter"]');
@@ -575,6 +659,127 @@ describe('Templates page', () => {
     expect(useAlert).toHaveBeenCalledWith(
       'WHATSAPP_TEMPLATE_MGMT.DRAFTS.CONFLICT'
     );
+    wrapper.unmount();
+  });
+  it('shares the five sheet filters with desktop, updates counts, clears and restores the trigger', async () => {
+    const wrapper = await render([
+      {
+        id: '1',
+        name: 'appointment',
+        language: 'es',
+        category: 'UTILITY',
+        status: 'APPROVED',
+        components: [{ type: 'BODY', text: 'Hello {{1}}' }],
+        missing_variables: ['1'],
+      },
+      {
+        id: '2',
+        name: 'offer',
+        language: 'en_US',
+        category: 'MARKETING',
+        status: 'APPROVED',
+        components: [{ type: 'BODY', text: 'Hello' }],
+      },
+    ]);
+    expect(wrapper.get('[data-testid="mobile-template-summary"]').text()).toBe(
+      '2 templates · 1 with pending variables'
+    );
+    const trigger = wrapper.get('[data-testid="mobile-filters-trigger"]');
+    const focus = vi.spyOn(trigger.element, 'focus');
+    expect(trigger.text()).toBe('Filters (0)');
+    await trigger.trigger('click');
+    await flushPromises();
+    const sheet = new DOMWrapper(
+      document.querySelector('[data-testid="mobile-filters-sheet"]')
+    );
+    expect(sheet.attributes('open')).toBeDefined();
+    const filters = wrapper.findAllComponents(FilterDropdown).slice(5);
+    expect(filters).toHaveLength(5);
+    await filters[1].get('button').trigger('click');
+    await flushPromises();
+    const dropdown = filters[1]
+      .getComponent(MenuPopover)
+      .getComponent(DropdownMenu);
+    expect(sheet.element.contains(dropdown.element)).toBe(true);
+    const english = filters[1]
+      .props('options')
+      .find(option => option.value === 'en_US').label;
+    await dropdown
+      .findAll('button')
+      .find(button => button.text().includes(english))
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.getComponent(TemplatesTable).props('total')).toBe(1);
+    expect(
+      wrapper.findAllComponents(FilterDropdown)[1].props('modelValue')
+    ).toBe('en_US');
+    expect(trigger.text()).toBe('Filters (1)');
+    expect(sheet.get('[role="status"]').text()).toBe(
+      '1 templates · 0 with pending variables'
+    );
+    await sheet.get('[aria-pressed="false"]').trigger('click');
+    expect(wrapper.findComponent(TemplatesTable).exists()).toBe(false);
+    expect(wrapper.text()).toContain('WHATSAPP_TEMPLATE_MGMT.NO_RESULTS');
+    await sheet
+      .findAll('button')
+      .find(
+        button =>
+          button.text() === 'WHATSAPP_TEMPLATE_MGMT.MOBILE.CLEAR_FILTERS'
+      )
+      .trigger('click');
+    expect(wrapper.getComponent(TemplatesTable).props('total')).toBe(2);
+    await sheet
+      .findAll('button')
+      .find(
+        button => button.text() === 'WHATSAPP_TEMPLATE_MGMT.MOBILE.SHOW_RESULTS'
+      )
+      .trigger('click');
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="mobile-filters-sheet"]')
+    ).toBeNull();
+    expect(trigger.attributes('aria-expanded')).toBe('false');
+    expect(trigger.text()).toBe('Filters (0)');
+    expect(focus).toHaveBeenCalled();
+    await trigger.trigger('click');
+    await flushPromises();
+    await new DOMWrapper(
+      document.querySelector('[data-testid="mobile-filters-sheet"]')
+    ).trigger('cancel');
+    await flushPromises();
+    expect(trigger.attributes('aria-expanded')).toBe('false');
+    wrapper.unmount();
+  });
+
+  it('opens mobile cards as read-only for agents and hides administrative menus', async () => {
+    role.value = false;
+    const wrapper = await render([
+      {
+        id: '1',
+        name: 'appointment',
+        language: 'es',
+        category: 'UTILITY',
+        status: 'APPROVED',
+        components: [],
+      },
+    ]);
+    const cards = wrapper.get('[data-testid="template-cards"]');
+    expect(cards.find('[aria-haspopup="dialog"]').exists()).toBe(false);
+    await cards.get('article').trigger('keydown.enter');
+    expect(openPreview).toHaveBeenCalledOnce();
+    expect(openForm).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('keeps an empty mobile summary without filters when no templates exist', async () => {
+    const wrapper = await render([]);
+    expect(wrapper.get('[data-testid="mobile-template-summary"]').text()).toBe(
+      '0 templates · 0 with pending variables'
+    );
+    expect(
+      wrapper.find('[data-testid="mobile-filters-trigger"]').exists()
+    ).toBe(false);
+    expect(wrapper.find('[data-testid="template-cards"]').exists()).toBe(false);
     wrapper.unmount();
   });
 });

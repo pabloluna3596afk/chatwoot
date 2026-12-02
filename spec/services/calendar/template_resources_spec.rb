@@ -3,7 +3,8 @@ require 'rails_helper'
 RSpec.describe Calendar::TemplateResources do
   let(:account) { create(:account, locale: 'es') }
   let(:template) do
-    { 'id' => 'remote-1', 'name' => 'confirmacion_v2', 'language' => 'es', 'status' => 'APPROVED', 'category' => 'UTILITY',
+    { 'id' => 'remote-1', 'name' => 'confirmacion_v2', 'language' => 'es', 'status' => 'APPROVED',
+      'category' => 'UTILITY',
       'parameter_format' => 'NAMED', 'components' => [
         { 'type' => 'BODY', 'text' => 'Hola {{nombre}}, cita {{cita}} el {{fecha}} a las {{hora}}.' },
         { 'type' => 'BUTTONS', 'buttons' => %w[Confirmar Reagendar Cancelar].map { |label| { 'type' => 'QUICK_REPLY', 'text' => label } } }
@@ -15,6 +16,17 @@ RSpec.describe Calendar::TemplateResources do
   end
   let(:service) { described_class.new(account: account, function: :confirmation, language: 'es', channel: channel) }
   let(:binding) { service.link!(template_name: template['name'], remote_template_id: template['id']) }
+
+  it 'attaches a destination draft to an existing pending identity without creating another resource' do
+    draft = create(:whatsapp_template_draft, account: account, name: 'cita_confirmacion',
+                                             waba_id: channel.provider_config.fetch('business_account_id'))
+    pending = service.prepare!
+    expect(pending.whatsapp_template_draft_id).to be_nil
+
+    expect { service.prepare!(draft: draft) }.not_to change(CalendarTemplateResource, :count)
+    expect(pending.reload.whatsapp_template_draft).to eq(draft)
+    expect { service.prepare!(draft: draft) }.not_to(change { pending.reload.updated_at })
+  end
 
   it 'requires an explicit link, never adopting a compatible template by a similar name' do
     expect(service.resolve).to be_nil

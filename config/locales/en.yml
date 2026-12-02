@@ -764,6 +764,7 @@ en:
       event_cancelled: This appointment is cancelled and cannot be edited.
       invalid_range: The end time must be after the start time.
       customer_message: 'Your appointment "%{title}" is scheduled for %{start_at}.'
+      customer_rescheduled_message: 'Your appointment "%{title}" was rescheduled for %{start_at}.'
     leadsquared:
       name: 'LeadSquared'
       short_description: 'Sync your contacts and conversations with LeadSquared CRM.'

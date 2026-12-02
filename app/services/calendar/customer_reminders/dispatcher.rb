@@ -61,13 +61,13 @@ class Calendar::CustomerReminders::Dispatcher
   def notice(event)
     Integrations::GoogleCalendar::CustomerNotice.new(
       conversation: event.conversation, record: event, timezone: Integrations::GoogleCalendar::Timezone.for(event.account).name,
-      template_name: Calendar::ActivationKit::REMINDER_TEMPLATE_NAME
+      reason: :reminder
     )
   end
 
   def enqueue(event)
     customer_notice = notice(event)
-    return no_template(event) unless customer_notice.template
+    return no_template(event) unless customer_notice.available?
 
     begin
       create_message(event, customer_notice)
@@ -81,9 +81,10 @@ class Calendar::CustomerReminders::Dispatcher
     # The transaction also rolls back the claim if creating the message fails.
     event.class.transaction(requires_new: true) do
       event.update!(customer_reminder_status: "queued_#{attempt}")
-      customer_notice.deliver!(additional_attributes: {
-                                 'customer_reminder' => { 'start_at' => event.start_at.iso8601(6), 'attempt' => attempt }
-                               })
+      delivered = customer_notice.deliver!(additional_attributes: {
+                                             'customer_reminder' => { 'start_at' => event.start_at.iso8601(6), 'attempt' => attempt }
+                                           })
+      raise 'Calendar customer reminder could not be queued' unless delivered
     end
   end
 

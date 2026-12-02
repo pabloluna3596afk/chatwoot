@@ -165,3 +165,40 @@ export const draftRow = (draft, inboxes) => {
     remoteStatus: currentSubmission(draft)?.remote_status,
   };
 };
+
+// A submitted local copy and its synced mirror are one destination identity.
+// The preparation without a WABA remains an independent, editable source.
+export const consolidateTemplateRows = (drafts, templates, inboxes) => {
+  const remaining = new Set(templates);
+  const rows = drafts.map(draft => {
+    const row = draftRow(draft, inboxes);
+    const submission = currentSubmission(draft);
+    const mirror =
+      draft.waba_id &&
+      submission?.remote_id &&
+      submission.waba_id === draft.waba_id &&
+      templates.find(
+        template =>
+          template.id === submission.remote_id &&
+          template.name === submission.name &&
+          template.language === submission.language &&
+          template.name === draft.name &&
+          template.language === row.language &&
+          template.inboxes.some(
+            inbox =>
+              inbox.provider_config?.business_account_id === draft.waba_id
+          )
+      );
+    if (!mirror) return row;
+    remaining.delete(mirror);
+    return {
+      ...mirror,
+      ...row,
+      remoteStatus: mirror.status,
+      remoteTemplate: mirror,
+      variable_sources: mirror.variable_sources,
+      missing_variables: mirror.missing_variables,
+    };
+  });
+  return [...rows, ...remaining];
+};

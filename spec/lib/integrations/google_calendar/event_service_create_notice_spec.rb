@@ -53,6 +53,17 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
     Redis::Alfred.delete(format(Redis::RedisKeys::CALENDAR_EVENT_LOCK, account_id: account.id, event_id: 'g-1'))
   end
 
+  it 'creates a WhatsApp conversation only when saving an opted-in appointment without a thread' do
+    channel
+    contact.update!(phone_number: '+593990000099')
+    input = { calendar_id: 'cal-1', summary: 'Consulta', start: '2030-01-15T10:00:00-05:00', end: '2030-01-15T10:30:00-05:00',
+              contact_id: contact.id, send_whatsapp_template: true }
+    expect { service.create(input) }.to change(Conversation, :count).by(1)
+    destination = contact.conversations.last
+    expect(connection.calendar_events.last.conversation).to eq(destination)
+    expect(destination.messages.outgoing.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
+  end
+
   it 'sends the approved confirmation template, with the appointment values, when a person books from the conversation' do
     service.create(params.merge(send_to_contact: true))
 
@@ -63,6 +74,17 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
     )
     expect(message.content).to eq('Hola Ana Pérez, tu cita "Consulta" quedó agendada para el 15/01/2030 a las 10:00. ¿Confirmas tu asistencia?')
     expect(message.sender).to eq(user)
+  end
+
+  it 'uses the existing approved template engine when the explicit WhatsApp option is on outside the reply window' do
+    create(:message, conversation: conversation, account: account, inbox: channel.inbox, message_type: :incoming, created_at: 3.days.ago)
+
+    expect { service.create(params.merge(send_whatsapp_template: true, send_to_contact: false)) }.to change(sent_messages, :count).by(1)
+    expect(sent_messages.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
+  end
+
+  it 'treats the explicit WhatsApp opt-out as authoritative over the legacy contact notice option' do
+    expect { service.create(params.merge(send_whatsapp_template: false, send_to_contact: true)) }.not_to change(sent_messages, :count)
   end
 
   it 'does not render what the contact typed as Liquid' do
@@ -114,6 +136,29 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
     service.create(params)
 
     expect { service.update('g-1', params.merge(summary: 'Edited')) }.not_to(change(sent_messages, :count))
+  end
+
+  it 'uses a template instead of free text when a person explicitly notifies an edited appointment' do
+    service.create(params)
+
+    expect do
+      service.update('g-1', params.merge(summary: 'Edited', appointment_status: 'pending_confirmation', send_whatsapp_template: true))
+    end.to change(sent_messages, :count).by(1)
+    expect(sent_messages.last.additional_attributes.dig('template_params', 'name')).to eq('cita_confirmacion')
+  end
+
+  %w[confirmed none].each do |status|
+    it "does not notify a manual appointment saved as #{status}" do
+      service.create(params)
+      expect { service.update('g-1', params.merge(appointment_status: status, send_whatsapp_template: true)) }
+        .not_to change(sent_messages, :count)
+    end
+  end
+
+  it 'creates a manual appointment with an active notice as pending, even if the client supplied confirmed' do
+    result = service.create(params.merge(appointment_status: 'confirmed', send_whatsapp_template: true))
+    expect(result[:appointment_status]).to eq('pending_confirmation')
+    expect(sent_messages.count).to eq(1)
   end
 
   context 'when the template is not approved' do

@@ -18,6 +18,14 @@
     "PARTIAL_FETCH_ERROR": "No se pudieron cargar algunas plantillas de WhatsApp. Inténtalo de nuevo.",
     "LAST_SYNC_ATTEMPT": "Último intento de sincronización: {date}",
     "MORE_INBOXES": "+{n}",
+    "MOBILE": {
+      "FILTERS": "Filtros",
+      "FILTER_COUNT": "Filtros ({n})",
+      "PENDING_COUNT": "{n} con variables pendientes",
+      "CLOSE_FILTERS": "Cerrar filtros",
+      "CLEAR_FILTERS": "Limpiar filtros",
+      "SHOW_RESULTS": "Ver resultados"
+    },
     "FILTERS": {
       "ALL_INBOXES": "Todas las bandejas",
       "ALL_LANGUAGES": "Todos los idiomas",
@@ -400,7 +408,8 @@
         "header": {
           "media": "Revisa el archivo del encabezado y vuelve a adjuntarlo."
         }
-      }
+      },
+      "SOURCE": "Origen · sin destino"
     }
   }
 }

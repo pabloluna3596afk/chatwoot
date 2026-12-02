@@ -27,6 +27,7 @@ const actions = [
       :key="action.key"
       v-tooltip.top="labels[action.key]"
       v-bind="buttonProps"
+      class="dark:bg-n-slate-3 dark:text-n-slate-12 dark:outline-n-slate-7"
       :icon="action.icon"
       :aria-label="labels[action.key]"
       :data-action="action.key"

@@ -58,6 +58,111 @@ RSpec.describe 'Calendar Integration API', type: :request do
 
   after { Redis::Alfred.delete(event_lock_key('stale-1')) }
 
+  describe 'confirmation template preview' do
+    let(:channel) do
+      create(:channel_whatsapp, account: account, provider: 'whatsapp_cloud', sync_templates: false,
+                                validate_provider_config: false, message_templates: [])
+    end
+    let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
+
+    it 'previews the latest conversation by contact without writing' do
+      conversation
+      expect do
+        get "#{base_url}/confirmation_template", params: { contact_id: conversation.contact_id }, headers: admin.create_new_auth_token
+      end.not_to change(Conversation, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('new_conversation' => false, 'mode' => 'template')
+    end
+
+    it 'previews a new WhatsApp conversation without persisting it' do
+      channel
+      contact.update!(phone_number: '+593990000099')
+      expect do
+        get "#{base_url}/confirmation_template", params: { contact_id: contact.id }, headers: admin.create_new_auth_token
+      end.not_to change(Conversation, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('new_conversation' => true, 'mode' => 'template')
+    end
+
+    it 'returns no template while approval is pending and sends no message' do
+      expect do
+        get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+      end.not_to change(Message, :count)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('template' => nil, 'mode' => 'template', 'available' => false,
+                                              'unavailable_reason' => 'window_closed_without_template')
+    end
+
+    it 'explains when the selected conversation is not WhatsApp Cloud' do
+      other_conversation = create(:conversation, account: account)
+      get "#{base_url}/confirmation_template", params: { conversation_id: other_conversation.display_id },
+                                               headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to include('available' => false, 'unavailable_reason' => 'not_whatsapp_cloud')
+    end
+
+    it 'explains a missing destination number even inside the messaging window' do
+      conversation.contact_inbox.update_column(:source_id, '') # rubocop:disable Rails/SkipsModelValidations -- legacy fixture
+      create(:message, account: account, conversation: conversation, message_type: :incoming)
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to include('available' => false, 'unavailable_reason' => 'missing_number')
+    end
+
+    it 'explains that rescheduling requires an open window' do
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id, reason: 'reschedule' },
+                                               headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to include('available' => false, 'unavailable_reason' => 'reschedule_window_closed')
+    end
+
+    it 'explains an invalid linked template without suggesting that the window is closed' do
+      create(:message, account: account, conversation: conversation, message_type: :incoming)
+      account.calendar_template_resources.create!(function: 'confirmation', language: Calendar::TemplateDefinitions.language(account),
+                                                  waba_id: channel.provider_config['business_account_id'], template_name: 'cita_confirmacion',
+                                                  status: 'incompatible')
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+
+      expect(response.parsed_body).to include('mode' => 'free', 'available' => false, 'unavailable_reason' => 'invalid_template')
+    end
+
+    it 'returns free rescheduling copy from the backend without sending or saving anything' do
+      create(:message, account: account, conversation: conversation, message_type: :incoming)
+      expect do
+        get "#{base_url}/confirmation_template",
+            params: { conversation_id: conversation.display_id, reason: 'reschedule' }, headers: admin.create_new_auth_token
+      end.not_to change(Message, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('mode' => 'free', 'available' => true, 'unavailable_reason' => nil)
+      expect(response.parsed_body.dig('template', 'components').first['text']).to include('{{cita}}', '{{fecha}}', '{{hora}}')
+    end
+
+    it 'rejects undocumented notice reasons at the request boundary' do
+      get "#{base_url}/confirmation_template",
+          params: { conversation_id: conversation.display_id, reason: 'anything' }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+
+    it 'denies another account and agents without access to the conversation' do
+      get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: agent.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+      other_account = create(:account)
+      get "/api/v1/accounts/#{other_account.id}/integrations/calendar_connections/confirmation_template",
+          params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
+      expect(response).to have_http_status(:unauthorized)
+    end
+  end
+
+  it 'rejects malformed WhatsApp switches before writing or contacting Google' do
+    ['true', 1, {}, nil].each do |value|
+      post "#{base_url}/events", params: event_params(send_whatsapp_template: value), headers: admin.create_new_auth_token, as: :json
+      expect(response).to have_http_status(:unprocessable_entity)
+    end
+    expect(client).not_to have_received(:create_event)
+    expect(CalendarEvent.count).to eq(0)
+  end
+
   describe 'availability and status request validation' do
     let(:account) { create(:account, locale: 'es') }
 
@@ -366,6 +471,7 @@ RSpec.describe 'Calendar Integration API', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
   end
+
   it 'exposes the calendar zone on both profile bootstrap and account refresh' do
     account.update!(settings: { reporting_timezone: 'Eastern Time (US & Canada)' })
     get '/api/v1/profile', headers: admin.create_new_auth_token

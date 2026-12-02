@@ -65,13 +65,14 @@ import { formatTemplateLabel, templateStatusClasses } from './templateUtils';
 import { defaultLanguage, languageOptions } from './whatsappLanguages';
 
 const props = defineProps({
+  highlight: { type: Boolean, default: false },
   // WhatsApp inboxes for local bindings; creation is limited to Cloud inboxes.
   inboxes: { type: Array, default: () => [] },
   // The templates of the page: a new one starts in the language most of its channel's templates use.
   templates: { type: Array, default: () => [] },
 });
 
-const emit = defineEmits(['saved', 'viewDraft']);
+const emit = defineEmits(['saved', 'viewDraft', 'close']);
 
 const DRAFT_SAVED_TOAST_DURATION = 8000;
 
@@ -856,7 +857,9 @@ const onPanelClosed = () => {
   ) {
     panelRef.value?.open();
     discardDialog.value?.open();
+    return;
   }
+  emit('close');
 };
 const discard = () => {
   savedSnapshot.value = localSnapshot();
@@ -900,7 +903,10 @@ const buttonChoices = computed(() =>
     @close="onPanelClosed"
   >
     <template #header>
-      <div class="flex items-center min-w-0 gap-2">
+      <div
+        class="flex items-center min-w-0 gap-2 rounded-md transition-colors duration-300"
+        :class="{ 'bg-n-brand/10 ring-2 ring-n-brand px-2 py-1': highlight }"
+      >
         <h3 class="text-base font-medium truncate text-n-slate-12">
           {{ drawerTitle }}
         </h3>

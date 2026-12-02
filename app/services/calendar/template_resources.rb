@@ -16,12 +16,7 @@ class Calendar::TemplateResources
   def prepare!(template_name: @legacy_name, draft: nil)
     raise ArgumentError, 'Own WhatsApp Cloud channel required' if @channel && !cloud?
 
-    write_resource do |record|
-      next if record.persisted?
-
-      record.assign_attributes(template_name: template_name, whatsapp_template_draft: draft)
-      record.save!
-    end
+    write_resource { |record| prepare_resource!(record, template_name, draft) }
   end
 
   # An explicit local binding, never automatic adoption by name. Identity and content
@@ -60,6 +55,22 @@ class Calendar::TemplateResources
   end
 
   private
+
+  def prepare_resource!(record, template_name, draft)
+    if record.persisted?
+      attach_pending_draft!(record, template_name, draft)
+      return
+    end
+
+    record.assign_attributes(template_name: template_name, whatsapp_template_draft: draft)
+    record.save!
+  end
+
+  def attach_pending_draft!(record, template_name, draft)
+    return unless record.status_pending? && record.template_name == template_name && record.whatsapp_template_draft_id.nil? && draft
+
+    record.update!(whatsapp_template_draft: draft)
+  end
 
   def link_resource!(record, template_name, remote_template_id, draft, preserve_existing)
     return if preserve_existing_link?(record, remote_template_id, draft, preserve_existing)

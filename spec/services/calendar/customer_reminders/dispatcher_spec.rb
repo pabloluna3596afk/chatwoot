@@ -226,7 +226,7 @@ RSpec.describe Calendar::CustomerReminders::Dispatcher do
   end
 
   it 'isolates a creation failure and stops after three failed attempts' do
-    notice = instance_double(Integrations::GoogleCalendar::CustomerNotice, whatsapp_cloud?: true, template: templates.first)
+    notice = instance_double(Integrations::GoogleCalendar::CustomerNotice, whatsapp_cloud?: true, template: templates.first, available?: true)
     allow(Integrations::GoogleCalendar::CustomerNotice).to receive(:new).and_return(notice)
     allow(notice).to receive(:deliver!).and_raise(ActiveRecord::RecordInvalid)
     4.times { described_class.new.perform }

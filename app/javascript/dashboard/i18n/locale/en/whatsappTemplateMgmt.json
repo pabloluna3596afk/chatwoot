@@ -22,6 +22,14 @@
     "STATUSES": {
       "UNSUBMITTED": "Not submitted for WhatsApp approval"
     },
+    "MOBILE": {
+      "FILTERS": "Filters",
+      "FILTER_COUNT": "Filters ({n})",
+      "PENDING_COUNT": "{n} with pending variables",
+      "CLOSE_FILTERS": "Close filters",
+      "CLEAR_FILTERS": "Clear filters",
+      "SHOW_RESULTS": "Show results"
+    },
     "FILTERS": {
       "ALL_INBOXES": "All inboxes",
       "ALL_LANGUAGES": "All languages",
@@ -400,7 +408,8 @@
         "header": {
           "media": "Check the header file and attach it again."
         }
-      }
+      },
+      "SOURCE": "Source · no destination"
     }
   }
 }

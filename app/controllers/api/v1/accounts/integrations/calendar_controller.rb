@@ -41,6 +41,21 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     render json: invitation_payload
   end
 
+  def confirmation_template
+    reason = params.fetch(:reason, 'confirmation')
+    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless %w[confirmation cancellation reschedule].include?(reason)
+
+    conversation, contact = confirmation_destination
+    preview = if conversation
+                notice_preview(conversation, reason)
+              else
+                { available: false, unavailable_reason: 'no_whatsapp_inbox', template: nil }
+              end
+    render json: preview.merge(contact: contact.as_json(only: [:id, :name, :email, :phone_number]))
+  rescue StandardError => e
+    render_calendar_error(e)
+  end
+
   def update_invitation
     template = params[:template].to_s.strip
     unknown = Integrations::GoogleCalendar::InvitationText.unknown_tokens(template)
@@ -143,6 +158,44 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
   private
 
+  def confirmation_destination
+    id = params[:contact_id] || params[:conversation_id]
+    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless id.is_a?(String) && id.match?(/\A[1-9]\d*\z/)
+
+    if params[:contact_id]
+      contact = Current.account.contacts.find(id)
+      conversation = Integrations::GoogleCalendar::NoticeDestination.new(account: Current.account, user: Current.user, contact: contact).resolve
+      return [conversation, contact]
+    end
+
+    conversation = Current.account.conversations.find_by!(display_id: id)
+    authorize conversation, :show?
+    [conversation, conversation.contact]
+  end
+
+  def notice_preview(conversation, reason)
+    notice = Integrations::GoogleCalendar::CustomerNotice.new(
+      conversation: conversation, record: CalendarEvent.new(summary: '', start_at: Time.current),
+      timezone: Integrations::GoogleCalendar::Timezone.for(Current.account).name, reason: reason
+    )
+    # Return the same source body/actions used by delivery; the browser only fills appointment values.
+    template = notice.preview_template
+    window_open = Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
+    unavailable_reason = notice_unavailable_reason(conversation, notice, template, reason, window_open)
+    { template: template&.slice('id', 'name', 'language', 'category', 'status', 'components', 'parameter_format'),
+      mode: reason == 'reschedule' || window_open ? 'free' : 'template',
+      available: unavailable_reason.nil?, unavailable_reason: unavailable_reason, new_conversation: conversation.new_record? }
+  end
+
+  def notice_unavailable_reason(conversation, notice, template, reason, window_open)
+    return 'not_whatsapp_cloud' unless notice.whatsapp_cloud?
+    return 'missing_number' if conversation.contact_inbox.source_id.blank?
+    return 'reschedule_window_closed' if reason == 'reschedule' && !window_open
+    return unless template.nil?
+
+    window_open ? 'invalid_template' : 'window_closed_without_template'
+  end
+
   def ensure_google_configured
     return if Integrations::GoogleCalendar::Oauth.configured?
 
@@ -222,11 +275,13 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
   end
 
   def time_min
-    permitted_params[:time_min].presence || Time.current.beginning_of_week(:monday).utc.iso8601
+    permitted_params[:time_min].presence || Time.current.in_time_zone(Integrations::GoogleCalendar::Timezone.for(Current.account))
+                                                .beginning_of_week(:monday).utc.iso8601
   end
 
   def time_max
-    permitted_params[:time_max].presence || Time.current.end_of_week(:monday).utc.iso8601
+    permitted_params[:time_max].presence || Time.current.in_time_zone(Integrations::GoogleCalendar::Timezone.for(Current.account))
+                                                .end_of_week(:monday).utc.iso8601
   end
 
   def render_calendar_error(error)
@@ -314,11 +369,14 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     params.permit(
       :id, :connection_id, :calendar_id, :event_id, :time_min, :time_max, :heartbeat,
       :summary, :start, :end, :etag, :contact_id, :conversation_id, :include_meet, :send_to_contact,
-      :attendee_email, :all, :note, :idempotency_key, :appointment_status, :description
+      :attendee_email, :all, :note, :idempotency_key, :appointment_status, :description, :send_whatsapp_template
     )
   end
 
   def event_params
+    if params.key?(:send_whatsapp_template) && [true, false].exclude?(params[:send_whatsapp_template])
+      raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input'
+    end
     # Strong parameters drops arrays/objects for scalar keys; reject them rather than treating them as absent.
     if params.key?(:appointment_status) && !params[:appointment_status].is_a?(String)
       raise Integrations::GoogleCalendar::EventService::InvalidAppointmentStatus

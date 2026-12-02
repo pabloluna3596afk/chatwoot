@@ -31,7 +31,8 @@ class Whatsapp::TemplateBackgroundTask
       status: status, phase: phase_for(status, submission),
       updated_at: submission.updated_at.iso8601, version: submission.updated_at.to_f, detail: detail,
       link: { label: I18n.t('background_tasks.whatsapp_template.link', locale: account.locale),
-              route: { name: 'settings_templates', params: { accountId: account.id }, query: { q: submission.name } } }
+              route: { name: 'settings_templates', params: { accountId: account.id },
+                       query: { draft: submission.whatsapp_template_draft_id.to_s } } }
     }
   end
 

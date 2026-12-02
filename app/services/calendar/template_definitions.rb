@@ -54,4 +54,17 @@ class Calendar::TemplateDefinitions
   def self.definition(function, language)
     DEFINITIONS.fetch(FUNCTIONS.fetch(function.to_s)).fetch(language)
   end
+
+  def self.button_labels(template, function, language)
+    buttons = Array(template&.dig('components')).find { |component| component['type'] == 'BUTTONS' }
+    labels = Array(buttons&.fetch('buttons', [])).pluck('text')
+    buttons ? labels : definition(function, language).fetch(:buttons)
+  end
+
+  def self.free_form_body(function, language)
+    return definition(function, language).fetch(:body) if %w[cancellation reminder].include?(function.to_s)
+
+    key = function.to_s == 'booking' ? 'customer_message' : 'customer_rescheduled_message'
+    I18n.t("integration_apps.calendars.#{key}", locale: language, title: '{{cita}}', start_at: '{{fecha}} {{hora}}')
+  end
 end

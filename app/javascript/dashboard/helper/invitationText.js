@@ -1,3 +1,5 @@
+import { addDaysKey, todayKey, TIMEZONE } from './calendarTime';
+
 // The text of the invitation of an appointment (what the customer reads in the Google Calendar event), in the dashboard:
 // the variables it can use and the same filling-in the server does (Integrations::GoogleCalendar::InvitationText), so the
 // preview shows what will be sent. Keep both in step.
@@ -108,10 +110,12 @@ export const invitationValues = ({
 };
 
 // Made-up values for the settings preview.
-export const sampleValues = (locale = 'es', location = '') => {
-  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
+export const sampleValues = (
+  locale = 'es',
+  location = '',
+  timezone = TIMEZONE
+) => {
+  const tomorrow = addDaysKey(todayKey(new Date(), timezone), 1);
   return invitationValues({
     contactName: 'Ana Pérez',
     contactEmail: 'ana@ejemplo.com',

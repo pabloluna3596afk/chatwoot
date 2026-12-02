@@ -8,8 +8,6 @@ require 'uri'
 # it waits (or is dropped if the appointment starts first).
 class Captain::AppointmentReminders::Sender
   CONFIRMED = 'confirmed'.freeze
-  # The texts of a template saved before the variables could be chosen: numbered variables in a fixed order.
-  LEGACY_TEMPLATE_PARAMS = Captain::AppointmentReminders::Readiness::LEGACY_TEMPLATE_PARAMS
 
   def initialize(reminder, now: Time.current)
     @reminder = reminder
@@ -19,10 +17,10 @@ class Captain::AppointmentReminders::Sender
   # Returns :sent, :skipped or :waiting.
   def perform
     event.with_lock do
-      return :skipped unless reminder.reload.pending?
-      return :waiting if reminder.scheduled_at > now
-      return skip('event_gone') unless upcoming_event?
-      return :waiting unless Calendar::ConnectionStatus.active?(event, context: 'captain_reminder_delivery') && refresh_event
+      next :skipped unless reminder.reload.pending?
+      next :waiting if reminder.scheduled_at > now
+      next skip('event_gone') unless upcoming_event?
+      next :waiting unless Calendar::ConnectionStatus.active?(event, context: 'captain_reminder_delivery') && refresh_event
 
       reminder.with_lock { deliver }
     end
@@ -79,8 +77,8 @@ class Captain::AppointmentReminders::Sender
     @zone ||= Integrations::GoogleCalendar::Timezone.for(account)
   end
 
-  def translate(key, **options)
-    I18n.t("captain.appointment_reminders.#{key}", locale: locale, assistant: assistant.name, **options)
+  def translate(key, **)
+    I18n.t("captain.appointment_reminders.#{key}", locale: locale, assistant: assistant.name, **)
   end
 
   def button_label(button)
@@ -94,12 +92,7 @@ class Captain::AppointmentReminders::Sender
 
   # Far ahead: "te recordamos tu cita ... para el jueves 1 de octubre, 11:30"; close: "tu cita es en unas 3 horas (...)".
   def reminder_text
-    hours = settings.hours_before(reminder.kind)
-    key = if delayed? || hours >= 24 then 'reminder_far'
-          elsif hours == 1 then 'reminder_near_one'
-          else 'reminder_near'
-          end
-    translate(key, name: conversation.contact.name, title: event.summary, when: when_label, hours: hours)
+    customer_notice.text
   end
 
   def delayed?
@@ -152,9 +145,7 @@ class Captain::AppointmentReminders::Sender
   end
 
   def deliver_reserved_template(entry, cap)
-    drops = Captain::TemplateMessage.drops(conversation, assistant, appointment: appointment_format.drop)
-    payload, text = Captain::TemplateMessage.build(entry, settings.template_reminder['processed_params'], drops,
-                                                   fallback: LEGACY_TEMPLATE_PARAMS)
+    payload, text = customer_notice.template_copy(entry)
     create_message(text, additional_attributes: { template_params: payload })
     finish
   rescue Variables::DeliveryRenderer::Error => e
@@ -172,14 +163,21 @@ class Captain::AppointmentReminders::Sender
   # {{ appointment.date }} "jueves 1 de octubre", {{ appointment.time }} "11:30", {{ appointment.datetime }}
   # "jueves 1 de octubre, 11:30" and {{ appointment.title }}, in the language and timezone of the account.
   def create_message(content, **attributes)
+    additional_attributes = attributes.delete(:additional_attributes) || {}
+    metadata = attributes[:private] ? {} : customer_notice.message_attributes(additional_attributes)
     message = conversation.messages.build(
       message_type: :outgoing, account_id: account.id, inbox_id: conversation.inbox_id, sender: assistant,
-      content: content, preserve_waiting_since: true, **attributes
+      content: content, preserve_waiting_since: true,
+      additional_attributes: additional_attributes.merge(metadata), **attributes
     )
-    message.variables_resolved! if attributes[:additional_attributes]&.with_indifferent_access&.key?(:template_params)
+    message.variables_resolved! if additional_attributes.with_indifferent_access.key?(:template_params)
     message.save!
-    @template_message_created = true if attributes[:additional_attributes]&.with_indifferent_access&.key?(:template_params)
+    @template_message_created = true if additional_attributes.with_indifferent_access.key?(:template_params)
     message
+  end
+
+  def customer_notice
+    @customer_notice ||= Captain::AppointmentReminders::CustomerNotice.new(reminder, now: now)
   end
 
   def finish

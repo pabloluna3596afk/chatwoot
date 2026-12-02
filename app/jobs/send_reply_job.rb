@@ -19,6 +19,8 @@ class SendReplyJob < ApplicationJob
     message = Message.find(message_id)
     return Calendar::CustomerReminders::Delivery.new(message).perform if message.additional_attributes['customer_reminder'].present?
 
+    return Calendar::CustomerNoticeDelivery.new(message).perform if message.additional_attributes['calendar_notice'].present?
+
     channel_name = message.conversation.inbox.channel.class.to_s
 
     Captain::Conversation::AgentMessageTranslationService.new(message: message).perform if message.content_attributes['translation_pending']

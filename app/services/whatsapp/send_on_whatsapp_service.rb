@@ -12,11 +12,35 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
     end
     return send_contact_info_request if contact_info_request?
 
-    return send_session_message if message.conversation.can_reply?
+    return perform_calendar_notice if message.additional_attributes['calendar_notice'].present?
+    return send_session_message if conversation.can_reply?
 
     message.update!(status: :failed, external_error: I18n.t('errors.whatsapp.message_outside_messaging_window'))
   rescue CustomExceptions::WhatsappContactInfoRequestError => e
     message.update!(status: :failed, external_error: e.message)
+  end
+
+  def perform_calendar_notice
+    return send_calendar_template_fallback unless Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
+
+    send_calendar_session_message
+  end
+
+  def send_calendar_session_message
+    send_session_message
+    return unless message.source_id.blank? && message.additional_attributes['calendar_notice_error_code'] == 131_047
+
+    send_calendar_template_fallback
+  end
+
+  def send_calendar_template_fallback
+    return send_template_message if Integrations::GoogleCalendar::CustomerNotice.fallback!(message)
+
+    fail_calendar_notice
+  end
+
+  def fail_calendar_notice
+    message.update!(status: :failed, external_error: I18n.t('errors.whatsapp.message_outside_messaging_window'))
   end
 
   def send_contact_info_request
@@ -77,3 +101,5 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
     end
   end
 end
+
+Whatsapp::SendOnWhatsappService.prepend_mod_with('Whatsapp::SendOnWhatsappService')

@@ -1,6 +1,6 @@
 # What a customer does to an appointment by tapping a quick-reply button of the confirmation template of the activation kit
 # (Calendar::ActivationKit): Confirm confirms it, Cancel cancels it (Google included) and Reschedule asks the team for a new
-# time without touching it. Called by the WhatsApp incoming flow for `button` messages only.
+# time without touching it. Called by the WhatsApp incoming flow for template and interactive button replies.
 #
 # Which appointment: the one the template message was sent for (`calendar_event_id`, saved by CustomerNotice). Meta says which
 # message the button belongs to (`context`); without it, the latest template message of the conversation.
@@ -19,10 +19,15 @@ class Calendar::TemplateButtonReply
     notice = template_message
     answer = notice && answer_from(@message.content, notice)
     record = answer && appointment_of(notice)
-    return if record.blank? || notice.additional_attributes['customer_answer'] == answer.to_s
+    return if record.blank?
 
-    I18n.with_locale(@conversation.account.locale) do
-      remember(notice, answer) unless respond(answer, record) == :failed
+    record.with_lock do
+      notice.reload
+      next if notice.additional_attributes['customer_answer'] == answer.to_s
+
+      I18n.with_locale(@conversation.account.locale) do
+        remember(notice, answer) unless respond(answer, record) == :failed
+      end
     end
   rescue StandardError => e
     Rails.logger.error("Calendar template button failed: #{e.class}")
@@ -51,14 +56,18 @@ class Calendar::TemplateButtonReply
   end
 
   def template_message
-    reply_to = @message.content_attributes['in_reply_to']
+    attributes = @message.content_attributes
+    reply_to = attributes['in_reply_to']
     scope = @conversation.messages.where(message_type: :outgoing)
-    if reply_to.present?
+    if attributes['in_reply_to_external_id'].present?
+      return if reply_to.blank?
+
       notice = scope.find_by(id: reply_to)
       return notice if template_notice?(notice)
 
       return
     end
+    return if attributes['in_reply_to'].present?
 
     scope.where("additional_attributes -> 'template_params' ->> 'name' IN (?) OR " \
                 "(content_attributes #>> '{}')::jsonb -> 'calendar_template_resource' ->> 'function' IN (?)",
@@ -88,14 +97,17 @@ class Calendar::TemplateButtonReply
   end
 
   def on_confirm(record)
-    record.with_lock do
-      return if record.appointment_status == 'confirmed'
+    changed = record.with_lock do
+      next false if record.appointment_status == 'confirmed'
 
       before = record.appointment_status
       record.update!(appointment_status: 'confirmed')
       record.activities.create!(account_id: record.account_id, user: nil, action: 'updated',
                                 details: { 'appointment_status' => [before, 'confirmed'], 'source' => 'customer' })
+      true
     end
+    return unless changed
+
     say(:customer_confirmed, record)
   end
 

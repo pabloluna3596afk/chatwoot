@@ -47,6 +47,31 @@ afterEach(() => {
   i18n.global.locale.value = 'en';
 });
 
+it('uses an explicit domain catalog without offering unsupported attributes or fetching the message catalog', async () => {
+  const wrapper = mountPicker({
+    valueFormat: 'alias',
+    bindings: [
+      {
+        id: 'invitation.hora',
+        name: 'hora',
+        label: 'Appointment time',
+        scope: 'appointment',
+        readable: true,
+        reference: { kind: 'system', path: 'invitation.hora' },
+        expression: '{{hora}}',
+      },
+    ],
+  });
+  await flushPromises();
+  expect(VariablesAPI.catalog).not.toHaveBeenCalled();
+  expect(wrapper.getComponent(ComboBox).props('options')).toEqual([
+    { value: 'hora', label: 'Appointment time (hora)', group: 'appointment' },
+  ]);
+  expect(
+    wrapper.find('[data-testid="variable-create-attribute"]').exists()
+  ).toBe(false);
+});
+
 it('uses one shared request for the same account/surface and isolates other accounts and surfaces', async () => {
   mountPicker();
   mountPicker();
