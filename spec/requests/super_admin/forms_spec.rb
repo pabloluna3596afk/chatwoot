@@ -8,11 +8,14 @@ RSpec.describe 'Super Admin resource forms', type: :request do
   around do |example|
     # Production falls back to English for untranslated strings and date formats.
     backend = I18n.backend
+    faker_locale = Faker::Config.own_locale
+    Faker::Config.locale = :en
     fallbacks = I18n.fallbacks
     I18n.backend = backend.dup.extend(I18n::Backend::Fallbacks)
     I18n.fallbacks = I18n::Locale::Fallbacks.new(:en)
     I18n.with_locale(locale) { example.run }
   ensure
+    Faker::Config.locale = faker_locale
     I18n.backend = backend
     I18n.fallbacks = fallbacks
   end
