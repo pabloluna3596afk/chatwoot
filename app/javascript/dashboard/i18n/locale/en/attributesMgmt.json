@@ -126,7 +126,8 @@
         "PLACE_HOLDER": "Please type {attributeName} to confirm",
         "MESSAGE": "Deleting will remove the custom attribute",
         "YES": "Delete ",
-        "NO": "Cancel"
+        "NO": "Cancel",
+        "INPUT_LABEL": "Attribute name to confirm"
       }
     },
     "DUPLICATE": {
@@ -134,7 +135,9 @@
       "API": {
         "SUCCESS_MESSAGE": "Custom Attribute duplicated successfully.",
         "ERROR_MESSAGE": "Could not duplicate custom attribute. Please try again."
-      }
+      },
+      "NAME": "{name} (copy)",
+      "NAME_NUMBERED": "{name} (copy {n})"
     },
     "EDIT": {
       "TITLE": "Edit Custom Attribute",
@@ -161,7 +164,8 @@
         "NAME": "Name",
         "DESCRIPTION": "Description",
         "TYPE": "Type",
-        "KEY": "Key"
+        "KEY": "Key",
+        "ACTIONS": "Actions"
       },
       "BUTTONS": {
         "EDIT": "Edit",
@@ -202,7 +206,7 @@
       "CURRENCY_FIXED": "Fixed currency",
       "CURRENCY_UNIT": "Fixed currency (required)",
       "CURRENCY_REQUIRED": "Enter a fixed currency or select a currency attribute before saving.",
-      "PERCENT_HELP": "Values are expressed as percentages. You can specify a unit if you need to distinguish scales.",
+      "PERCENT_HELP": "Values are percentages (%). For example, enter 15 for 15%.",
       "COPILOT_LABEL": "Allow queries in Copilot",
       "COPILOT_HELP": "Let Copilot calculate, count and group this data within the agent's permissions. Enabling this does not run calculations or use credits."
     },
@@ -247,6 +251,17 @@
         "mL": "Millilitres (mL)",
         "m3": "Cubic metres (m³)"
       }
+    },
+    "API_ERRORS": {
+      "ATTRIBUTE_KEY": "The key is already in use, invalid or reserved. Choose another key.",
+      "ATTRIBUTE_DISPLAY_NAME": "Enter a display name.",
+      "FEATURED": "The maximum number of featured attributes has been reached for this model.",
+      "FORMULA": "Check the formula operation and source attribute.",
+      "ANALYTICS_UNIT": "Check the unit: use a fixed unit or an eligible attribute from the same model. Currency analytics requires a unit.",
+      "AI_ELIGIBLE": "Copilot queries require a scalar contact or conversation attribute.",
+      "FORBIDDEN": "You do not have permission to change custom attributes.",
+      "NOT_FOUND": "This attribute no longer exists. Refresh the list.",
+      "INVALID_ANALYTICS": "Check the currency or unit settings before saving."
     }
   }
 }

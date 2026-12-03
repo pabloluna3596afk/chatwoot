@@ -2,12 +2,12 @@
   "ATTRIBUTES_MGMT": {
     "HEADER": "Atributos personalizados",
     "HEADER_BTN_TXT": "Añadir atributo personalizado",
-    "LOADING": "Obtener atributos personalizados",
-    "DESCRIPTION": "Un atributo personalizado rastrea detalles adicionales sobre tus contactos o conversaciones, como el plan de suscripción o la fecha de su primera compra. Puede agregar diferentes tipos de atributos personalizados, como textos, listas o números, para capturar la información específica que necesita.",
-    "LEARN_MORE": "Aprende más sobre los atributos personalizados",
+    "LOADING": "Cargando atributos personalizados",
+    "DESCRIPTION": "Un atributo personalizado guarda detalles adicionales sobre contactos, empresas o conversaciones, como el plan de suscripción o la fecha de la primera compra. Permite registrar la información necesaria mediante textos, listas o números.",
+    "LEARN_MORE": "Más información sobre los atributos personalizados",
     "COUNT": "{n} atributo | {n} atributos",
     "SEARCH_PLACEHOLDER": "Buscar atributos...",
-    "NO_RESULTS": "No se encontraron atributos que coincidan con tu búsqueda",
+    "NO_RESULTS": "No se encontraron atributos que coincidan con la búsqueda",
     "ALL_CATEGORIES": "Todas las categorías",
     "UNCATEGORIZED": "Sin categoría",
     "ATTRIBUTE_MODELS": {
@@ -31,8 +31,13 @@
       "CATEGORY": {
         "LABEL": "Categoría",
         "PLACEHOLDER": "ej. Facturación, Envíos",
-        "HELP": "Opcional. Agrupa este atributo en la barra lateral de la conversación."
-      }
+        "HELP": "Opcional. Agrupa este atributo en la lista de ajustes de atributos personalizados."
+      },
+      "INTRO": "Define los datos que se guardarán y cómo se utilizarán.",
+      "DETAILS": "Detalles del atributo",
+      "USAGE": "Uso del atributo",
+      "ADVANCED": "Opciones avanzadas",
+      "KEY_HELP": "Se genera a partir del nombre. Las integraciones y la API usan esta clave; no se puede cambiar después de crear el atributo."
     },
     "FEATURED": {
       "LABEL": "Mostrar como distintivo",
@@ -70,16 +75,16 @@
         },
         "MODEL": {
           "LABEL": "Aplicar a",
-          "PLACEHOLDER": "Por favor, seleccione uno",
+          "PLACEHOLDER": "Seleccionar un modelo",
           "ERROR": "Modelo requerido"
         },
         "TYPE": {
           "LABEL": "Tipo",
-          "PLACEHOLDER": "Por favor, seleccione un tipo",
+          "PLACEHOLDER": "Seleccionar un tipo",
           "ERROR": "Tipo es requerido",
           "LIST": {
             "LABEL": "Lista de valores",
-            "PLACEHOLDER": "Por favor ingrese el valor y presione la tecla Enter",
+            "PLACEHOLDER": "Introduce un valor y pulsa Enter",
             "ERROR": "Debe tener al menos un valor"
           }
         },
@@ -90,24 +95,24 @@
           "IN_VALID": "Clave inválida"
         },
         "REGEX_PATTERN": {
-          "LABEL": "Patrón de Regex",
-          "PLACEHOLDER": "Por favor, introduzca el patrón de regex de atributo personalizado. (Opcional)"
+          "LABEL": "Expresión regular",
+          "PLACEHOLDER": "Introduce una expresión regular (opcional)"
         },
         "REGEX_CUE": {
-          "LABEL": "Pista de regex",
-          "PLACEHOLDER": "Por favor ingrese la pista de patrones regex. (opcional)"
+          "LABEL": "Ayuda de la expresión regular",
+          "PLACEHOLDER": "Introduce una ayuda para el formato esperado (opcional)"
         },
         "ENABLE_REGEX": {
-          "LABEL": "Habilitar validación regex"
+          "LABEL": "Validar con una expresión regular"
         },
         "BADGES": {
-          "PRE_CHAT": "Pre-chat",
+          "PRE_CHAT": "Antes del chat",
           "RESOLUTION": "Resolución"
         }
       },
       "API": {
-        "SUCCESS_MESSAGE": "Atributo personalizado añadido correctamente!",
-        "ERROR_MESSAGE": "No se pudo crear un atributo personalizado. Por favor, inténtalo de nuevo más tarde."
+        "SUCCESS_MESSAGE": "Atributo personalizado añadido correctamente.",
+        "ERROR_MESSAGE": "No se pudo crear el atributo personalizado. Inténtalo de nuevo más tarde."
       }
     },
     "DELETE": {
@@ -117,11 +122,12 @@
         "ERROR_MESSAGE": "No se pudo eliminar el atributo personalizado. Inténtalo de nuevo."
       },
       "CONFIRM": {
-        "TITLE": "¿Está seguro que quiere borrar - {attributeName}?",
-        "PLACE_HOLDER": "Por favor, escriba {attributeName} para confirmar",
-        "MESSAGE": "Borrar, eliminará el atributo personalizado",
+        "TITLE": "¿Eliminar {attributeName}?",
+        "PLACE_HOLDER": "Escribe {attributeName} para confirmar",
+        "MESSAGE": "Se eliminará el atributo personalizado.",
         "YES": "Eliminar ",
-        "NO": "Cancelar"
+        "NO": "Cancelar",
+        "INPUT_LABEL": "Nombre del atributo para confirmar"
       }
     },
     "EDIT": {
@@ -130,7 +136,7 @@
       "TYPE": {
         "LIST": {
           "LABEL": "Lista de valores",
-          "PLACEHOLDER": "Por favor ingrese el valor y presione la tecla Enter"
+          "PLACEHOLDER": "Introduce un valor y pulsa Enter"
         }
       },
       "API": {
@@ -149,7 +155,8 @@
         "NAME": "Nombre",
         "DESCRIPTION": "Descripción",
         "TYPE": "Tipo",
-        "KEY": "Clave"
+        "KEY": "Clave",
+        "ACTIONS": "Acciones"
       },
       "BUTTONS": {
         "EDIT": "Editar",
@@ -161,19 +168,19 @@
         "NOT_FOUND": "No hay atributos personalizados configurados"
       },
       "REGEX_PATTERN": {
-        "LABEL": "Patrón de Regex",
-        "PLACEHOLDER": "Por favor, introduzca el patrón de regex de atributo personalizado. (Opcional)"
+        "LABEL": "Expresión regular",
+        "PLACEHOLDER": "Introduce una expresión regular (opcional)"
       },
       "REGEX_CUE": {
-        "LABEL": "Pista de regex",
-        "PLACEHOLDER": "Por favor ingrese la pista de patrones regex. (opcional)"
+        "LABEL": "Ayuda de la expresión regular",
+        "PLACEHOLDER": "Introduce una ayuda para el formato esperado (opcional)"
       },
       "ENABLE_REGEX": {
-        "LABEL": "Habilitar validación regex"
+        "LABEL": "Validar con una expresión regular"
       }
     },
     "BADGES": {
-      "PRE_CHAT": "Pre-chat",
+      "PRE_CHAT": "Antes del chat",
       "RESOLUTION": "Resolución"
     },
     "ANALYTICS": {
@@ -190,14 +197,71 @@
       "CURRENCY_FIXED": "Moneda fija",
       "CURRENCY_UNIT": "Moneda fija (requerida)",
       "CURRENCY_REQUIRED": "Indica una moneda fija o selecciona un atributo de moneda antes de guardar.",
-      "PERCENT_HELP": "Los valores se expresan como porcentajes. Si necesitas distinguir escalas, puedes indicar una unidad."
+      "PERCENT_HELP": "Los valores son porcentajes (%). Por ejemplo, 15 representa el 15 %.",
+      "COPILOT_LABEL": "Permitir consultas en Copilot",
+      "COPILOT_HELP": "Permite a Copilot calcular, contar y agrupar estos datos según los permisos del agente. Activar esta opción no ejecuta cálculos ni consume créditos."
     },
     "DUPLICATE": {
       "TOOLTIP": "Duplicar",
       "API": {
         "SUCCESS_MESSAGE": "Atributo personalizado duplicado con éxito.",
         "ERROR_MESSAGE": "No se pudo duplicar el atributo personalizado. Inténtalo de nuevo."
+      },
+      "NAME": "{name} (copia)",
+      "NAME_NUMBERED": "{name} (copia {n})"
+    },
+    "UNITS": {
+      "CURRENCY": "¿Qué moneda usan estos importes?",
+      "CURRENCY_PLACEHOLDER": "Seleccionar una moneda",
+      "MEASURE": "¿Qué mide este número?",
+      "UNIT": "Unidad de medida",
+      "CUSTOM": "Nombre de la unidad",
+      "CUSTOM_PLACEHOLDER": "p. ej., cajas, puntos",
+      "PERCENT": "Los valores son porcentajes (%). Por ejemplo, 15 representa el 15 %.",
+      "EXAMPLE": "Ejemplo: {value} se interpreta como {value} {unit}. Los valores no se convierten.",
+      "ADVANCED": "Más opciones de unidad",
+      "VARIABLE": "La unidad varía entre registros",
+      "REFERENCE": "Atributo que contiene la moneda o unidad",
+      "REFERENCE_HELP": "Selecciona otro atributo disponible para Copilot del mismo contacto o conversación. Los cálculos mantienen separadas las unidades diferentes; no las convierten.",
+      "MEASURES": {
+        "QUANTITY": "Cantidad (sin unidad)",
+        "WEIGHT": "Peso",
+        "DISTANCE": "Distancia",
+        "DURATION": "Duración",
+        "VOLUME": "Volumen",
+        "OTHER": "Otra magnitud"
+      },
+      "LABELS": {
+        "kg": "Kilogramos (kg)",
+        "g": "Gramos (g)",
+        "lb": "Libras (lb)",
+        "oz": "Onzas (oz)",
+        "t": "Toneladas (t)",
+        "m": "Metros (m)",
+        "km": "Kilómetros (km)",
+        "cm": "Centímetros (cm)",
+        "mm": "Milímetros (mm)",
+        "mi": "Millas (mi)",
+        "ft": "Pies (ft)",
+        "min": "Minutos (min)",
+        "h": "Horas (h)",
+        "s": "Segundos (s)",
+        "day": "Días",
+        "L": "Litros (L)",
+        "mL": "Mililitros (mL)",
+        "m3": "Metros cúbicos (m³)"
       }
+    },
+    "API_ERRORS": {
+      "ATTRIBUTE_KEY": "La clave ya existe, no es válida o está reservada. Elige otra clave.",
+      "ATTRIBUTE_DISPLAY_NAME": "Introduce un nombre visible.",
+      "FEATURED": "Se alcanzó el máximo de atributos destacados para este modelo.",
+      "FORMULA": "Revisa la operación y el atributo de origen de la fórmula.",
+      "ANALYTICS_UNIT": "Revisa la unidad: usa una unidad fija o un atributo apto del mismo modelo. El análisis monetario requiere una unidad.",
+      "AI_ELIGIBLE": "Las consultas de Copilot requieren un atributo escalar de contacto o conversación.",
+      "FORBIDDEN": "No tienes permiso para modificar atributos personalizados.",
+      "NOT_FOUND": "Este atributo ya no existe. Actualiza la lista.",
+      "INVALID_ANALYTICS": "Revisa la configuración de moneda o unidad antes de guardar."
     }
   }
 }
