@@ -46,6 +46,30 @@ RSpec.describe Captain::Copilot::AttributeAnalytics do
     expect(statements.grep(/SUM\(.*custom_attributes/i)).to be_empty
   end
 
+  it 'adds raw presentation metadata without changing canonical filters, predicates or legacy display strings' do
+    query['filters'] = { 'date_field' => 'created_at', 'since' => '2026-01-01' }
+    query['aggregate']['predicates'] = [{ 'definition_id' => definition.id, 'operator' => 'gte', 'value' => 0 }]
+    canonical = query.deep_dup
+
+    service.create(query)
+
+    card = analytics.approval_card.message['approval']
+    expect(card['values']['resource']).to eq('conversations')
+    expect(card['query_summary']).to include(
+      'measure' => 'sum',
+      'dimensions' => [definition.attribute_display_name, dimension.attribute_display_name],
+      'filters' => ['Date field: created_at', 'Since: 2026-01-01', "#{definition.attribute_display_name}: Gte 0"],
+      'filter_details' => [
+        { 'key' => 'date_field', 'value' => 'created_at' },
+        { 'key' => 'since', 'value' => '2026-01-01' },
+        { 'label' => definition.attribute_display_name, 'operator' => 'gte', 'value' => 0 }
+      ]
+    )
+    expect(analytics.context.fetch('query')).to include(canonical)
+    expect(query).to eq(canonical)
+    expect(account.current_usage_period.copilot_responses_consumed).to eq(1)
+  end
+
   it 'executes the persisted query after explicit approval and charges exactly once even after job replay' do
     service.create(query)
     turn.release!(:awaiting_background_run)

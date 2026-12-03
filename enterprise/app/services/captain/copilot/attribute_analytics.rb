@@ -91,21 +91,31 @@ class Captain::Copilot::AttributeAnalytics
   end
 
   def approval_payload(query, summary, approval_run)
+    details = approval_filter_details(query)
     {
       status: 'awaiting_approval', action: 'attribute_analytics', summary: 'ATTRIBUTE_ANALYTICS', count: 1, targets: [],
       values: { units: Captain::Copilot::Aggregation::Attributes::EXTRA_UNITS, resource: query.fetch('resource'), attribute: summary[:attribute] },
-      query_summary: summary.merge(filters: approval_filters(query), from: query['from'], exclude_from: query['exclude_from'], as_of: query['as_of']),
+      query_summary: summary.merge(filters: approval_filters(details), filter_details: details, from: query['from'],
+                                   exclude_from: query['exclude_from'], as_of: query['as_of']),
       expires_at: (approval_run.created_at + CopilotRun::Action::APPROVAL_TTL).to_i
     }
   end
 
-  def approval_filters(query)
+  def approval_filter_details(query)
     selector = Captain::Copilot::Resources.build(query.fetch('resource'), account: @run.account, user: @run.user)
-    filters = query.fetch('filters').map { |key, value| "#{key.humanize}: #{value}" }
+    filters = query.fetch('filters').map { |key, value| { key: key, value: value } }
     query.fetch('aggregate').fetch('predicates', []).each do |predicate|
       definition = selector.attribute_definitions.find(predicate.fetch('definition_id'))
-      filters << "#{definition.attribute_display_name}: #{predicate.fetch('operator').humanize} #{predicate['value']}".strip
+      filters << { label: definition.attribute_display_name, operator: predicate.fetch('operator') }.merge(predicate.slice('value').symbolize_keys)
     end
     filters
+  end
+
+  def approval_filters(details)
+    details.map do |filter|
+      next "#{filter[:key].humanize}: #{filter[:value]}" if filter.key?(:key)
+
+      "#{filter[:label]}: #{filter[:operator].humanize} #{filter[:value]}".strip
+    end
   end
 end

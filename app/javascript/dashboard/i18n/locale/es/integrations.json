@@ -981,7 +981,58 @@
           "COMPLETE": "Cálculo completado",
           "FAILED": "El cálculo no se completó; no se cobró la unidad adicional",
           "MEASURE": "Medida: {measure}",
-          "UNIT": "Unidad: {unit}"
+          "UNIT": "Unidad: {unit}",
+          "RESOURCES": {
+            "CONTACTS": "contactos",
+            "CONVERSATIONS": "conversaciones"
+          },
+          "MEASURES": {
+            "COUNT": "Conteo",
+            "COUNT_PRESENT": "Conteo con valor",
+            "SUM": "Suma",
+            "AVERAGE": "Promedio",
+            "MINIMUM": "Mínimo",
+            "MAXIMUM": "Máximo"
+          },
+          "OPERATORS": {
+            "EQ": "es igual a",
+            "NOT_EQ": "no es igual a",
+            "GT": "es mayor que",
+            "GTE": "es mayor o igual que",
+            "LT": "es menor que",
+            "LTE": "es menor o igual que",
+            "PRESENT": "tiene valor",
+            "MISSING": "no tiene valor"
+          },
+          "FIELDS": {
+            "SINCE": "Desde",
+            "BEFORE": "Antes de",
+            "LAST_DAYS": "Últimos días",
+            "DATE_FIELD": "Campo de fecha",
+            "LABELS": "Etiquetas",
+            "SEARCH": "Búsqueda",
+            "EMPTY": "Vacío",
+            "NOT_EMPTY": "No vacío",
+            "AT_LEAST": "Como mínimo",
+            "AT_MOST": "Como máximo",
+            "ATTRIBUTES": "Atributos",
+            "CREATED_AT": "Fecha de creación",
+            "LAST_ACTIVITY_AT": "Última actividad",
+            "STATUS": "Estado",
+            "PRIORITY": "Prioridad",
+            "ASSIGNEE_ID": "Agente asignado",
+            "INBOX_ID": "Bandeja de entrada",
+            "TEAM_ID": "Equipo",
+            "NAME": "Nombre",
+            "EMAIL": "Correo electrónico",
+            "PHONE_NUMBER": "Teléfono",
+            "COUNTRY_CODE": "Código de país",
+            "CITY": "Ciudad",
+            "COMPANY_ID": "Empresa",
+            "CONTACT_ID": "Contacto",
+            "BLOCKED": "Bloqueado",
+            "LOCALE": "Idioma"
+          }
         }
       }
     },

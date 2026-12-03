@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { I18nT } from 'vue-i18n';
+import { I18nT, useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { messageTimestamp } from 'shared/helpers/timeHelper';
 import Label from 'dashboard/components-next/label/Label.vue';
@@ -11,6 +11,7 @@ const props = defineProps({
   emphasis: { type: Boolean, default: false },
 });
 
+const { t } = useI18n();
 const accountLabels = useMapGetter('labels/getLabels');
 
 // A time is shown in the agent's own time zone.
@@ -19,6 +20,11 @@ const values = computed(() => {
   const params = { ...cardValues, count };
   if (cardValues.time) {
     params.time = messageTimestamp(cardValues.time, 'LLL d, h:mm a');
+  }
+  if (props.approval.action === 'attribute_analytics') {
+    params.resource = t(
+      `CAPTAIN.COPILOT.APPROVAL.ANALYTICS.RESOURCES.${cardValues.resource.toUpperCase()}`
+    );
   }
   return params;
 });
