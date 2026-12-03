@@ -1,11 +1,3 @@
-### B-NEW-331 - Atributos: formulario lateral y selección estable (2026-12-02)
-
-- **Problema:** el formulario central acumulaba controles en una columna y exponía términos técnicos de unidad. En el panel nuevo, validar el nombre vacío al perder foco desplazaba el selector de tipo durante el clic. La etiqueta de categoría carecía de color explícito en oscuro.
-- **Archivos:** `settings/attributes/{AttributeForm,AttributeUnitInput,AttributeAnalyticsInput,AttributeCategoryInput,AddAttribute,EditAttribute,Index}.vue`, `attributeUnits.js` y catálogo fuente inglés.
-- **Cambio:** panel lateral compartido, dos columnas adaptables, pie fijo, interruptores e icono de Copilot; selectores de moneda y medida independientes del permiso de consultas; referencias y clave/regex en opciones avanzadas. La validación inicial no desplaza el selector al salir de un campo aún vacío; se conservan validación al guardar y errores API. Categoría usa el token de texto del tema.
-- **Cómo probar:** abrir alta con el nombre vacío y seleccionar Tipo con un solo clic; crear un número con peso/lb, reabrir, desactivar Copilot y guardar conservando lb. Probar moneda fija y referencia, porcentaje sin selector de unidad, móvil a 390 px, tema oscuro, teclado y pie visible. Ver plan y evidencia en `docs/PLAN_UX_ATRIBUTOS.md`.
-- **Alcance:** interfaz; sin migraciones, conversiones de valores, cambios de API, cobros ni permisos de Captain. Aprobación visual pendiente antes de PR.
-
 ### B-NEW-328 - Citas: identidad por WABA y vínculo de las copias enviadas (2026-12-01)
 
 - **Problema:** la preparación sin WhatsApp guardaba fuentes y recursos sin WABA; el envío creaba copias por WABA sin recurso de destino, por lo que su aprobación no producía el vínculo automático.
