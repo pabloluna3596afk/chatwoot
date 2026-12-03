@@ -150,7 +150,7 @@ describe('attribute analytics settings', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(wrapper.get('[role=alert]').text()).toBe(
-      'Invalid analytics metadata'
+      'ATTRIBUTES_MGMT.API_ERRORS.INVALID_ANALYTICS'
     );
     expect(wrapper.getComponent(Input).props('modelValue')).toBe('Amount');
     expect(wrapper.emitted('close')).toBeUndefined();

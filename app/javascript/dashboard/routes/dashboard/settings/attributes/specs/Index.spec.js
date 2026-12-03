@@ -84,6 +84,7 @@ it('translates type badges and duplicates every type using its API identifier', 
       'attributes/create',
       expect.objectContaining({
         attribute_display_type: card.props('attribute').attribute_display_type,
+        attribute_display_name: `${card.props('attribute').attribute_display_name} (copia)`,
       })
     );
   });

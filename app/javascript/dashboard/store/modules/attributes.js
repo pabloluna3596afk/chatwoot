@@ -62,7 +62,9 @@ export const actions = {
     } catch (error) {
       const errorMessage =
         error?.response?.data?.message || error?.response?.data?.error;
-      throw new Error(errorMessage);
+      throw Object.assign(new Error(errorMessage), {
+        response: error.response,
+      });
     } finally {
       commit(types.SET_CUSTOM_ATTRIBUTE_UI_FLAG, { isCreating: false });
     }
@@ -75,7 +77,9 @@ export const actions = {
     } catch (error) {
       const errorMessage =
         error?.response?.data?.message || error?.response?.data?.error;
-      throw new Error(errorMessage);
+      throw Object.assign(new Error(errorMessage), {
+        response: error.response,
+      });
     } finally {
       commit(types.SET_CUSTOM_ATTRIBUTE_UI_FLAG, { isUpdating: false });
     }
@@ -86,7 +90,9 @@ export const actions = {
       await AttributeAPI.delete(id);
       commit(types.DELETE_CUSTOM_ATTRIBUTE, id);
     } catch (error) {
-      throw new Error(error);
+      throw Object.assign(new Error(error.message), {
+        response: error.response,
+      });
     } finally {
       commit(types.SET_CUSTOM_ATTRIBUTE_UI_FLAG, { isDeleting: false });
     }

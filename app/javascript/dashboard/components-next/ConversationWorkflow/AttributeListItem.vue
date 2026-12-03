@@ -1,13 +1,15 @@
 <script setup>
 import { computed } from 'vue';
 
-import Button from 'dashboard/components-next/button/Button.vue';
+import AttributeActions from './AttributeActions.vue';
+import BaseTableCell from 'dashboard/components-next/table/BaseTableCell.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import Label from 'dashboard/components-next/label/Label.vue';
 import AttributeBadge from 'dashboard/components-next/CustomAttributes/AttributeBadge.vue';
 import SettingsListItem from 'dashboard/routes/dashboard/settings/components/SettingsListItem.vue';
 
 const props = defineProps({
+  tableRow: { type: Boolean, default: false },
   attribute: {
     type: Object,
     required: true,
@@ -50,7 +52,11 @@ const description = computed(
 </script>
 
 <template>
-  <SettingsListItem :title="attribute.label">
+  <SettingsListItem
+    v-if="!tableRow"
+    :title="attribute.label"
+    class="flex-wrap [&>div:first-child]:w-full [&>div:last-child]:ms-auto [&_.text-heading-3]:whitespace-normal [&_.text-heading-3]:break-words"
+  >
     <template #icon>
       <Icon :icon="attributeIcon" class="size-5 text-n-slate-11" />
     </template>
@@ -74,28 +80,48 @@ const description = computed(
       </template>
     </template>
     <template #actions>
-      <Button
-        v-tooltip.top="$t('ATTRIBUTES_MGMT.DUPLICATE.TOOLTIP')"
-        icon="i-woot-clone"
-        slate
-        sm
-        @click="emit('duplicate', attribute)"
-      />
-      <Button
-        v-tooltip.top="$t('ATTRIBUTES_MGMT.LIST.BUTTONS.EDIT')"
-        icon="i-woot-edit-pen"
-        slate
-        sm
-        @click="emit('edit', attribute)"
-      />
-      <Button
-        v-tooltip.top="$t('ATTRIBUTES_MGMT.LIST.BUTTONS.DELETE')"
-        icon="i-woot-bin"
-        slate
-        sm
-        class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
-        @click="emit('delete', attribute)"
+      <AttributeActions
+        :attribute="attribute"
+        @edit="emit('edit', $event)"
+        @delete="emit('delete', $event)"
+        @duplicate="emit('duplicate', $event)"
       />
     </template>
   </SettingsListItem>
+  <tr v-else>
+    <BaseTableCell class="w-1/4 min-w-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <Icon :icon="attributeIcon" class="size-4 shrink-0 text-n-slate-11" />
+        <span
+          :title="attribute.label"
+          class="truncate text-heading-3 text-n-slate-12"
+          >{{ attribute.label }}</span
+        >
+        <AttributeBadge
+          v-for="badge in badges"
+          :key="badge.type"
+          :type="badge.type"
+        />
+      </div>
+    </BaseTableCell>
+    <BaseTableCell class="w-1/5">
+      <span :title="attribute.value" class="block truncate">{{
+        attribute.value
+      }}</span>
+    </BaseTableCell>
+    <BaseTableCell class="w-1/6">
+      <Label :label="attribute.type" compact />
+    </BaseTableCell>
+    <BaseTableCell>
+      <span :title="description" class="block truncate">{{ description }}</span>
+    </BaseTableCell>
+    <BaseTableCell class="w-32 !pe-0">
+      <AttributeActions
+        :attribute="attribute"
+        @edit="emit('edit', $event)"
+        @delete="emit('delete', $event)"
+        @duplicate="emit('duplicate', $event)"
+      />
+    </BaseTableCell>
+  </tr>
 </template>

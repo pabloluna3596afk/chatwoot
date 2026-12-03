@@ -1,4 +1,5 @@
 <script setup>
+import { attributeErrorMessage } from './attributeError';
 import { computed, onMounted, reactive, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
@@ -234,13 +235,13 @@ const save = async () => {
     );
     panel.value.close();
   } catch (error) {
-    errorMessage.value =
-      error?.message ||
-      t(
-        editing
-          ? 'ATTRIBUTES_MGMT.EDIT.API.ERROR_MESSAGE'
-          : 'ATTRIBUTES_MGMT.ADD.API.ERROR_MESSAGE'
-      );
+    errorMessage.value = attributeErrorMessage(
+      error,
+      t,
+      editing
+        ? 'ATTRIBUTES_MGMT.EDIT.API.ERROR_MESSAGE'
+        : 'ATTRIBUTES_MGMT.ADD.API.ERROR_MESSAGE'
+    );
   } finally {
     saving.value = false;
   }
