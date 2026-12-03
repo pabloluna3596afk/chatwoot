@@ -70,7 +70,7 @@ const insertVariable = async token => {
               })
             : ''
         "
-        message-type="error"
+        :message-type="unknown.length ? 'error' : 'info'"
         custom-text-area-class="min-h-56 leading-6 [scrollbar-width:thin]"
         show-character-count
         resize
@@ -83,6 +83,7 @@ const insertVariable = async token => {
             presentation="insert"
             class="!w-auto"
             :bindings="bindings"
+            :group-labels="{ appointment: $t('CALENDAR_INVITATION.TITLE') }"
             :disabled="disabled"
             :placeholder="$t('CALENDAR_INVITATION.INSERT_VARIABLE')"
             data-testid="invitation-variable-picker"
