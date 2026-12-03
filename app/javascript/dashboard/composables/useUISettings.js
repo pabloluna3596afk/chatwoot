@@ -314,15 +314,22 @@ const isEditorHotKeyEnabled = (key, uiSettings) => {
 export function useUISettings() {
   const getters = useStoreGetters();
   const store = useStore();
-  const uiSettings = computed(() => getters.getUISettings.value);
+  const uiSettings = computed(() => {
+    const settings = getters.getUISettings.value;
+    // Older preferences can contain both panels open; Copilot owns the slot.
+    return settings.is_copilot_panel_open && settings.is_contact_sidebar_open
+      ? { ...settings, is_contact_sidebar_open: false }
+      : settings;
+  });
 
   const updateUISettings = (settings = {}) => {
-    store.dispatch('updateUISettings', {
-      uiSettings: {
-        ...uiSettings.value,
-        ...settings,
-      },
-    });
+    const nextSettings = { ...uiSettings.value, ...settings };
+    if (settings.is_contact_sidebar_open) {
+      nextSettings.is_copilot_panel_open = false;
+    } else if (settings.is_copilot_panel_open) {
+      nextSettings.is_contact_sidebar_open = false;
+    }
+    store.dispatch('updateUISettings', { uiSettings: nextSettings });
   };
 
   const isOnExpandedLayout = computed(() => {

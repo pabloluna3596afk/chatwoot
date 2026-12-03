@@ -58,6 +58,34 @@ describe('useUISettings', () => {
     });
   });
 
+  it('makes the most recently opened conversation panel exclusive', () => {
+    const { updateUISettings } = useUISettings();
+    getUISettingsMock.value.is_contact_sidebar_open = true;
+    updateUISettings({ is_copilot_panel_open: true });
+    expect(mockDispatch.mock.lastCall[1].uiSettings).toMatchObject({
+      is_copilot_panel_open: true,
+      is_contact_sidebar_open: false,
+    });
+    getUISettingsMock.value.is_copilot_panel_open = true;
+    updateUISettings({ is_contact_sidebar_open: true });
+    expect(mockDispatch.mock.lastCall[1].uiSettings).toMatchObject({
+      is_copilot_panel_open: false,
+      is_contact_sidebar_open: true,
+    });
+    delete getUISettingsMock.value.is_contact_sidebar_open;
+    delete getUISettingsMock.value.is_copilot_panel_open;
+  });
+
+  it('resolves conflicting saved preferences on initial render', () => {
+    const { uiSettings } = useUISettings();
+    getUISettingsMock.value.is_contact_sidebar_open = true;
+    getUISettingsMock.value.is_copilot_panel_open = true;
+    expect(uiSettings.value.is_contact_sidebar_open).toBe(false);
+    expect(uiSettings.value.is_copilot_panel_open).toBe(true);
+    delete getUISettingsMock.value.is_contact_sidebar_open;
+    delete getUISettingsMock.value.is_copilot_panel_open;
+  });
+
   it('toggles sidebar UI state correctly', () => {
     const { toggleSidebarUIState } = useUISettings();
     toggleSidebarUIState('is_ct_labels_open');
