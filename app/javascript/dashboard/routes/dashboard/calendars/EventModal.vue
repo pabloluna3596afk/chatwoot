@@ -31,8 +31,9 @@ import { SLOT_MINUTES, addMinutesToTime } from 'dashboard/helper/calendarTime';
 
 import {
   invitationValues,
-  renderInvitation,
+  renderInvitationHtml,
   unknownTokens,
+  MAX_INVITATION_LENGTH,
 } from 'dashboard/helper/invitationText';
 import {
   calendarDisplayName,
@@ -433,7 +434,9 @@ const confirmDisabled = computed(
     templateRequest.isPending.value ||
     calendarLoadFailed.value ||
     saving.value ||
-    (invitationOwn.value && unknownTokens(invitationText.value).length > 0) ||
+    (invitationOwn.value &&
+      (unknownTokens(invitationText.value).length > 0 ||
+        invitationText.value.length > MAX_INVITATION_LENGTH)) ||
     !summary.value.trim() ||
     !connectionId.value ||
     !calendarId.value ||
@@ -447,7 +450,7 @@ const invitationShown = computed(() =>
   invitationOwn.value ? invitationText.value : invitationAccount.value.template
 );
 const invitationPreview = computed(() =>
-  renderInvitation(
+  renderInvitationHtml(
     invitationShown.value,
     invitationValues({
       contactName: contactLabel.value,
@@ -534,16 +537,16 @@ const noticeBlocker = computed(() => {
     return isDeleted.value
       ? t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETED_BANNER')
       : t('SIDEBAR.CALENDAR_PAGE.MODAL.LOCKED', { name: lockHolder.value });
-  if (!isCreate.value && !statusSendsNotice.value)
-    return t('CALENDAR_INVITATION.MODAL.BLOCKED_STATUS');
   if (!noticeContactId.value) return t('CALENDAR_INVITATION.MODAL.NO_CONTACT');
   if (!noticeContactPhone.value)
     return t('CALENDAR_INVITATION.MODAL.NO_NUMBER');
+  if (!isCreate.value && !statusSendsNotice.value)
+    return t('CALENDAR_INVITATION.MODAL.BLOCKED_STATUS');
   if (
     confirmingDelete.value &&
     new Date(originalEvent.value.start).getTime() <= Date.now()
   )
-    return t('CALENDAR_INVITATION.MODAL.BLOCKED_STATUS');
+    return t('CALENDAR_INVITATION.MODAL.CANCELLATION_PAST');
   if (templateRequest.isPending.value)
     return t('CALENDAR_INVITATION.MODAL.CHECKING_WHATSAPP');
   if (templateError.value) return t('CALENDAR_INVITATION.MODAL.TEMPLATE_ERROR');
@@ -573,6 +576,13 @@ const whatsappWillSend = computed(
     statusSendsNotice.value &&
     !noticeBlocker.value
 );
+const onWhatsappToggle = value => {
+  if (value && noticeBlocker.value) {
+    useAlert(noticeBlocker.value);
+    return;
+  }
+  sendWhatsappTemplate.value = value;
+};
 watch(appointmentStatus, () => {
   if (!isCreate.value && !statusSendsNotice.value)
     sendWhatsappTemplate.value = false;
@@ -1374,10 +1384,13 @@ defineExpose({ open, close });
             :title="noticeBlocker"
           >
             <Switch
-              v-model="sendWhatsappTemplate"
-              :disabled="Boolean(noticeBlocker)"
+              :model-value="sendWhatsappTemplate"
+              :disabled="readOnly"
+              :aria-disabled="Boolean(noticeBlocker)"
+              :class="{ 'opacity-50': Boolean(noticeBlocker) }"
               :aria-label="$t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE')"
               data-testid="send-whatsapp-template"
+              @update:model-value="onWhatsappToggle"
             />
             {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE') }}
           </label>
@@ -1551,16 +1564,22 @@ defineExpose({ open, close });
       v-if="noticeContactId && noticeContactPhone"
       class="flex flex-col gap-2"
     >
+      <p class="m-0 text-xs text-n-slate-11">
+        {{ originalEvent.contact.name }} · {{ noticeContactPhone }}
+      </p>
       <div class="flex flex-wrap items-center gap-2">
         <label
           class="inline-flex items-center gap-2 text-sm text-n-slate-12"
           :title="noticeBlocker"
         >
           <Switch
-            v-model="sendWhatsappTemplate"
-            :disabled="deleting || Boolean(noticeBlocker)"
+            :model-value="sendWhatsappTemplate"
+            :disabled="deleting || readOnly"
+            :aria-disabled="Boolean(noticeBlocker)"
+            :class="{ 'opacity-50': Boolean(noticeBlocker) }"
             :aria-label="$t('CALENDAR_INVITATION.MODAL.SEND_WHATSAPP')"
             data-testid="cancel-send-whatsapp"
+            @update:model-value="onWhatsappToggle"
           />
           {{ $t('CALENDAR_INVITATION.MODAL.SEND_WHATSAPP') }}
         </label>
@@ -1648,12 +1667,11 @@ defineExpose({ open, close });
           </p>
         </div>
         <div class="flex min-w-0 flex-col gap-3">
-          <p
+          <div
+            v-dompurify-html="invitationPreview"
             data-testid="invitation-preview"
-            class="m-0 w-full self-start whitespace-pre-wrap break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
-          >
-            {{ invitationPreview }}
-          </p>
+            class="m-0 w-full self-start break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-n-blue-11 [&_a]:underline [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
+          />
           <div
             v-if="!googleWillSend"
             class="flex flex-col gap-1 text-sm text-n-slate-11"

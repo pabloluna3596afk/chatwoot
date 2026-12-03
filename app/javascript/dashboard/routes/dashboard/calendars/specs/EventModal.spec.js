@@ -1,3 +1,4 @@
+import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import EventModal from '../EventModal.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
@@ -80,6 +81,7 @@ const mountModal = (props = {}) =>
       ...props,
     },
     global: {
+      plugins: [VueDOMPurifyHTML],
       mocks: { $t: key => key },
       stubs: {
         Dialog: {
@@ -138,8 +140,9 @@ describe('EventModal customer notification', () => {
         .disabled
     ).toBe(true);
     expect(
-      wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
-        .disabled
+      wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs[
+        'aria-disabled'
+      ]
     ).toBe(true);
     expect(
       wrapper.find('[data-testid="appointment-conversation"]').exists()
@@ -158,8 +161,8 @@ describe('EventModal customer notification', () => {
       await openWithConversation(wrapper);
       const message = `CALENDAR_INVITATION.MODAL.BLOCKED.${reason}`;
       expect(
-        wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
-          .disabled
+        wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm
+          .$attrs['aria-disabled']
       ).toBe(true);
       expect(
         wrapper
@@ -191,8 +194,8 @@ describe('EventModal customer notification', () => {
           .element.parentElement.getAttribute('title')
       ).toBe(`CALENDAR_INVITATION.MODAL.${key}`);
       expect(
-        wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
-          .disabled
+        wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm
+          .$attrs['aria-disabled']
       ).toBe(true);
       wrapper.unmount();
     }
@@ -220,11 +223,11 @@ describe('EventModal customer notification', () => {
       const toggle = wrapper.getComponent(
         '[data-testid="send-whatsapp-template"]'
       );
-      expect(toggle.vm.$attrs.disabled).toBe(true);
+      expect(toggle.vm.$attrs['aria-disabled']).toBe(true);
       await wrapper
         .get('[data-status="pending_confirmation"]')
         .trigger('click');
-      expect(toggle.vm.$attrs.disabled).toBe(false);
+      expect(toggle.vm.$attrs['aria-disabled']).toBe(false);
       expect(wrapper.find('[data-status="none"]').exists()).toBe(false);
       wrapper.unmount();
     }
@@ -279,7 +282,7 @@ describe('EventModal customer notification', () => {
       '[data-testid="send-whatsapp-template"]'
     );
     expect(toggle.props('modelValue')).toBe(false);
-    expect(toggle.vm.$attrs.disabled).toBe(false);
+    expect(toggle.vm.$attrs['aria-disabled']).toBe(false);
     toggle.vm.$emit('update:modelValue', true);
     await flushPromises();
     expect(wrapper.find('[data-testid="appointment-status"]').exists()).toBe(
@@ -468,7 +471,7 @@ describe('EventModal customer notification', () => {
         start: '2030-01-15T10:00:00-05:00',
         end: '2030-01-15T10:30:00-05:00',
         conversation: { id: 9 },
-        contact: { id: 1, name: 'Ana' },
+        contact: { id: 1, name: 'Ana', phone_number: '+593990000099' },
       },
     });
     await flushPromises();
@@ -511,8 +514,9 @@ describe('EventModal customer notification', () => {
     const wrapper = mountModal();
     await openWithConversation(wrapper);
     expect(
-      wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
-        .disabled
+      wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs[
+        'aria-disabled'
+      ]
     ).toBe(true);
     expect(
       wrapper
@@ -705,7 +709,7 @@ describe('EventModal appointment status', () => {
     expect(
       wrapper
         .getComponent('[data-testid="send-whatsapp-template"]')
-        .attributes('disabled')
+        .attributes('aria-disabled')
     ).toBe('true');
     expect(CalendarAPI.createEvent).not.toHaveBeenCalled();
     expect(CalendarAPI.updateEvent).not.toHaveBeenCalled();
@@ -860,7 +864,7 @@ describe('EventModal appointment status', () => {
     expect(
       wrapper
         .getComponent('[data-testid="send-whatsapp-template"]')
-        .attributes('disabled')
+        .attributes('aria-disabled')
     ).toBe('true');
     wrapper.unmount();
   });

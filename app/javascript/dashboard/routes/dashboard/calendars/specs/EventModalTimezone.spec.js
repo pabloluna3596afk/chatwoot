@@ -1,3 +1,4 @@
+import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { vi, describe, expect, it, beforeEach } from 'vitest';
 import { flushPromises, shallowMount, config } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
@@ -39,7 +40,7 @@ const i18n = createI18n({
   missingWarn: false,
   fallbackWarn: false,
 });
-config.global.plugins = [i18n];
+config.global.plugins = [i18n, VueDOMPurifyHTML];
 beforeEach(() => {
   CalendarAPI.getCalendars.mockResolvedValue({
     data: { payload: [{ id: 'cal-1' }] },

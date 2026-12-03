@@ -11,9 +11,10 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import InvitationEditor from 'dashboard/components-next/calendar/InvitationEditor.vue';
 import {
-  renderInvitation,
+  renderInvitationHtml,
   sampleValues,
   unknownTokens,
+  MAX_INVITATION_LENGTH,
 } from 'dashboard/helper/invitationText';
 
 const emit = defineEmits(['dirty', 'state']);
@@ -25,18 +26,22 @@ const template = ref('');
 const location = ref('');
 const defaultTemplate = ref('');
 const saved = ref({ template: '', location: '' });
-const maxLength = ref(4000);
+const maxLength = ref(MAX_INVITATION_LENGTH);
 const isLoading = ref(true);
 const loadFailed = ref(false);
 const isSaving = ref(false);
 
 const preview = computed(() =>
-  renderInvitation(
+  renderInvitationHtml(
     template.value,
     sampleValues(locale.value, location.value.trim(), timezone.value)
   )
 );
 const unknown = computed(() => unknownTokens(template.value));
+const usesAddress = computed(
+  () =>
+    Boolean(location.value) || /\{\{\s*direccion\s*\}\}/.test(template.value)
+);
 const usingDefault = computed(
   () => template.value.trim() === defaultTemplate.value.trim()
 );
@@ -53,6 +58,7 @@ const canSave = computed(
   () =>
     dirty.value &&
     !unknown.value.length &&
+    template.value.length <= maxLength.value &&
     !isSaving.value &&
     !isLoading.value &&
     !loadFailed.value
@@ -61,7 +67,7 @@ const apply = data => {
   defaultTemplate.value = data.default_template || '';
   template.value = data.template || data.default_template || '';
   location.value = data.location || '';
-  maxLength.value = data.max_length || 4000;
+  maxLength.value = data.max_length || MAX_INVITATION_LENGTH;
   saved.value = { template: template.value, location: location.value };
   emit('state', { usingDefault: usingDefault.value });
 };
@@ -144,6 +150,7 @@ const save = async () => {
         }}</span>
       </div>
       <TextArea
+        v-if="usesAddress"
         v-model="location"
         :label="$t('CALENDAR_INVITATION.LOCATION_LABEL')"
         :disabled="isLoading"

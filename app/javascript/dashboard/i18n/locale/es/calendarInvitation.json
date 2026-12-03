@@ -4,9 +4,9 @@
     "DESCRIPTION": "Es lo que lee el cliente en la invitación de su cita. Se usa en todas las citas, las de los agentes y las de Captain; cada cita puede cambiarlo al crearla.",
     "TEXT_LABEL": "Texto",
     "TEXT_PLACEHOLDER": "Escribe el texto de la invitación",
-    "LOCATION_LABEL": "Dirección o indicaciones",
+    "LOCATION_LABEL": "Dirección predeterminada (opcional)",
     "LOCATION_PLACEHOLDER": "Av. Amazonas 123, piso 2. Pregunta por recepción.",
-    "LOCATION_HELP": "Se usa donde pongas la variable de dirección. Si la dejas vacía, esa línea no aparece.",
+    "LOCATION_HELP": "Se usa como dirección de las citas de toda esta cuenta, en todos sus calendarios, incluidas las de Captain. Déjala vacía si no hay una dirección común.",
     "INSERT_VARIABLE": "Insertar variable",
     "SEARCH_VARIABLE": "Buscar variable...",
     "PREVIEW": "Así lo verá el cliente",
@@ -61,7 +61,7 @@
       "NO_CONVERSATION": "Este contacto no tiene una conversación seleccionada. Selecciona su conversación de WhatsApp para enviar el aviso.",
       "SELECT_CONVERSATION": "Seleccionar conversación",
       "CHECKING_WHATSAPP": "Comprobando WhatsApp…",
-      "BLOCKED_STATUS": "Este estado no envía avisos.",
+      "BLOCKED_STATUS": "El aviso de confirmación solo se envía para citas Pendientes. La cancelación utiliza un aviso distinto.",
       "BLOCKED": {
         "not_whatsapp_cloud": "Los avisos requieren WhatsApp Cloud.",
         "missing_number": "Falta el número de WhatsApp.",
@@ -70,7 +70,7 @@
         "window_closed_without_template": "Falta una plantilla aprobada para este aviso.",
         "no_whatsapp_inbox": "No hay una bandeja de WhatsApp disponible."
       },
-      "NO_NUMBER": "Falta el número de WhatsApp.",
+      "NO_NUMBER": "Este contacto no tiene celular. Agrégalo en su ficha para enviarle mensajes por WhatsApp.",
       "NEW_CONVERSATION": "Se creará una conversación nueva.",
       "VIEW_TITLE": "Ver cita",
       "EDIT_EVENT": "Editar",
@@ -89,7 +89,8 @@
         "ACCEPTED": "Aceptada",
         "DECLINED": "Rechazada",
         "TENTATIVE": "Quizá"
-      }
+      },
+      "CANCELLATION_PAST": "Esta cita ya pasó; no se envía aviso de cancelación."
     }
   }
 }

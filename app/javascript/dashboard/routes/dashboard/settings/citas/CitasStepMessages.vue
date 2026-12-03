@@ -343,6 +343,7 @@ onMounted(loadKit);
         v-if="hasPending && connected"
         ref="submitButton"
         icon="i-logos-meta-icon"
+        class="[&_.i-logos-meta-icon]:brightness-0 [&_.i-logos-meta-icon]:invert"
         type="button"
         intent="primary"
         size="sm"

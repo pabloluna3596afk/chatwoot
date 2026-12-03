@@ -683,7 +683,7 @@ class Integrations::GoogleCalendar::EventService
       account: account, start_at: start_at, timezone: account_timezone, contact: contact, conversation: conversation,
       agent_name: user.try(:available_name).presence || user.try(:name), summary: summary
     )
-    { text: Integrations::GoogleCalendar::InvitationText.render(template, values), template: template, values: values, own: own }
+    { text: Integrations::GoogleCalendar::InvitationText.render_html(template, values), template: template, values: values, own: own }
   end
 
   # Google creates the Meet link with the event, so a text that holds {{enlace_meet}} is written again once it exists
@@ -692,7 +692,7 @@ class Integrations::GoogleCalendar::EventService
     link = meet_link(google_event)
     return google_event if link.blank? || !Integrations::GoogleCalendar::InvitationText.uses?(invitation[:template], 'enlace_meet')
 
-    text = Integrations::GoogleCalendar::InvitationText.render(invitation[:template], invitation[:values].merge('enlace_meet' => link))
+    text = Integrations::GoogleCalendar::InvitationText.render_html(invitation[:template], invitation[:values].merge('enlace_meet' => link))
     return google_event if text == google_event['description']
 
     @booking_lock.assert_owned!

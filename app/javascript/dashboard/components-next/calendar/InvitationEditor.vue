@@ -1,12 +1,13 @@
 <script setup>
-import { computed, nextTick, ref, useId } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
 import VariablePicker from 'dashboard/components-next/variable-picker/VariablePicker.vue';
 import googleCalendarIcon from 'dashboard/assets/images/integrations/google-calendar.svg';
 import {
   INVITATION_TOKENS,
   unknownTokens,
+  MAX_INVITATION_LENGTH,
 } from 'dashboard/helper/invitationText';
 
 const props = defineProps({
@@ -15,7 +16,7 @@ const props = defineProps({
   previewTitle: { type: String, default: '' },
   previewRecipient: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
-  maxLength: { type: Number, default: 4000 },
+  maxLength: { type: Number, default: MAX_INVITATION_LENGTH },
   sample: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue']);
@@ -23,6 +24,14 @@ const { t } = useI18n();
 const id = useId();
 const editor = ref(null);
 const unknown = computed(() => unknownTokens(props.modelValue));
+const characterCount = computed(
+  () => `${props.modelValue.length} / ${props.maxLength}`
+);
+const unknownMessage = computed(() =>
+  t('CALENDAR_INVITATION.UNKNOWN', {
+    tokens: unknown.value.map(token => `{{${token}}}`).join(', '),
+  })
+);
 const bindings = computed(() =>
   INVITATION_TOKENS.map(name => ({
     id: `calendar_invitation.${name}`,
@@ -35,18 +44,9 @@ const bindings = computed(() =>
     writable: false,
   }))
 );
-const insertVariable = async token => {
-  const field = editor.value.querySelector('textarea');
-  const start = field.selectionStart;
-  const end = field.selectionEnd;
-  const value = `{{${token}}}`;
-  const text =
-    props.modelValue.slice(0, start) + value + props.modelValue.slice(end);
-  if (text.length > props.maxLength) return;
-  emit('update:modelValue', text);
-  await nextTick();
-  field.focus();
-  field.setSelectionRange(start + value.length, start + value.length);
+const insertVariable = token => {
+  if (props.modelValue.length + token.length + 4 > props.maxLength) return;
+  editor.value.insertVariable(`{{${token}}}`);
 };
 </script>
 
@@ -55,29 +55,33 @@ const insertVariable = async token => {
     class="grid min-w-0 gap-5 lg:grid-cols-2"
     data-testid="invitation-editor"
   >
-    <div ref="editor" class="min-w-0">
-      <TextArea
-        :id="id"
-        :model-value="modelValue"
-        :label="$t('CALENDAR_INVITATION.TEXT_LABEL')"
-        :placeholder="$t('CALENDAR_INVITATION.TEXT_PLACEHOLDER')"
-        :disabled="disabled"
-        :max-length="maxLength"
-        :message="
-          unknown.length
-            ? $t('CALENDAR_INVITATION.UNKNOWN', {
-                tokens: unknown.map(token => `{{${token}}}`).join(', '),
-              })
-            : ''
-        "
-        :message-type="unknown.length ? 'error' : 'info'"
-        custom-text-area-class="min-h-56 leading-6 [scrollbar-width:thin]"
-        show-character-count
-        resize
-        data-testid="invitation-template"
-        @update:model-value="emit('update:modelValue', $event)"
+    <div class="min-w-0 flex flex-col gap-2" role="group" :aria-labelledby="id">
+      <span :id="id" class="text-sm font-medium text-n-slate-12">{{
+        $t('CALENDAR_INVITATION.TEXT_LABEL')
+      }}</span>
+      <div
+        class="rounded-lg border border-n-weak bg-n-alpha-1 p-3 focus-within:border-n-brand"
+        :class="{
+          'border-n-ruby-8': unknown.length || modelValue.length > maxLength,
+        }"
       >
-        <div class="flex items-center border-b border-n-weak pb-2">
+        <WootMessageEditor
+          ref="editor"
+          :model-value="modelValue"
+          :editor-id="id"
+          :disabled="disabled"
+          :focus-on-mount="false"
+          :enable-suggestions="false"
+          :enable-canned-responses="false"
+          channel-type="Context::Default"
+          :placeholder="$t('CALENDAR_INVITATION.TEXT_PLACEHOLDER')"
+          class="[&_.ProseMirror]:min-h-48 [&_.ProseMirror]:max-h-80 [&_.ProseMirror]:overflow-y-auto [&_.ProseMirror]:[scrollbar-width:thin]"
+          data-testid="invitation-template"
+          @update:model-value="emit('update:modelValue', $event)"
+        />
+        <div
+          class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-n-weak pt-2"
+        >
           <VariablePicker
             value-format="alias"
             presentation="insert"
@@ -89,8 +93,17 @@ const insertVariable = async token => {
             data-testid="invitation-variable-picker"
             @update:model-value="insertVariable"
           />
+          <span
+            class="text-xs text-n-slate-11"
+            :class="{ 'text-n-ruby-11': modelValue.length > maxLength }"
+          >
+            {{ characterCount }}
+          </span>
         </div>
-      </TextArea>
+      </div>
+      <p v-if="unknown.length" role="alert" class="m-0 text-xs text-n-ruby-11">
+        {{ unknownMessage }}
+      </p>
     </div>
     <div class="flex min-w-0 flex-col gap-2">
       <span class="text-sm font-medium text-n-slate-12">{{
@@ -117,11 +130,10 @@ const insertVariable = async token => {
           </div>
         </div>
         <div
-          class="whitespace-pre-wrap break-words p-4 text-sm leading-6 text-n-slate-12"
+          v-dompurify-html="preview"
+          class="break-words p-4 text-sm leading-6 text-n-slate-12 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_a]:text-n-blue-11 [&_a]:underline [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:list-decimal [&_ol]:ps-5"
           data-testid="invitation-preview"
-        >
-          {{ preview }}
-        </div>
+        />
       </div>
       <p v-if="sample" class="m-0 text-xs text-n-slate-11">
         {{ $t('CALENDAR_INVITATION.PREVIEW_NOTE') }}

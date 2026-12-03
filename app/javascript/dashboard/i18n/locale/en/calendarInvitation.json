@@ -4,9 +4,9 @@
     "DESCRIPTION": "This is what the customer reads in the invitation to their appointment. It is used in every appointment, the agents' and Captain's; each appointment can change it when it is created.",
     "TEXT_LABEL": "Text",
     "TEXT_PLACEHOLDER": "Write the invitation text",
-    "LOCATION_LABEL": "Address or instructions",
+    "LOCATION_LABEL": "Default address (optional)",
     "LOCATION_PLACEHOLDER": "123 Main St, floor 2. Ask for reception.",
-    "LOCATION_HELP": "Used where you put the address variable. If you leave it empty, that line is left out.",
+    "LOCATION_HELP": "Used for the address variable across this account, in all its calendars, including Captain appointments. Leave it empty if there is no shared address.",
     "INSERT_VARIABLE": "Insert variable",
     "SEARCH_VARIABLE": "Search variable...",
     "PREVIEW": "How the customer will see it",
@@ -61,7 +61,7 @@
       "NO_CONVERSATION": "No conversation is selected for this contact. Select their WhatsApp conversation to send the notice.",
       "SELECT_CONVERSATION": "Select conversation",
       "CHECKING_WHATSAPP": "Checking WhatsApp…",
-      "BLOCKED_STATUS": "This status sends no notices.",
+      "BLOCKED_STATUS": "Confirmation notices are only sent for Pending appointments. Cancellation uses a separate notice.",
       "BLOCKED": {
         "not_whatsapp_cloud": "Notices require WhatsApp Cloud.",
         "missing_number": "WhatsApp number required.",
@@ -70,7 +70,7 @@
         "window_closed_without_template": "An approved template is required for this notice.",
         "no_whatsapp_inbox": "No WhatsApp inbox available."
       },
-      "NO_NUMBER": "WhatsApp number required.",
+      "NO_NUMBER": "This contact has no mobile number. Add one to their profile to send WhatsApp messages.",
       "NEW_CONVERSATION": "A new conversation will be created.",
       "VIEW_TITLE": "View appointment",
       "EDIT_EVENT": "Edit",
@@ -89,7 +89,8 @@
         "ACCEPTED": "Accepted",
         "DECLINED": "Declined",
         "TENTATIVE": "Tentative"
-      }
+      },
+      "CANCELLATION_PAST": "This appointment is in the past; no cancellation notice is sent."
     }
   }
 }
