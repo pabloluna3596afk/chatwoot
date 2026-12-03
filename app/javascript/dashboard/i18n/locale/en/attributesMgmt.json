@@ -114,7 +114,7 @@
       "BUTTON_TEXT": "Delete",
       "API": {
         "SUCCESS_MESSAGE": "Custom Attribute deleted successfully.",
-        "ERROR_MESSAGE": "Couldn't delete the custom attribute. Try again."
+        "ERROR_MESSAGE": "Could not delete the custom attribute. Please try again."
       },
       "CONFIRM": {
         "TITLE": "Are you sure want to delete - {attributeName}",
@@ -185,14 +185,19 @@
     },
     "ANALYTICS": {
       "ELIGIBLE": "Available to AI analytics",
-      "HELP": "Off by default. Copilot can use this scalar contact or conversation attribute for aggregates only, within the agent permissions.",
-      "UNSUPPORTED": "AI analytics supports scalar contact and conversation attributes only.",
+      "HELP": "Off by default. Allows Copilot to calculate, count, filter and group using this attribute, subject to agent permissions.",
+      "UNSUPPORTED": "AI analytics is unavailable for multi-select lists and company attributes.",
       "UNIT_MODE": "Analytics unit source",
       "FIXED": "Fixed unit (optional)",
       "REFERENCE": "Unit from another attribute",
-      "UNIT": "Fixed currency or unit",
+      "UNIT": "Fixed unit (optional)",
       "UNIT_PLACEHOLDER": "USD, EUR, kg",
-      "CURRENCY_HELP": "Currency analytics requires a fixed currency or another eligible scalar attribute in the same model. Values are grouped by currency or unit."
+      "CURRENCY_HELP": "To enable monetary analytics, enter a fixed currency or select another AI-eligible attribute from the same contact or conversation model. Values are grouped by currency.",
+      "GROUPING_HELP": "Off by default. Allows Copilot to count, filter and group by this attribute, subject to agent permissions.",
+      "CURRENCY_FIXED": "Fixed currency",
+      "CURRENCY_UNIT": "Fixed currency (required)",
+      "CURRENCY_REQUIRED": "Enter a fixed currency or select a currency attribute before saving.",
+      "PERCENT_HELP": "Values are expressed as percentages. You can specify a unit if you need to distinguish scales."
     }
   }
 }

@@ -58,7 +58,15 @@ class Api::V1::Accounts::CustomAttributeDefinitionsController < Api::V1::Account
     validators = { ai_eligible: ->(value) { [true, false].include?(value) },
                    analytics_unit: method(:valid_analytics_unit?), analytics_unit_attribute_id: method(:valid_analytics_unit_id?) }
     valid = validators.all? { |key, validator| !payload.key?(key) || validator.call(payload[key]) }
+    valid &&= valid_analytics_destination?(payload)
     render json: { error: 'Invalid analytics metadata' }, status: :unprocessable_entity unless valid
+  end
+
+  def valid_analytics_destination?(payload)
+    return true unless payload.values_at(:analytics_unit, :analytics_unit_attribute_id).any?(&:present?)
+
+    type = payload.fetch(:attribute_display_type) { @custom_attribute_definition&.attribute_display_type || 'text' }
+    (%w[number currency percent] + [1, 2, 3]).include?(type)
   end
 
   def valid_analytics_unit?(value)

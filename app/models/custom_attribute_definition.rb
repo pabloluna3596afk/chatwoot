@@ -79,6 +79,10 @@ class CustomAttributeDefinition < ApplicationRecord
   private
 
   def validate_analytics_metadata
+    if (analytics_unit.present? || analytics_unit_attribute_id.present?) && %w[number currency percent].exclude?(attribute_display_type)
+      errors.add(:analytics_unit, 'requires a numeric attribute')
+    end
+
     return unless analytics_unit.present? && analytics_unit_attribute_id.present?
 
     errors.add(:analytics_unit, 'choose a fixed unit or a unit attribute, not both')

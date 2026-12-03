@@ -19,6 +19,7 @@ const eligible = computed(
       props.attributeModel
     ) && props.attributeType !== 9
 );
+const supportsUnits = computed(() => [1, 2, 3].includes(props.attributeType));
 const unitOptions = computed(() =>
   getters['attributes/getAttributesByModel']
     .value(props.attributeModel)
@@ -42,8 +43,15 @@ watch(
     if (value) selectedMode.value = 'reference';
   }
 );
-watch(eligible, value => {
-  if (!value) update({ ai_eligible: false });
+watch([eligible, supportsUnits], ([isEligible, hasUnits]) => {
+  if (!isEligible || !hasUnits) {
+    update({
+      ...(!isEligible ? { ai_eligible: false } : {}),
+      analytics_unit: null,
+      analytics_unit_attribute_id: null,
+    });
+    selectedMode.value = 'fixed';
+  }
 });
 watch(
   () => props.attributeModel,
@@ -60,28 +68,42 @@ const changeMode = value => {
   selectedMode.value = value;
   update({ analytics_unit: null, analytics_unit_attribute_id: null });
 };
+const changeEligibility = value => {
+  update({
+    ai_eligible: value,
+    ...(!value
+      ? { analytics_unit: null, analytics_unit_attribute_id: null }
+      : {}),
+  });
+  if (!value) selectedMode.value = 'fixed';
+};
 </script>
 
 <template>
   <div class="flex flex-col gap-3 mb-4 min-w-0">
-    <label class="flex items-center gap-2 text-sm text-n-slate-12">
+    <label
+      v-if="eligible"
+      class="flex items-center gap-2 text-sm text-n-slate-12"
+    >
       <input
         type="checkbox"
         class="!my-0"
         :checked="metadata.ai_eligible"
         :disabled="!eligible"
-        @change="update({ ai_eligible: $event.target.checked })"
+        @change="changeEligibility($event.target.checked)"
       />
       {{ t('ATTRIBUTES_MGMT.ANALYTICS.ELIGIBLE') }}
     </label>
     <p class="m-0 text-sm text-n-slate-11">
       {{
         eligible
-          ? t('ATTRIBUTES_MGMT.ANALYTICS.HELP')
+          ? t(
+              `ATTRIBUTES_MGMT.ANALYTICS.${supportsUnits ? 'HELP' : 'GROUPING_HELP'}`
+            )
           : t('ATTRIBUTES_MGMT.ANALYTICS.UNSUPPORTED')
       }}
     </p>
-    <template v-if="eligible && metadata.ai_eligible">
+    <template v-if="eligible && supportsUnits && metadata.ai_eligible">
       <label class="text-sm text-n-slate-12">
         {{ t('ATTRIBUTES_MGMT.ANALYTICS.UNIT_MODE') }}
         <ComboBox
@@ -89,7 +111,12 @@ const changeMode = value => {
           :aria-label="t('ATTRIBUTES_MGMT.ANALYTICS.UNIT_MODE')"
           :allow-deselect="false"
           :options="[
-            { value: 'fixed', label: t('ATTRIBUTES_MGMT.ANALYTICS.FIXED') },
+            {
+              value: 'fixed',
+              label: t(
+                `ATTRIBUTES_MGMT.ANALYTICS.${attributeType === 2 ? 'CURRENCY_FIXED' : 'FIXED'}`
+              ),
+            },
             {
               value: 'reference',
               label: t('ATTRIBUTES_MGMT.ANALYTICS.REFERENCE'),
@@ -102,7 +129,11 @@ const changeMode = value => {
       <Input
         v-if="selectedMode === 'fixed'"
         :model-value="metadata.analytics_unit || ''"
-        :label="t('ATTRIBUTES_MGMT.ANALYTICS.UNIT')"
+        :label="
+          t(
+            `ATTRIBUTES_MGMT.ANALYTICS.${attributeType === 2 ? 'CURRENCY_UNIT' : 'UNIT'}`
+          )
+        "
         :placeholder="t('ATTRIBUTES_MGMT.ANALYTICS.UNIT_PLACEHOLDER')"
         :maxlength="64"
         @update:model-value="update({ analytics_unit: $event.trim() || null })"
@@ -123,6 +154,20 @@ const changeMode = value => {
       </label>
       <p v-if="attributeType === 2" class="m-0 text-sm text-n-slate-11">
         {{ t('ATTRIBUTES_MGMT.ANALYTICS.CURRENCY_HELP') }}
+      </p>
+      <p v-if="attributeType === 3" class="m-0 text-sm text-n-slate-11">
+        {{ t('ATTRIBUTES_MGMT.ANALYTICS.PERCENT_HELP') }}
+      </p>
+      <p
+        v-if="
+          attributeType === 2 &&
+          !metadata.analytics_unit &&
+          !metadata.analytics_unit_attribute_id
+        "
+        role="status"
+        class="m-0 text-sm text-n-ruby-11"
+      >
+        {{ t('ATTRIBUTES_MGMT.ANALYTICS.CURRENCY_REQUIRED') }}
       </p>
     </template>
   </div>

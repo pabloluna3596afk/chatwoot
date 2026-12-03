@@ -35,8 +35,8 @@
       }
     },
     "FEATURED": {
-      "LABEL": "Mostrar como badge",
-      "HELP": "Los atributos destacados aparecen como badges en listas y tarjetas (máx. 2 por tipo)."
+      "LABEL": "Mostrar como distintivo",
+      "HELP": "Los atributos destacados aparecen como distintivos en listas y tarjetas (máx. 2 por tipo)."
     },
     "FORMULA": {
       "TITLE": "Valor calculado",
@@ -59,7 +59,7 @@
       "CANCEL_BUTTON_TEXT": "Cancelar",
       "FORM": {
         "NAME": {
-          "LABEL": "Mostrar nombre",
+          "LABEL": "Nombre visible",
           "PLACEHOLDER": "Nombre visible del atributo",
           "ERROR": "El nombre es requerido"
         },
@@ -87,7 +87,7 @@
           "LABEL": "Clave",
           "PLACEHOLDER": "clave_del_atributo",
           "ERROR": "Clave es requerida",
-          "IN_VALID": "Llave Invalida"
+          "IN_VALID": "Clave inválida"
         },
         "REGEX_PATTERN": {
           "LABEL": "Patrón de Regex",
@@ -114,7 +114,7 @@
       "BUTTON_TEXT": "Eliminar",
       "API": {
         "SUCCESS_MESSAGE": "Atributo personalizado eliminado correctamente.",
-        "ERROR_MESSAGE": "No se pudo borrar el equipo. Intente nuevamente."
+        "ERROR_MESSAGE": "No se pudo eliminar el atributo personalizado. Inténtalo de nuevo."
       },
       "CONFIRM": {
         "TITLE": "¿Está seguro que quiere borrar - {attributeName}?",
@@ -149,7 +149,7 @@
         "NAME": "Nombre",
         "DESCRIPTION": "Descripción",
         "TYPE": "Tipo",
-        "KEY": "Llave"
+        "KEY": "Clave"
       },
       "BUTTONS": {
         "EDIT": "Editar",
@@ -178,14 +178,19 @@
     },
     "ANALYTICS": {
       "ELIGIBLE": "Disponible para análisis con IA",
-      "HELP": "Desactivado por defecto. Copilot solo puede usar este atributo escalar de contacto o conversación en cálculos agregados, según los permisos del agente.",
-      "UNSUPPORTED": "El análisis con IA solo admite atributos escalares de contactos y conversaciones.",
+      "HELP": "Desactivado por defecto. Permite a Copilot hacer cálculos, conteos, filtros y agrupaciones con este atributo, según los permisos del agente.",
+      "UNSUPPORTED": "El análisis con IA no está disponible para listas de selección múltiple ni atributos de empresa.",
       "UNIT_MODE": "Origen de la unidad de análisis",
       "FIXED": "Unidad fija (opcional)",
       "REFERENCE": "Unidad de otro atributo",
-      "UNIT": "Moneda o unidad fija",
+      "UNIT": "Unidad fija (opcional)",
       "UNIT_PLACEHOLDER": "USD, EUR, kg",
-      "CURRENCY_HELP": "El análisis monetario requiere una moneda fija u otro atributo escalar apto para IA del mismo modelo. Los valores se agrupan por moneda o unidad."
+      "CURRENCY_HELP": "Para activar el análisis monetario, indica una moneda fija o selecciona otro atributo disponible para IA del mismo contacto o conversación. Los valores se agrupan por moneda.",
+      "GROUPING_HELP": "Desactivado por defecto. Permite a Copilot contar, filtrar y agrupar por este atributo, según los permisos del agente.",
+      "CURRENCY_FIXED": "Moneda fija",
+      "CURRENCY_UNIT": "Moneda fija (requerida)",
+      "CURRENCY_REQUIRED": "Indica una moneda fija o selecciona un atributo de moneda antes de guardar.",
+      "PERCENT_HELP": "Los valores se expresan como porcentajes. Si necesitas distinguir escalas, puedes indicar una unidad."
     },
     "DUPLICATE": {
       "TOOLTIP": "Duplicar",

@@ -165,7 +165,7 @@ describe('attribute analytics settings', () => {
     ['company_attribute', 1],
     ['contact_attribute', 9],
     ['conversation_attribute', 9],
-  ])('disables opt-in for %s type %s', (attributeModel, attributeType) => {
+  ])('hides opt-in for %s type %s', (attributeModel, attributeType) => {
     const wrapper = mount(AttributeAnalyticsInput, {
       props: {
         attributeModel,
@@ -174,7 +174,7 @@ describe('attribute analytics settings', () => {
       },
       global: { plugins: [makeStore()] },
     });
-    expect(wrapper.get('input[type=checkbox]').element.disabled).toBe(true);
+    expect(wrapper.find('input[type=checkbox]').exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -200,4 +200,263 @@ describe('attribute analytics settings', () => {
     });
     wrapper.unmount();
   });
+});
+
+describe('attribute type relevance', () => {
+  it.each([0, 4, 5, 6, 7, 8])(
+    'keeps analysis available without units or formulas for type %s',
+    async attributeType => {
+      const wrapper = mount(AddAttribute, {
+        props: { selectedAttributeModelTab: 1 },
+        global: { plugins: [makeStore()] },
+      });
+      await wrapper.setData({ attributeType });
+      const settings = wrapper.getComponent(AttributeAnalyticsInput);
+      await settings.get('input[type=checkbox]').setValue(true);
+      expect(settings.findComponent(Input).exists()).toBe(false);
+      expect(settings.findComponent(ComboBox).exists()).toBe(false);
+      expect(wrapper.vm.supportsFormula).toBe(false);
+      expect(settings.text()).toContain(
+        'ATTRIBUTES_MGMT.ANALYTICS.GROUPING_HELP'
+      );
+      wrapper.unmount();
+    }
+  );
+
+  it.each([1, 2, 3])(
+    'offers units and formulas only for numeric contact type %s',
+    async attributeType => {
+      const wrapper = mount(AddAttribute, {
+        props: { selectedAttributeModelTab: 1 },
+        global: { plugins: [makeStore()] },
+      });
+      await wrapper.setData({ attributeType });
+      await wrapper
+        .getComponent(AttributeAnalyticsInput)
+        .get('input[type=checkbox]')
+        .setValue(true);
+      expect(
+        wrapper
+          .getComponent(AttributeAnalyticsInput)
+          .findComponent(Input)
+          .exists()
+      ).toBe(true);
+      expect(wrapper.vm.supportsFormula).toBe(true);
+      await wrapper.setData({ attributeModel: 0 });
+      expect(wrapper.vm.supportsFormula).toBe(false);
+      wrapper.unmount();
+    }
+  );
+
+  it('clears hidden units, reference mode, formulas, regex and lists on type changes', async () => {
+    const wrapper = mount(AddAttribute, {
+      props: { selectedAttributeModelTab: 1 },
+      global: { plugins: [makeStore()] },
+    });
+    await wrapper.setData({ attributeType: 2 });
+    await wrapper.setData({
+      analyticsMetadata: {
+        ai_eligible: true,
+        analytics_unit: null,
+        analytics_unit_attribute_id: 11,
+      },
+      formulaEnabled: true,
+      formulaSourceKey: 'amount',
+      formulaOp: 'avg',
+      regexEnabled: true,
+      regexPattern: '/x/',
+      regexCue: 'x',
+      values: ['hidden'],
+    });
+    await wrapper.setData({ attributeType: 0 });
+    expect(wrapper.vm.analyticsMetadata).toEqual({
+      ai_eligible: true,
+      analytics_unit: null,
+      analytics_unit_attribute_id: null,
+    });
+    expect(wrapper.vm.formulaEnabled).toBe(false);
+    expect(wrapper.vm.formulaSourceKey).toBe('');
+    expect(wrapper.vm.regexPattern).toBe(null);
+    expect(wrapper.vm.values).toEqual([]);
+    await wrapper.setData({ attributeType: 1 });
+    expect(
+      wrapper
+        .getComponent(AttributeAnalyticsInput)
+        .getComponent(ComboBox)
+        .props('modelValue')
+    ).toBe('fixed');
+    await wrapper.setData({ attributeType: 9 });
+    expect(wrapper.vm.analyticsMetadata.ai_eligible).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('clears the formula when changing models', async () => {
+    const wrapper = mount(AddAttribute, {
+      props: { selectedAttributeModelTab: 1 },
+      global: { plugins: [makeStore()] },
+    });
+    await wrapper.setData({ attributeType: 1 });
+    await wrapper.setData({ formulaEnabled: true, formulaSourceKey: 'amount' });
+    await wrapper.setData({ attributeModel: 0 });
+    expect(wrapper.vm.formulaEnabled).toBe(false);
+    expect(wrapper.vm.formulaSourceKey).toBe('');
+    wrapper.unmount();
+  });
+
+  it.each(['create', 'update'])(
+    'requires currency only when opted in on %s',
+    async action => {
+      const editing = action === 'update';
+      const wrapper = mount(editing ? EditAttribute : AddAttribute, {
+        props: editing
+          ? {
+              selectedAttribute: {
+                ...selectedAttribute,
+                ai_eligible: false,
+                analytics_unit: null,
+              },
+            }
+          : { selectedAttributeModelTab: 1 },
+        global: { plugins: [makeStore()] },
+      });
+      await flushPromises();
+      await wrapper.setData({
+        displayName: 'Amount',
+        description: 'Demo',
+        attributeKey: 'amount',
+        attributeType: 2,
+      });
+      expect(wrapper.vm.isCurrencyUnitMissing).toBe(false);
+      await wrapper
+        .getComponent(AttributeAnalyticsInput)
+        .get('input[type=checkbox]')
+        .setValue(true);
+      expect(wrapper.vm.isButtonDisabled).toBe(true);
+      expect(
+        wrapper
+          .getComponent(AttributeAnalyticsInput)
+          .get('[role=status]')
+          .text()
+      ).toContain('ATTRIBUTES_MGMT.ANALYTICS.CURRENCY_REQUIRED');
+      const dispatch = vi.spyOn(wrapper.vm.$store, 'dispatch');
+      await wrapper.get('form').trigger('submit');
+      expect(dispatch).not.toHaveBeenCalled();
+      wrapper
+        .getComponent(AttributeAnalyticsInput)
+        .getComponent(Input)
+        .vm.$emit('update:modelValue', 'USD');
+      await flushPromises();
+      expect(wrapper.vm.isButtonDisabled).toBe(false);
+      wrapper.unmount();
+    }
+  );
+
+  it('does not send hidden regex, list or formula data from a text form', async () => {
+    axios.post.mockResolvedValue({ data: selectedAttribute });
+    const wrapper = mount(AddAttribute, {
+      props: { selectedAttributeModelTab: 1 },
+      global: { plugins: [makeStore()] },
+    });
+    await wrapper.setData({ attributeType: 1 });
+    await wrapper.setData({
+      formulaEnabled: true,
+      formulaSourceKey: 'amount',
+      regexEnabled: true,
+      regexPattern: '/x/',
+      values: ['hidden'],
+    });
+    await wrapper.setData({
+      attributeType: 0,
+      displayName: 'Demo',
+      description: 'Demo',
+      attributeKey: 'demo',
+    });
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(axios.post).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        formula: null,
+        attribute_values: [],
+        regex_pattern: null,
+        regex_cue: null,
+      })
+    );
+    wrapper.unmount();
+  });
+});
+
+it.each(['analytics_unit', 'analytics_unit_attribute_id'])(
+  'removes hidden legacy %s when editing text',
+  async field => {
+    const selected = {
+      ...selectedAttribute,
+      attribute_display_type: 'text',
+      [field]: field === 'analytics_unit' ? 'USD' : 11,
+    };
+    axios.patch.mockResolvedValue({ data: selected });
+    const wrapper = mount(EditAttribute, {
+      props: { selectedAttribute: selected },
+      global: { plugins: [makeStore()] },
+    });
+    await flushPromises();
+    expect(wrapper.vm.analyticsMetadata).toEqual({
+      ai_eligible: true,
+      analytics_unit: null,
+      analytics_unit_attribute_id: null,
+    });
+    expect(
+      wrapper
+        .getComponent(AttributeAnalyticsInput)
+        .findComponent(Input)
+        .exists()
+    ).toBe(false);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(axios.patch).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        analytics_unit: null,
+        analytics_unit_attribute_id: null,
+      })
+    );
+    wrapper.unmount();
+  }
+);
+
+it('clears an obsolete currency reference when disabling analysis and requires a unit on reactivation', async () => {
+  axios.patch.mockResolvedValue({ data: selectedAttribute });
+  const wrapper = mount(EditAttribute, {
+    props: {
+      selectedAttribute: {
+        ...selectedAttribute,
+        analytics_unit: null,
+        analytics_unit_attribute_id: 12,
+      },
+    },
+    global: { plugins: [makeStore()] },
+  });
+  await flushPromises();
+  const settings = wrapper.getComponent(AttributeAnalyticsInput);
+  await settings.get('input[type=checkbox]').setValue(false);
+  expect(wrapper.vm.analyticsMetadata).toEqual({
+    ai_eligible: false,
+    analytics_unit: null,
+    analytics_unit_attribute_id: null,
+  });
+  expect(wrapper.vm.isButtonDisabled).toBe(false);
+  await wrapper.get('form').trigger('submit');
+  await flushPromises();
+  expect(axios.patch).toHaveBeenLastCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      ai_eligible: false,
+      analytics_unit: null,
+      analytics_unit_attribute_id: null,
+    })
+  );
+  await settings.get('input[type=checkbox]').setValue(true);
+  expect(wrapper.vm.isButtonDisabled).toBe(true);
+  expect(settings.getComponent(ComboBox).props('modelValue')).toBe('fixed');
+  wrapper.unmount();
 });

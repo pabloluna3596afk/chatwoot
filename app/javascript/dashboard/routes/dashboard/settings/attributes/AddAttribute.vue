@@ -105,6 +105,17 @@ export default {
     isContactModel() {
       return this.attributeModel === 1;
     },
+    supportsFormula() {
+      return this.isContactModel && [1, 2, 3].includes(this.attributeType);
+    },
+    isCurrencyUnitMissing() {
+      return (
+        this.attributeType === 2 &&
+        this.analyticsMetadata.ai_eligible &&
+        !this.analyticsMetadata.analytics_unit &&
+        !this.analyticsMetadata.analytics_unit_attribute_id
+      );
+    },
     conversationNumericAttributes() {
       const defs = this.getAttributesByModel('conversation_attribute') || [];
       return defs.filter(def =>
@@ -125,6 +136,7 @@ export default {
         this.v$.displayName.$invalid ||
         this.v$.description.$invalid ||
         this.uiFlags.isCreating ||
+        this.isCurrencyUnitMissing ||
         this.isTagInputEmpty
       );
     },
@@ -162,6 +174,17 @@ export default {
     attributeType() {
       this.tagInputTouched = false;
       this.values = [];
+      this.regexEnabled = false;
+      this.regexPattern = null;
+      this.regexCue = null;
+      this.formulaEnabled = false;
+      this.formulaOp = 'sum';
+      this.formulaSourceKey = '';
+    },
+    attributeModel() {
+      this.formulaEnabled = false;
+      this.formulaOp = 'sum';
+      this.formulaSourceKey = '';
     },
   },
 
@@ -174,10 +197,14 @@ export default {
     },
     async addAttributes() {
       this.v$.$touch();
-      if (this.v$.$invalid) {
+      if (
+        this.v$.$invalid ||
+        this.isCurrencyUnitMissing ||
+        this.isTagInputEmpty
+      ) {
         return;
       }
-      if (!this.regexEnabled) {
+      if (!this.isAttributeTypeText || !this.regexEnabled) {
         this.regexPattern = null;
         this.regexCue = null;
       }
@@ -188,14 +215,16 @@ export default {
           attribute_model: this.attributeModel,
           attribute_display_type: this.attributeType,
           attribute_key: this.attributeKey,
-          attribute_values: this.attributeListValues,
+          attribute_values: this.isAttributeTypeList
+            ? this.attributeListValues
+            : [],
           regex_pattern: normalizeRegexPattern(this.regexPattern),
           regex_cue: this.regexCue,
           ...this.analyticsMetadata,
           featured: this.featured,
           category: this.category,
           formula:
-            this.isContactModel && this.formulaEnabled && this.formulaSourceKey
+            this.supportsFormula && this.formulaEnabled && this.formulaSourceKey
               ? {
                   op: this.formulaOp,
                   source_attribute_key: this.formulaSourceKey,
@@ -378,7 +407,7 @@ export default {
               />
             </label>
           </div>
-          <div v-if="isContactModel" class="mb-4">
+          <div v-if="supportsFormula" class="mb-4">
             <label class="flex items-center gap-2 mb-2">
               <input v-model="formulaEnabled" type="checkbox" />
               {{ $t('ATTRIBUTES_MGMT.FORMULA.ENABLE') }}
