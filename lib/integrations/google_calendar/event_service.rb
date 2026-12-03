@@ -235,9 +235,13 @@ class Integrations::GoogleCalendar::EventService
   # What the invited customer answered, from the attendee's responseStatus (the organizer and the calendar itself are not
   # the customer). nil without attendees or with an answer we do not know.
   def self.invitation_status_from(google_event)
-    attendee = Array(google_event['attendees']).find { |item| !item['self'] && !item['organizer'] && !item['resource'] }
+    attendee = customer_attendees(google_event).first
     status = attendee&.dig('responseStatus').to_s.underscore
     status if CalendarEvent::INVITATION_STATUSES.include?(status)
+  end
+
+  def self.customer_attendees(google_event)
+    Array(google_event['attendees']).reject { |item| item['self'] || item['organizer'] || item['resource'] }
   end
 
   # Who made the appointment, for the avatar the panels show: the assistant (with its photo) for what Captain booked,
@@ -853,7 +857,7 @@ class Integrations::GoogleCalendar::EventService
 
     status = self.class.invitation_status_from(google_event)
     record.update!(invitation_status: status) if record.invitation_status != status
-    return unless status == 'accepted' && record.appointment_status == 'pending_confirmation'
+    return unless status == 'accepted' && record.appointment_status == 'pending_confirmation' && self.class.customer_attendees(google_event).one?
 
     Calendar::CustomerConfirmation.new(record).perform(source: 'google')
   end

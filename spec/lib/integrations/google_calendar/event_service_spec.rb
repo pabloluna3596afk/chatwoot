@@ -929,6 +929,20 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
       expect(record.activities.sole).to have_attributes(action: 'deleted', details: { 'source' => 'google' })
     end
 
+    it 'does not confirm from another guest when the customer has not accepted' do
+      record = local_event(contact: contact, appointment_status: 'pending_confirmation')
+      contact.update!(email: 'ana@example.com')
+      allow(client).to receive(:get_event).and_return(google_event([
+        { 'email' => 'other@example.com', 'responseStatus' => 'accepted' },
+        { 'email' => contact.email, 'responseStatus' => 'needsAction' }
+      ]))
+
+      service.refresh_invitation_status!(record)
+
+      expect(record.reload.appointment_status).to eq('pending_confirmation')
+      expect(record.activities).to be_empty
+    end
+
     it 'refreshes only the upcoming appointments that are still unanswered, each one at most every few minutes' do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
       soon = local_event(google_event_id: 'g-1', **at('2030-02-01T10:00:00-05:00'))
