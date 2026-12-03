@@ -37,7 +37,7 @@
       "HELP": "If you do not change it, the account's text is used. The variables are filled in with this appointment's data.",
       "CUSTOM": "Text of this appointment",
       "USE_ACCOUNT": "Use the account's text",
-      "SHOW_PREVIEW": "Message preview",
+      "SHOW_PREVIEW": "Preview",
       "HIDE_PREVIEW": "Hide preview",
       "PREVIEW": "How the customer will see it",
       "MEET_NOTE": "The Meet link is added when the appointment is created.",
@@ -76,10 +76,12 @@
       "EDIT_EVENT": "Edit",
       "CHANGE_CONTACT": "Change contact",
       "GOOGLE_INVITATION": "Google invitation",
-      "INCLUDE_MEET": "Include a Google Meet video call",
+      "INCLUDE_MEET": "Video call",
       "GOOGLE_OFF": "Invitation turned off.",
       "CREATED_CONFIRMED": "The appointment will be Confirmed",
-      "CREATED_PENDING": "The appointment will remain Pending until the customer confirms"
+      "CREATED_PENDING": "The appointment will remain Pending until the customer confirms",
+      "CANCEL_GOOGLE_EMAIL": "Google will email the cancellation to the appointment’s guests.",
+      "SEND_WHATSAPP": "Send via WhatsApp"
     }
   }
 }

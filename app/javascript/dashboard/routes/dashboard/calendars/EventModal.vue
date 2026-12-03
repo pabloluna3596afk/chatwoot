@@ -18,6 +18,7 @@ import WhatsAppBubble from 'dashboard/components-next/whatsapp/WhatsAppBubble.vu
 import { bubbleFromTemplate } from 'dashboard/components-next/whatsapp/bubbleFromTemplate';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import googleMeetIcon from 'dashboard/assets/images/integrations/google-meet.svg';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
 import {
   calendarEventStyle,
@@ -353,6 +354,14 @@ const activityColor = action =>
 
 const originalRange = ref({});
 const originalEvent = ref(null);
+const noticeContactId = computed(() =>
+  confirmingDelete.value ? originalEvent.value?.contact?.id : contactId.value
+);
+const noticeContactPhone = computed(() =>
+  confirmingDelete.value
+    ? originalEvent.value?.contact?.phone_number
+    : contactPhone.value
+);
 const currentRange = computed(() =>
   rangeFromStartEnd(date.value, time.value, endTime.value, originalRange.value)
 );
@@ -451,7 +460,7 @@ const invitationPreview = computed(() =>
   )
 );
 const openMessagePreview = async () => {
-  if (!contactId.value) return;
+  if (!noticeContactId.value) return;
   showInvitationPreview.value = true;
   await nextTick();
   messagePreviewRef.value?.open();
@@ -548,8 +557,14 @@ const noticeBlocker = computed(() => {
       : t('SIDEBAR.CALENDAR_PAGE.MODAL.LOCKED', { name: lockHolder.value });
   if (!isCreate.value && !statusSendsNotice.value)
     return t('CALENDAR_INVITATION.MODAL.BLOCKED_STATUS');
-  if (!contactId.value) return t('CALENDAR_INVITATION.MODAL.NO_CONTACT');
-  if (!contactPhone.value) return t('CALENDAR_INVITATION.MODAL.NO_NUMBER');
+  if (!noticeContactId.value) return t('CALENDAR_INVITATION.MODAL.NO_CONTACT');
+  if (!noticeContactPhone.value)
+    return t('CALENDAR_INVITATION.MODAL.NO_NUMBER');
+  if (
+    confirmingDelete.value &&
+    new Date(originalEvent.value.start).getTime() <= Date.now()
+  )
+    return t('CALENDAR_INVITATION.MODAL.BLOCKED_STATUS');
   if (templateRequest.isPending.value)
     return t('CALENDAR_INVITATION.MODAL.CHECKING_WHATSAPP');
   if (templateError.value) return t('CALENDAR_INVITATION.MODAL.TEMPLATE_ERROR');
@@ -583,7 +598,10 @@ watch(appointmentStatus, () => {
   if (!isCreate.value && !statusSendsNotice.value)
     sendWhatsappTemplate.value = false;
 });
-watch([contactId, isOpen, noticeReason], async ([id, opened, reason]) => {
+watch(confirmingDelete, () => {
+  sendWhatsappTemplate.value = false;
+});
+watch([noticeContactId, isOpen, noticeReason], async ([id, opened, reason]) => {
   templateRequest.abort();
   confirmationTemplate.value = null;
   noticeAvailable.value = false;
@@ -602,7 +620,7 @@ watch([contactId, isOpen, noticeReason], async ([id, opened, reason]) => {
       })
     );
     if (response) {
-      if (response.data.contact) {
+      if (response.data.contact && !confirmingDelete.value) {
         contactEmail.value = response.data.contact.email || '';
         contactPhone.value = response.data.contact.phone_number || '';
       }
@@ -948,7 +966,7 @@ const remove = async () => {
       calendar_id: calendarId.value,
       etag: etag.value,
       note: t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE'),
-      send_whatsapp_template: sendWhatsappTemplate.value,
+      send_whatsapp_template: whatsappWillSend.value,
     });
     useAlert(t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_SUCCESS'));
     emit('saved', {
@@ -1304,40 +1322,22 @@ defineExpose({ open, close });
           </label>
         </div>
         <div
-          class="flex flex-wrap items-start gap-2"
+          class="flex flex-wrap items-center gap-2"
           data-testid="appointment-notices"
         >
-          <div
-            v-if="isCreate || (googleInvitationEnabled && !googleOffReason)"
-            class="flex min-w-0 flex-col items-start gap-2"
+          <label
+            v-if="isCreate"
+            class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
+            :title="googleOffReason"
           >
-            <label
-              v-if="isCreate"
-              class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
-              :title="googleOffReason"
-            >
-              <Switch
-                v-model="sendGoogleInvitation"
-                :disabled="readOnly || Boolean(googleOffReason)"
-                :aria-label="$t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION')"
-                data-testid="send-google-invitation"
-              />
-              {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION') }}
-            </label>
-            <label
-              v-if="googleInvitationEnabled && !googleOffReason"
-              class="flex items-center gap-2 text-xs text-n-slate-12 ms-3"
-              data-testid="google-meet-option"
-            >
-              <Checkbox
-                v-model="includeMeet"
-                :disabled="readOnly || existingMeet"
-                :aria-label="$t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET')"
-                data-testid="include-google-meet"
-              />
-              {{ $t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET') }}
-            </label>
-          </div>
+            <Switch
+              v-model="sendGoogleInvitation"
+              :disabled="readOnly || Boolean(googleOffReason)"
+              :aria-label="$t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION')"
+              data-testid="send-google-invitation"
+            />
+            {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION') }}
+          </label>
           <label
             class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
             :title="noticeBlocker"
@@ -1366,6 +1366,24 @@ defineExpose({ open, close });
             data-testid="message-preview-toggle"
             @click="openMessagePreview"
           />
+          <div
+            v-if="googleInvitationEnabled && !googleOffReason"
+            class="basis-full"
+          >
+            <label
+              class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
+              data-testid="google-meet-option"
+            >
+              <Switch
+                v-model="includeMeet"
+                :disabled="readOnly || existingMeet"
+                :aria-label="$t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET')"
+                data-testid="include-google-meet"
+              />
+              <img :src="googleMeetIcon" alt="Google Meet" class="size-4" />
+              {{ $t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET') }}
+            </label>
+          </div>
         </div>
         <p
           v-if="isCreate"
@@ -1517,6 +1535,42 @@ defineExpose({ open, close });
     @confirm="remove"
     @close="confirmingDelete = false"
   >
+    <p class="m-0 text-xs text-n-slate-11">
+      {{ $t('CALENDAR_INVITATION.MODAL.CANCEL_GOOGLE_EMAIL') }}
+    </p>
+    <div
+      v-if="noticeContactId && noticeContactPhone"
+      class="flex flex-col gap-2"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <label
+          class="inline-flex items-center gap-2 text-sm text-n-slate-12"
+          :title="noticeBlocker"
+        >
+          <Switch
+            v-model="sendWhatsappTemplate"
+            :disabled="deleting || Boolean(noticeBlocker)"
+            :aria-label="$t('CALENDAR_INVITATION.MODAL.SEND_WHATSAPP')"
+            data-testid="cancel-send-whatsapp"
+          />
+          {{ $t('CALENDAR_INVITATION.MODAL.SEND_WHATSAPP') }}
+        </label>
+        <Button
+          v-if="sendWhatsappTemplate"
+          intent="tertiary"
+          size="sm"
+          icon="i-lucide-eye"
+          :label="$t('CALENDAR_INVITATION.MODAL.SHOW_PREVIEW')"
+          :disabled="deleting || Boolean(noticeBlocker)"
+          data-testid="cancel-message-preview"
+          type="button"
+          @click="openMessagePreview"
+        />
+      </div>
+      <p v-if="noticeBlocker" class="m-0 text-xs text-n-slate-11" role="status">
+        {{ noticeBlocker }}
+      </p>
+    </div>
     <template #footer>
       <div class="flex flex-wrap justify-end gap-2">
         <Button
@@ -1542,15 +1596,19 @@ defineExpose({ open, close });
   <Dialog
     v-if="showInvitationPreview"
     ref="messagePreviewRef"
-    width="2xl"
+    :width="confirmingDelete ? 'md' : '2xl'"
     body-scroll
     :title="$t('CALENDAR_INVITATION.MODAL.PREVIEW')"
     :show-confirm-button="false"
     :cancel-button-label="$t('CITAS_SCREEN.CLOSE')"
     @close="showInvitationPreview = false"
   >
-    <div class="grid gap-x-5 gap-y-3 sm:grid-cols-2 sm:grid-rows-[auto_1fr]">
+    <div
+      class="grid gap-x-5 gap-y-3"
+      :class="{ 'sm:grid-cols-2 sm:grid-rows-[auto_1fr]': !confirmingDelete }"
+    >
       <section
+        v-if="!confirmingDelete"
         class="flex min-w-0 flex-col gap-3 sm:row-span-2 sm:grid sm:grid-rows-subgrid"
         :class="{ 'opacity-50': !googleWillSend }"
         data-testid="google-preview-channel"

@@ -37,7 +37,7 @@
       "HELP": "Si no lo cambias, se usa el texto de la cuenta. Las variables se llenan con los datos de esta cita.",
       "CUSTOM": "Texto propio de esta cita",
       "USE_ACCOUNT": "Usar el texto de la cuenta",
-      "SHOW_PREVIEW": "Vista previa del mensaje",
+      "SHOW_PREVIEW": "Vista previa",
       "HIDE_PREVIEW": "Ocultar vista previa",
       "PREVIEW": "Así lo verá el cliente",
       "MEET_NOTE": "El enlace de Meet se añade cuando se crea la cita.",
@@ -76,10 +76,12 @@
       "EDIT_EVENT": "Editar",
       "CHANGE_CONTACT": "Cambiar contacto",
       "GOOGLE_INVITATION": "Invitación de Google",
-      "INCLUDE_MEET": "Incluir videollamada de Google Meet",
+      "INCLUDE_MEET": "Videollamada",
       "GOOGLE_OFF": "Invitación desactivada.",
       "CREATED_CONFIRMED": "La cita quedará Confirmada",
-      "CREATED_PENDING": "La cita quedará Pendiente hasta que el cliente confirme"
+      "CREATED_PENDING": "La cita quedará Pendiente hasta que el cliente confirme",
+      "CANCEL_GOOGLE_EMAIL": "Google enviará la cancelación por correo a los invitados de la cita.",
+      "SEND_WHATSAPP": "Enviar por WhatsApp"
     }
   }
 }
