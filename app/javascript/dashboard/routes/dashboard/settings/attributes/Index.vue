@@ -412,17 +412,14 @@ const groupedAttributes = computed(() => {
     </template>
     <AddAttribute
       v-if="showAddPopup"
-      v-model:show="showAddPopup"
       :on-close="hideAddPopup"
       :selected-attribute-model-tab="selectedTabIndex"
     />
-    <woot-modal v-model:show="showEditPopup" :on-close="hideEditPopup">
-      <EditAttribute
-        :selected-attribute="selectedAttribute"
-        :is-updating="uiFlags.isUpdating"
-        @on-close="hideEditPopup"
-      />
-    </woot-modal>
+    <EditAttribute
+      v-if="showEditPopup"
+      :selected-attribute="selectedAttribute"
+      @on-close="hideEditPopup"
+    />
     <woot-confirm-delete-modal
       v-if="showDeletePopup"
       v-model:show="showDeletePopup"
