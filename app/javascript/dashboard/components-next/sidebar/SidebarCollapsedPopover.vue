@@ -5,7 +5,8 @@ import { useRouter } from 'vue-router';
 import { useSidebarContext } from './provider';
 import { useMapGetter } from 'dashboard/composables/store';
 import Icon from 'next/icon/Icon.vue';
-import { SIDEBAR_SCROLLBAR, SIDEBAR_FOCUS } from './sidebarStyles';
+import { SIDEBAR_FOCUS } from './sidebarStyles';
+import { useSidebarScrollbar } from './useSidebarScrollbar';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 import SidebarSortMenu from './SidebarSortMenu.vue';
@@ -36,6 +37,8 @@ const onTemplateSyncClick = event => {
 
 const expandedSubGroup = ref(null);
 const popoverRef = ref(null);
+const scrollListRef = ref(null);
+const scrollbarClasses = useSidebarScrollbar(scrollListRef);
 const topPosition = ref(0);
 const isRTL = useMapGetter('accounts/isRTL');
 const skipTransition = ref(true);
@@ -146,8 +149,9 @@ onMounted(async () => {
           {{ label }}
         </div>
         <ul
+          ref="scrollListRef"
           class="m-0 p-0 list-none max-h-[400px] overflow-y-auto no-scrollbar"
-          :class="SIDEBAR_SCROLLBAR"
+          :class="scrollbarClasses"
         >
           <template v-for="child in accessibleChildren" :key="child.name">
             <!-- SubGroup with children -->

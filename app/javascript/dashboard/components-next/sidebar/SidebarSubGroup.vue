@@ -5,7 +5,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import Icon from 'next/icon/Icon.vue';
-import { SIDEBAR_SCROLLBAR } from './sidebarStyles';
+import { useSidebarScrollbar } from './useSidebarScrollbar';
 import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarGroupSeparator from './SidebarGroupSeparator.vue';
 
@@ -29,6 +29,7 @@ const emit = defineEmits(['update-sort']);
 
 const { isAllowed } = useSidebarContext();
 const scrollableContainer = ref(null);
+const scrollbarClasses = useSidebarScrollbar(scrollableContainer);
 const accountId = useMapGetter('getCurrentAccountId');
 
 const minimizedSectionsKey = LOCAL_STORAGE_KEYS.SIDEBAR_MINIMIZED_SECTIONS;
@@ -154,7 +155,7 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
           ref="scrollableContainer"
           class="min-w-0 no-scrollbar md:overflow-y-auto"
           :class="[
-            SIDEBAR_SCROLLBAR,
+            scrollbarClasses,
             {
               'max-h-60 overflow-y-scroll': isScrollable,
             },
@@ -173,7 +174,7 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
         <div
           v-if="isScrollable && isExpanded"
           v-show="!scrollEnd"
-          class="absolute bg-gradient-to-t from-n-background w-full md:w-auto md:start-0 md:end-[0.125rem] h-12 to-transparent -bottom-1 pointer-events-none flex items-end justify-end px-2 animate-fade-in-up"
+          class="absolute bg-gradient-to-t from-n-background w-full md:w-auto md:start-0 md:end-1.5 h-12 to-transparent -bottom-1 pointer-events-none flex items-end justify-end px-2 animate-fade-in-up"
         >
           <Icon
             icon="i-woot-chevrons-down"

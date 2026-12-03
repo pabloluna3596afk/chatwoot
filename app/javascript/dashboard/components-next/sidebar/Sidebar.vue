@@ -1,5 +1,6 @@
 <script setup>
-import { SIDEBAR_SCROLLBAR, SIDEBAR_FOCUS } from './sidebarStyles';
+import { SIDEBAR_FOCUS } from './sidebarStyles';
+import { useSidebarScrollbar } from './useSidebarScrollbar';
 import { h, ref, computed, onMounted, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -61,6 +62,9 @@ const store = useStore();
 const searchShortcut = useKbd([`$mod`, 'k']);
 const { t } = useI18n();
 const { isAdmin } = useAdmin();
+
+const navigationRef = ref(null);
+const navigationScrollbarClasses = useSidebarScrollbar(navigationRef);
 
 const isACustomBrandedInstance = useMapGetter(
   'globalConfig/isACustomBrandedInstance'
@@ -1177,10 +1181,11 @@ const menuItems = computed(() => {
       </div>
     </section>
     <nav
+      ref="navigationRef"
       class="grid overflow-y-scroll md:overflow-y-auto flex-grow gap-2 pb-5 no-scrollbar min-w-0 min-h-0 md:me-1"
       :class="[
-        SIDEBAR_SCROLLBAR,
-        isEffectivelyCollapsed ? 'px-1' : 'px-2 md:pe-1',
+        navigationScrollbarClasses,
+        isEffectivelyCollapsed ? 'px-1 md:pe-0' : 'px-2 md:pe-1',
       ]"
     >
       <ul
@@ -1198,7 +1203,7 @@ const menuItems = computed(() => {
       class="flex relative flex-col flex-shrink-0 gap-1 justify-between items-center"
     >
       <div
-        class="pointer-events-none absolute inset-x-0 md:end-[0.375rem] -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
+        class="pointer-events-none absolute inset-x-0 md:end-2.5 -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
       />
       <SidebarChangelogCard
         v-if="
