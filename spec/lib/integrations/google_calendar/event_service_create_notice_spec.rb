@@ -174,7 +174,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
   it 'does not invite a contact by email implicitly when no Google invitation was requested' do
     contact.update!(email: 'ana@example.com')
 
-    result = service.create(params.merge(attendee_email: contact.email))
+    result = service.create(params.merge(attendee_email: contact.email, include_meet: false))
 
     expect(result[:appointment_status]).to eq('confirmed')
     expect(client).to have_received(:create_event).with(hash_including(attendee_email: nil, include_meet: false))
@@ -183,7 +183,10 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
 
   it 'rejects a human Meet request without a Google invitation before calling Google' do
     expect { service.create(params.merge(include_meet: true, send_google_invitation: false)) }
-      .to raise_error(Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input')
+      .to(raise_error do |error|
+        expect(error.class.name).to eq('Whatsapp::TemplateComponentsBuilder::Invalid')
+        expect(error.code).to eq('invalid_input')
+      end)
 
     expect(client).not_to have_received(:create_event)
     expect(CalendarEvent.count).to eq(0)
