@@ -3,6 +3,8 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import Icon from 'next/icon/Icon.vue';
+import Label from 'next/label/Label.vue';
+import { SIDEBAR_FOCUS } from './sidebarStyles';
 
 const props = defineProps({
   to: { type: [Object, String], default: '' },
@@ -44,11 +46,14 @@ const onClick = event => {
     draggable="false"
     :href="href"
     :title="label"
-    :class="{
-      'text-n-slate-12 bg-n-alpha-2 font-medium': isActive && !hasActiveChild,
-      'text-n-slate-12 font-medium': hasActiveChild,
-      'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,
-    }"
+    :class="[
+      SIDEBAR_FOCUS,
+      {
+        'text-n-slate-12 bg-n-alpha-2 font-medium': isActive && !hasActiveChild,
+        'text-n-slate-12 font-medium': hasActiveChild,
+        'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,
+      },
+    ]"
     @click.stop="onClick"
   >
     <div v-if="icon" class="relative flex items-center gap-2">
@@ -71,12 +76,13 @@ const onClick = event => {
         >
           {{ label }}
         </span>
-        <span
+        <Label
           v-if="showBeta"
-          class="shrink-0 px-1.5 py-0.5 rounded-md bg-n-slate-3 text-xxs font-medium uppercase text-n-slate-12"
-        >
-          {{ $t('GENERAL.BETA') }}
-        </span>
+          :label="$t('GENERAL.BETA')"
+          color="blue"
+          compact
+          class="shrink-0"
+        />
       </div>
       <span
         v-if="dynamicCount && !expandable"

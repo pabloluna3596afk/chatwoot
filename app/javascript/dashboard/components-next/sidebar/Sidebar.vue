@@ -1,4 +1,5 @@
 <script setup>
+import { SIDEBAR_SCROLLBAR, SIDEBAR_FOCUS } from './sidebarStyles';
 import { h, ref, computed, onMounted, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -1135,6 +1136,7 @@ const menuItems = computed(() => {
         <RouterLink
           v-if="!isEffectivelyCollapsed"
           :to="{ name: 'search' }"
+          :class="SIDEBAR_FOCUS"
           class="flex gap-2 items-center px-2 py-1 w-full h-7 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out"
         >
           <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-10" />
@@ -1150,6 +1152,7 @@ const menuItems = computed(() => {
         <RouterLink
           v-else
           :to="{ name: 'search' }"
+          :class="SIDEBAR_FOCUS"
           class="flex items-center justify-center size-8 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out hover:bg-n-alpha-2 dark:hover:bg-n-slate-9/30"
           :title="t('COMBOBOX.SEARCH_PLACEHOLDER')"
         >
@@ -1174,8 +1177,11 @@ const menuItems = computed(() => {
       </div>
     </section>
     <nav
-      class="grid overflow-y-scroll flex-grow gap-2 pb-5 no-scrollbar min-w-0"
-      :class="isEffectivelyCollapsed ? 'px-1' : 'px-2'"
+      class="grid overflow-y-scroll md:overflow-y-auto flex-grow gap-2 pb-5 no-scrollbar min-w-0 min-h-0 md:me-1"
+      :class="[
+        SIDEBAR_SCROLLBAR,
+        isEffectivelyCollapsed ? 'px-1' : 'px-2 md:pe-1',
+      ]"
     >
       <ul
         class="flex flex-col gap-1 m-0 list-none min-w-0"
@@ -1192,7 +1198,7 @@ const menuItems = computed(() => {
       class="flex relative flex-col flex-shrink-0 gap-1 justify-between items-center"
     >
       <div
-        class="pointer-events-none absolute inset-x-0 -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
+        class="pointer-events-none absolute inset-x-0 md:end-[0.375rem] -top-[1.938rem] h-8 bg-gradient-to-t from-n-background to-transparent"
       />
       <SidebarChangelogCard
         v-if="

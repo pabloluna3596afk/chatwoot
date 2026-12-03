@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import { useSidebarContext } from './provider';
 import { useMapGetter } from 'dashboard/composables/store';
 import Icon from 'next/icon/Icon.vue';
+import { SIDEBAR_SCROLLBAR, SIDEBAR_FOCUS } from './sidebarStyles';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 import SidebarSortMenu from './SidebarSortMenu.vue';
@@ -146,6 +147,7 @@ onMounted(async () => {
         </div>
         <ul
           class="m-0 p-0 list-none max-h-[400px] overflow-y-auto no-scrollbar"
+          :class="SIDEBAR_SCROLLBAR"
         >
           <template v-for="child in accessibleChildren" :key="child.name">
             <!-- SubGroup with children -->
@@ -154,6 +156,7 @@ onMounted(async () => {
                 class="flex items-center rounded-lg text-n-slate-11 hover:bg-n-alpha-2 transition-colors duration-150 ease-out"
               >
                 <button
+                  :class="SIDEBAR_FOCUS"
                   class="flex flex-1 min-w-0 items-center gap-2 ps-2 py-1.5 text-left rtl:text-right"
                   @click="toggleSubGroup(child.name)"
                 >
@@ -174,6 +177,7 @@ onMounted(async () => {
                     @toggle="handleSortToggle"
                   />
                   <button
+                    :class="SIDEBAR_FOCUS"
                     type="button"
                     class="flex size-6 flex-shrink-0 items-center justify-center rounded-md text-n-slate-11 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none"
                     @click.stop="toggleSubGroup(child.name)"
@@ -199,11 +203,14 @@ onMounted(async () => {
                   >
                     <button
                       class="flex items-center gap-2 px-2 py-1.5 w-full rounded-lg text-sm text-left rtl:text-right transition-colors duration-150 ease-out"
-                      :class="{
-                        'text-n-slate-12 bg-n-alpha-2': isActive(subChild),
-                        'text-n-slate-11 hover:bg-n-alpha-2':
-                          !isActive(subChild),
-                      }"
+                      :class="[
+                        SIDEBAR_FOCUS,
+                        {
+                          'text-n-slate-12 bg-n-alpha-2': isActive(subChild),
+                          'text-n-slate-11 hover:bg-n-alpha-2':
+                            !isActive(subChild),
+                        },
+                      ]"
                       @click="navigateAndClose(subChild.to)"
                     >
                       <component
@@ -246,6 +253,7 @@ onMounted(async () => {
                 }"
               >
                 <button
+                  :class="SIDEBAR_FOCUS"
                   class="flex flex-1 min-w-0 items-center gap-2 px-2 py-1.5 text-left rtl:text-right"
                   @click="navigateAndClose(child.to)"
                 >
@@ -276,6 +284,7 @@ onMounted(async () => {
                 <button
                   v-if="child.showTemplateSync && !shouldRenderComponent(child)"
                   v-tooltip.top="$t('WHATSAPP_TEMPLATE_MGMT.SYNC_TEMPLATES')"
+                  :class="SIDEBAR_FOCUS"
                   type="button"
                   class="flex size-6 flex-shrink-0 items-center justify-center rounded-md me-1.5 text-n-slate-11 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none disabled:opacity-40 disabled:pointer-events-none"
                   :disabled="!canSyncTemplates || isTemplateSyncing"
