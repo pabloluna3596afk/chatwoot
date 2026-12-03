@@ -271,11 +271,12 @@ describe('EventModal customer notification', () => {
     expect(toggle.vm.$attrs.disabled).toBe(false);
     toggle.vm.$emit('update:modelValue', true);
     await flushPromises();
-    expect(
-      wrapper
-        .get('[data-status="pending_confirmation"]')
-        .attributes('aria-pressed')
-    ).toBe('true');
+    expect(wrapper.find('[data-testid="appointment-status"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.get('[data-testid="creation-status"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.CREATED_PENDING'
+    );
     expect(wrapper.get('[data-testid="notice-mode"]').text()).toBe(
       'CALENDAR_INVITATION.MODAL.TEMPLATE_MODE'
     );
@@ -308,7 +309,6 @@ describe('EventModal customer notification', () => {
     });
     const wrapper = mountModal();
     await openWithConversation(wrapper);
-    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
     wrapper
       .getComponent('[data-testid="send-whatsapp-template"]')
       .vm.$emit('update:modelValue', true);
@@ -330,7 +330,10 @@ describe('EventModal customer notification', () => {
     );
     expect(wrapper.findAllComponents({ name: 'TextArea' })).toHaveLength(0);
     expect(CalendarAPI.createEvent).not.toHaveBeenCalled();
-    await wrapper.get('[data-status="none"]').trigger('click');
+    wrapper
+      .getComponent('[data-testid="send-whatsapp-template"]')
+      .vm.$emit('update:modelValue', false);
+    await flushPromises();
     expect(wrapper.findComponent({ name: 'WhatsAppBubble' }).exists()).toBe(
       false
     );
@@ -493,7 +496,6 @@ describe('EventModal customer notification', () => {
     });
     const wrapper = mountModal();
     await openWithConversation(wrapper);
-    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
     expect(
       wrapper.getComponent('[data-testid="send-whatsapp-template"]').vm.$attrs
         .disabled
@@ -508,21 +510,160 @@ describe('EventModal customer notification', () => {
 });
 
 describe('EventModal appointment status', () => {
-  it('offers status chips and sends the selected status', async () => {
+  it.each([false, true])(
+    'creates with WhatsApp request %s and no status selector',
+    async sendToContact => {
+      CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
+      const wrapper = mountModal();
+      await wrapper.vm.open({
+        mode: 'edit',
+        defaults: {
+          connectionId: '1',
+          calendarId: 'cal-1',
+          start: '2030-01-15T10:00:00-05:00',
+          contactId: 1,
+          contactPhoneNumber: '+593990000099',
+          conversationId: 9,
+          sendToContact,
+        },
+      });
+      await flushPromises();
+      expect(wrapper.find('[data-testid="appointment-status"]').exists()).toBe(
+        false
+      );
+      expect(wrapper.findAll('[data-status]')).toHaveLength(0);
+      expect(wrapper.get('[data-testid="creation-status"]').text()).toBe(
+        sendToContact
+          ? 'CALENDAR_INVITATION.MODAL.CREATED_PENDING'
+          : 'CALENDAR_INVITATION.MODAL.CREATED_CONFIRMED'
+      );
+      wrapper
+        .findAllComponents({ name: 'Input' })
+        .find(
+          input => input.props('label') === 'SIDEBAR.CALENDAR_PAGE.MODAL.TITLE'
+        )
+        .vm.$emit('update:modelValue', 'Consultation');
+      await flushPromises();
+      wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+      await flushPromises();
+      expect(CalendarAPI.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          appointment_status: sendToContact
+            ? 'pending_confirmation'
+            : 'confirmed',
+          send_whatsapp_template: sendToContact,
+          send_google_invitation: false,
+        })
+      );
+      expect(CalendarAPI.createEvent.mock.calls[0][0]).not.toHaveProperty(
+        'bot_followup_policy'
+      );
+      wrapper.unmount();
+    }
+  );
+
+  it('keeps creation pending until both confirmation requests are turned off', async () => {
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      defaults: {
+        connectionId: 1,
+        calendarId: 'cal-1',
+        contactId: 1,
+        contactEmail: 'ana@example.test',
+        contactPhoneNumber: '+593990000099',
+      },
+    });
+    await flushPromises();
+    const google = wrapper.getComponent(
+      '[data-testid="send-google-invitation"]'
+    );
+    const whatsapp = wrapper.getComponent(
+      '[data-testid="send-whatsapp-template"]'
+    );
+    expect(google.props('modelValue')).toBe(false);
+    expect(wrapper.get('[data-testid="creation-status"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.CREATED_CONFIRMED'
+    );
+    google.vm.$emit('update:modelValue', true);
+    await flushPromises();
+    expect(wrapper.get('[data-testid="creation-status"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.CREATED_PENDING'
+    );
+    whatsapp.vm.$emit('update:modelValue', true);
+    google.vm.$emit('update:modelValue', false);
+    await flushPromises();
+    expect(wrapper.get('[data-testid="creation-status"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.CREATED_PENDING'
+    );
+    whatsapp.vm.$emit('update:modelValue', false);
+    await flushPromises();
+    expect(wrapper.get('[data-testid="creation-status"]').text()).toBe(
+      'CALENDAR_INVITATION.MODAL.CREATED_CONFIRMED'
+    );
+    wrapper.unmount();
+  });
+
+  it('sends an explicit Google request and previews it only when enabled', async () => {
     CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
     const wrapper = mountModal();
     await wrapper.vm.open({
-      mode: 'edit',
       defaults: {
-        connectionId: '1',
+        connectionId: 1,
         calendarId: 'cal-1',
-        start: '2030-01-15T10:00:00-05:00',
         contactId: 1,
-        contactPhoneNumber: '+593990000099',
-        conversationId: 9,
-        sendToContact: true,
+        contactEmail: 'ana@example.test',
       },
     });
+    await flushPromises();
+    await wrapper
+      .get('[data-testid="message-preview-toggle"]')
+      .trigger('click');
+    expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
+      false
+    );
+    expect(wrapper.text()).toContain('CALENDAR_INVITATION.MODAL.GOOGLE_OFF');
+    wrapper
+      .getComponent('[data-testid="send-google-invitation"]')
+      .vm.$emit('update:modelValue', true);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="invitation-preview"]').exists()).toBe(
+      true
+    );
+    wrapper
+      .findAllComponents({ name: 'Input' })
+      .find(
+        input => input.props('label') === 'SIDEBAR.CALENDAR_PAGE.MODAL.TITLE'
+      )
+      .vm.$emit('update:modelValue', 'Consulta');
+    await flushPromises();
+    wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
+    await flushPromises();
+    expect(CalendarAPI.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appointment_status: 'pending_confirmation',
+        send_google_invitation: true,
+        send_whatsapp_template: false,
+        attendee_email: 'ana@example.test',
+      })
+    );
+    wrapper.unmount();
+  });
+
+  it('preserves all five status choices when editing', async () => {
+    const wrapper = mountModal();
+    await wrapper.vm.open({
+      mode: 'edit',
+      event: {
+        id: 'existing',
+        summary: 'Cita',
+        appointment_status: 'pending_confirmation',
+        connection_id: 1,
+        calendar_id: 'cal-1',
+        start: '2030-01-15T10:00:00-05:00',
+        end: '2030-01-15T10:30:00-05:00',
+      },
+    });
+    await flushPromises();
     expect(
       wrapper
         .findAll('[data-status]')
@@ -534,34 +675,12 @@ describe('EventModal appointment status', () => {
       'none',
       'cancelled',
     ]);
-    expect(
-      wrapper.get('[data-status="rescheduled"]').attributes('disabled')
-    ).toBeDefined();
-    expect(wrapper.find('select').exists()).toBe(false);
-    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
-    expect(
-      wrapper
-        .get('[data-status="pending_confirmation"]')
-        .attributes('aria-pressed')
-    ).toBe('true');
-    wrapper
-      .findAllComponents({ name: 'Input' })
-      .find(
-        input => input.props('label') === 'SIDEBAR.CALENDAR_PAGE.MODAL.TITLE'
-      )
-      .vm.$emit('update:modelValue', 'Consultation');
-    await flushPromises();
-    wrapper.findComponent({ name: 'Dialog' }).vm.$emit('confirm');
-    await flushPromises();
-    expect(CalendarAPI.createEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        appointment_status: 'pending_confirmation',
-        send_whatsapp_template: true,
-      })
+    expect(wrapper.find('[data-testid="creation-status"]').exists()).toBe(
+      false
     );
-    expect(CalendarAPI.createEvent.mock.calls[0][0]).not.toHaveProperty(
-      'bot_followup_policy'
-    );
+    expect(
+      wrapper.find('[data-testid="send-google-invitation"]').exists()
+    ).toBe(false);
     wrapper.unmount();
   });
 

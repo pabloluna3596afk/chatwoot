@@ -91,6 +91,10 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
       wrapper.findComponent({ name: 'TimeField' }).props('modelValue')
     ).toBe('10:00');
     expect(wrapper.text()).not.toContain(timezone);
+    wrapper
+      .getComponent('[data-testid="send-google-invitation"]')
+      .vm.$emit('update:modelValue', true);
+    await flushPromises();
     await wrapper
       .get('[data-testid="message-preview-toggle"]')
       .trigger('click');

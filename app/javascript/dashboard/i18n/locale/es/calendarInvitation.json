@@ -74,7 +74,11 @@
       "NEW_CONVERSATION": "Se creará una conversación nueva.",
       "VIEW_TITLE": "Ver cita",
       "EDIT_EVENT": "Editar",
-      "CHANGE_CONTACT": "Cambiar contacto"
+      "CHANGE_CONTACT": "Cambiar contacto",
+      "GOOGLE_INVITATION": "Invitación de Google",
+      "GOOGLE_OFF": "Invitación desactivada.",
+      "CREATED_CONFIRMED": "La cita quedará Confirmada",
+      "CREATED_PENDING": "La cita quedará Pendiente hasta que el cliente confirme"
     }
   }
 }

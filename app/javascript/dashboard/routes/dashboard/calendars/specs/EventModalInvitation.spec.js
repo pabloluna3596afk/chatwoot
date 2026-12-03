@@ -71,6 +71,13 @@ const existing = (extra = {}) => ({
 });
 
 const preview = async wrapper => {
+  const google = wrapper.findComponent(
+    '[data-testid="send-google-invitation"]'
+  );
+  if (google.exists() && !google.props('modelValue')) {
+    google.vm.$emit('update:modelValue', true);
+    await flushPromises();
+  }
   if (!wrapper.find('[data-testid="invitation-preview"]').exists()) {
     await wrapper
       .get('[data-testid="message-preview-toggle"]')

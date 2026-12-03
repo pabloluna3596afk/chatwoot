@@ -74,7 +74,11 @@
       "NEW_CONVERSATION": "A new conversation will be created.",
       "VIEW_TITLE": "View appointment",
       "EDIT_EVENT": "Edit",
-      "CHANGE_CONTACT": "Change contact"
+      "CHANGE_CONTACT": "Change contact",
+      "GOOGLE_INVITATION": "Google invitation",
+      "GOOGLE_OFF": "Invitation turned off.",
+      "CREATED_CONFIRMED": "The appointment will be Confirmed",
+      "CREATED_PENDING": "The appointment will remain Pending until the customer confirms"
     }
   }
 }
