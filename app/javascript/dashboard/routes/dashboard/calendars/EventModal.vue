@@ -64,6 +64,7 @@ const invitationRequest = useAbortableRequest();
 const templateRequest = useAbortableRequest();
 const confirmationTemplate = ref(null);
 const noticeMode = ref('template');
+const previewMode = ref('template');
 const noticeAvailable = ref(false);
 const noticeUnavailableReason = ref('');
 const templateError = ref(false);
@@ -110,6 +111,7 @@ const contactId = ref(null);
 const contactLabel = ref('');
 const contactQuery = ref('');
 const contactResults = ref([]);
+const focusContactSearch = ref(false);
 const conversationId = ref('');
 const createdBy = ref('');
 const updatedBy = ref('');
@@ -361,6 +363,9 @@ const timeChanged = computed(
 const googleInvitationEnabled = computed(
   () => !isCreate.value || sendGoogleInvitation.value
 );
+watch(googleInvitationEnabled, active => {
+  if (!active) includeMeet.value = false;
+});
 const effectiveAppointmentStatus = computed(() => {
   if (isCreate.value) {
     return sendWhatsappTemplate.value ||
@@ -538,6 +543,9 @@ watch(googleOffReason, reason => {
 const googlePreviewOffReason = computed(
   () => googleOffReason.value || t('CALENDAR_INVITATION.MODAL.GOOGLE_OFF')
 );
+const googleWillSend = computed(
+  () => googleInvitationEnabled.value && !googleOffReason.value
+);
 const noticeBlocker = computed(() => {
   if (readOnly.value)
     return isDeleted.value
@@ -570,6 +578,12 @@ const noticeLabel = computed(() =>
 const whatsappOffReason = computed(
   () => noticeBlocker.value || t('CALENDAR_INVITATION.MODAL.WHATSAPP_OFF')
 );
+const whatsappWillSend = computed(
+  () =>
+    sendWhatsappTemplate.value &&
+    statusSendsNotice.value &&
+    !noticeBlocker.value
+);
 watch(appointmentStatus, () => {
   if (!isCreate.value && !statusSendsNotice.value)
     sendWhatsappTemplate.value = false;
@@ -581,6 +595,8 @@ watch([contactId, isOpen, noticeReason], async ([id, opened, reason]) => {
   noticeUnavailableReason.value = '';
   templateError.value = false;
   newConversation.value = false;
+  noticeMode.value = 'template';
+  previewMode.value = 'template';
   if (!opened || !id) return;
   try {
     const response = await templateRequest.run(signal =>
@@ -596,8 +612,13 @@ watch([contactId, isOpen, noticeReason], async ([id, opened, reason]) => {
         contactPhone.value = response.data.contact.phone_number || '';
       }
       newConversation.value = response.data.new_conversation === true;
-      confirmationTemplate.value = response.data.template;
+      confirmationTemplate.value =
+        response.data.preview_template || response.data.template;
       noticeMode.value = response.data.mode || 'template';
+      previewMode.value =
+        response.data.preview_source === 'canonical'
+          ? 'free'
+          : noticeMode.value;
       noticeUnavailableReason.value = response.data.unavailable_reason || '';
       noticeAvailable.value =
         response.data.available !== false && Boolean(response.data.template);
@@ -632,7 +653,8 @@ const payload = () => {
     etag: etag.value,
     contact_id: contactId.value,
     conversation_id: conversationId.value || undefined,
-    include_meet: includeMeet.value && !existingMeet.value,
+    include_meet:
+      googleInvitationEnabled.value && includeMeet.value && !existingMeet.value,
     send_whatsapp_template: sendWhatsappTemplate.value,
     ...(isCreate.value
       ? { send_google_invitation: sendGoogleInvitation.value }
@@ -711,6 +733,7 @@ const applyEvent = (event, defaults) => {
   contactId.value = event?.contact?.id || defaults.contactId || null;
   contactLabel.value = event?.contact?.name || defaults.contactName || '';
   contactQuery.value = contactLabel.value;
+  focusContactSearch.value = false;
   conversationId.value = resolveConversationId(event, defaults);
   sendWhatsappTemplate.value = !event && defaults.sendToContact === true;
   appointmentStatus.value =
@@ -818,11 +841,14 @@ const close = async () => {
 const onSearchContacts = async query => {
   cancelSearches();
   contactQuery.value = query;
-  if (query !== contactLabel.value) {
+  if (contactId.value) focusContactSearch.value = true;
+  if (contactId.value || query !== contactLabel.value) {
     contactId.value = null;
     contactLabel.value = '';
     contactEmail.value = '';
     contactPhone.value = null;
+    inviteEmail.value = '';
+    saveEmailOnContact.value = true;
     includeMeet.value = false;
     sendGoogleInvitation.value = false;
     sendWhatsappTemplate.value = false;
@@ -841,6 +867,7 @@ const onSearchContacts = async query => {
 };
 
 const selectContact = contact => {
+  focusContactSearch.value = false;
   includeMeet.value = false;
   sendGoogleInvitation.value = false;
   sendWhatsappTemplate.value = false;
@@ -1037,13 +1064,6 @@ defineExpose({ open, close });
           class="text-n-blue-11 underline"
           >{{ $t('CALENDAR_INVITATION.MODAL.MEET_CHIP') }}</a
         >
-        <p
-          v-if="attendeeEmail"
-          class="m-0 whitespace-pre-wrap break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
-          data-testid="readonly-invitation"
-        >
-          {{ invitationPreview }}
-        </p>
       </template>
       <template v-else-if="showEventTab">
         <Input
@@ -1230,6 +1250,7 @@ defineExpose({ open, close });
               v-else
               :key="isOpen"
               mode="single"
+              :focus-on-mount="focusContactSearch"
               :placeholder="
                 $t('SIDEBAR.CALENDAR_PAGE.MODAL.CONTACT_PLACEHOLDER')
               "
@@ -1280,33 +1301,40 @@ defineExpose({ open, close });
           </label>
         </div>
         <div
-          class="flex flex-wrap items-center gap-2"
+          class="flex flex-wrap items-start gap-2"
           data-testid="appointment-notices"
         >
-          <label
-            v-if="isCreate"
-            class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
-            :title="googleOffReason"
+          <div
+            v-if="isCreate || (googleInvitationEnabled && !googleOffReason)"
+            class="flex min-w-0 flex-col items-start gap-2"
           >
-            <Switch
-              v-model="sendGoogleInvitation"
-              :disabled="readOnly || Boolean(googleOffReason)"
-              :aria-label="$t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION')"
-              data-testid="send-google-invitation"
-            />
-            {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION') }}
-          </label>
-          <label
-            class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
-            :title="googleOffReason"
-          >
-            <Switch
-              v-model="includeMeet"
-              :disabled="readOnly || existingMeet || Boolean(googleOffReason)"
-              :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.MEET')"
-            />
-            {{ $t('CALENDAR_INVITATION.MODAL.MEET_CHIP') }}
-          </label>
+            <label
+              v-if="isCreate"
+              class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
+              :title="googleOffReason"
+            >
+              <Switch
+                v-model="sendGoogleInvitation"
+                :disabled="readOnly || Boolean(googleOffReason)"
+                :aria-label="$t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION')"
+                data-testid="send-google-invitation"
+              />
+              {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION') }}
+            </label>
+            <label
+              v-if="googleInvitationEnabled && !googleOffReason"
+              class="flex items-center gap-2 text-xs text-n-slate-12 ms-3"
+              data-testid="google-meet-option"
+            >
+              <Checkbox
+                v-model="includeMeet"
+                :disabled="readOnly || existingMeet"
+                :aria-label="$t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET')"
+                data-testid="include-google-meet"
+              />
+              {{ $t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET') }}
+            </label>
+          </div>
           <label
             class="inline-flex items-center gap-2 rounded-full border border-n-weak px-3 py-1.5 text-xs text-n-slate-12"
             :title="noticeBlocker"
@@ -1520,6 +1548,8 @@ defineExpose({ open, close });
     <div class="grid gap-x-5 gap-y-3 sm:grid-cols-2 sm:grid-rows-[auto_1fr]">
       <section
         class="flex min-w-0 flex-col gap-3 sm:row-span-2 sm:grid sm:grid-rows-subgrid"
+        :class="{ 'opacity-50': !googleWillSend }"
+        data-testid="google-preview-channel"
       >
         <div class="flex flex-col items-start gap-3">
           <h4 class="m-0 text-heading-3 text-n-slate-12">
@@ -1529,7 +1559,6 @@ defineExpose({ open, close });
             {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_EMAIL') }}
           </p>
           <Button
-            v-if="googleInvitationEnabled && attendeeEmail"
             type="button"
             intent="link"
             size="sm"
@@ -1540,43 +1569,46 @@ defineExpose({ open, close });
             @click="openInvitationEditor"
           />
           <p
-            v-if="googleInvitationEnabled && attendeeEmail && invitationOwn"
+            v-if="invitationOwn"
             class="m-0 text-xs text-n-slate-11"
             data-testid="invitation-custom"
           >
             {{ $t('CALENDAR_INVITATION.MODAL.CUSTOM') }}
           </p>
         </div>
-        <p
-          v-if="googleInvitationEnabled && attendeeEmail"
-          data-testid="invitation-preview"
-          class="m-0 w-full self-start whitespace-pre-wrap break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
-        >
-          {{ invitationPreview }}
-        </p>
-        <div
-          v-else
-          class="flex flex-col gap-1 text-sm text-n-slate-11"
-          data-testid="google-off-reason"
-        >
-          <p class="m-0">{{ $t('CALENDAR_INVITATION.MODAL.NOT_SENT') }}</p>
-          <p class="m-0 text-xs">{{ googlePreviewOffReason }}</p>
+        <div class="flex min-w-0 flex-col gap-3">
+          <p
+            data-testid="invitation-preview"
+            class="m-0 w-full self-start whitespace-pre-wrap break-words rounded-lg border border-n-weak p-3 text-sm text-n-slate-12"
+          >
+            {{ invitationPreview }}
+          </p>
+          <div
+            v-if="!googleWillSend"
+            class="flex flex-col gap-1 text-sm text-n-slate-11"
+            data-testid="google-off-reason"
+          >
+            <p class="m-0">{{ $t('CALENDAR_INVITATION.MODAL.NOT_SENT') }}</p>
+            <p class="m-0 text-xs">{{ googlePreviewOffReason }}</p>
+          </div>
         </div>
       </section>
       <section
         class="flex min-w-0 flex-col gap-3 sm:row-span-2 sm:grid sm:grid-rows-subgrid"
+        :class="{ 'opacity-50': !whatsappWillSend }"
+        data-testid="whatsapp-preview-channel"
       >
         <div class="flex flex-col items-start gap-3">
           <h4 class="m-0 text-heading-3 text-n-slate-12">
             {{ $t('CALENDAR_INVITATION.MODAL.WHATSAPP_NOTICE') }}
           </h4>
           <p
-            v-if="sendWhatsappTemplate && statusSendsNotice && whatsappPreview"
+            v-if="whatsappPreview"
             class="m-0 text-xs text-n-slate-11"
             data-testid="whatsapp-mode"
           >
             {{
-              noticeMode === 'free'
+              previewMode === 'free'
                 ? $t('CALENDAR_INVITATION.MODAL.FREE_TEXT')
                 : $t('CALENDAR_INVITATION.MODAL.META_APPROVED', {
                     language: confirmationTemplate.language,
@@ -1585,12 +1617,9 @@ defineExpose({ open, close });
           </p>
         </div>
         <div class="flex min-w-0 flex-col gap-3">
-          <WhatsAppBubble
-            v-if="sendWhatsappTemplate && statusSendsNotice && whatsappPreview"
-            v-bind="whatsappPreview"
-          />
+          <WhatsAppBubble v-if="whatsappPreview" v-bind="whatsappPreview" />
           <div
-            v-else
+            v-if="!whatsappWillSend"
             class="flex flex-col gap-1 text-sm text-n-slate-11"
             data-testid="whatsapp-off-reason"
           >

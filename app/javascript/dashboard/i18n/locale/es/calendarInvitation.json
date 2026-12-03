@@ -76,6 +76,7 @@
       "EDIT_EVENT": "Editar",
       "CHANGE_CONTACT": "Cambiar contacto",
       "GOOGLE_INVITATION": "Invitación de Google",
+      "INCLUDE_MEET": "Incluir videollamada de Google Meet",
       "GOOGLE_OFF": "Invitación desactivada.",
       "CREATED_CONFIRMED": "La cita quedará Confirmada",
       "CREATED_PENDING": "La cita quedará Pendiente hasta que el cliente confirme"
