@@ -161,6 +161,69 @@ RSpec.describe Integrations::GoogleCalendar::EventService, '#create' do
     expect(sent_messages.count).to eq(1)
   end
 
+  %w[none pending_confirmation confirmed].each do |status|
+    it "creates a confirmed appointment without a confirmation request despite the client supplying #{status}" do
+      result = service.create(params.merge(appointment_status: status, send_whatsapp_template: false, send_google_invitation: false))
+
+      expect(result[:appointment_status]).to eq('confirmed')
+      expect(sent_messages).to be_empty
+      expect(client).to have_received(:create_event).with(hash_including(attendee_email: nil))
+    end
+  end
+
+  it 'does not invite a contact by email implicitly when no Google invitation was requested' do
+    contact.update!(email: 'ana@example.com')
+
+    result = service.create(params.merge(attendee_email: contact.email, include_meet: false))
+
+    expect(result[:appointment_status]).to eq('confirmed')
+    expect(client).to have_received(:create_event).with(hash_including(attendee_email: nil, include_meet: false))
+    expect(sent_messages).to be_empty
+  end
+
+  it 'rejects a human Meet request without a Google invitation before calling Google' do
+    expect { service.create(params.merge(include_meet: true, send_google_invitation: false)) }
+      .to(raise_error do |error|
+        expect(error.class.name).to eq('Whatsapp::TemplateComponentsBuilder::Invalid')
+        expect(error.code).to eq('invalid_input')
+      end)
+
+    expect(client).not_to have_received(:create_event)
+    expect(CalendarEvent.count).to eq(0)
+  end
+
+  it 'creates a pending appointment with only a Google invitation and sends no WhatsApp notice' do
+    contact.update!(email: 'ana@example.com')
+
+    result = service.create(params.merge(send_google_invitation: true, send_whatsapp_template: false))
+
+    expect(result[:appointment_status]).to eq('pending_confirmation')
+    expect(client).to have_received(:create_event).with(hash_including(attendee_email: contact.email))
+    expect(sent_messages).to be_empty
+  end
+
+  it 'creates a pending appointment with an alternate invitation email and WhatsApp enabled' do
+    contact.update!(email: nil)
+
+    result = service.create(params.merge(send_google_invitation: true, attendee_email: 'alternate@example.com', send_whatsapp_template: true))
+
+    expect(result[:appointment_status]).to eq('pending_confirmation')
+    expect(client).to have_received(:create_event).with(hash_including(attendee_email: 'alternate@example.com'))
+    expect(sent_messages.count).to eq(1)
+  end
+
+  it 'preserves Captain confirmation and invitation behavior without a human confirmation request' do
+    contact.update!(email: 'ana@example.com')
+    bot = create(:agent_bot, account: account)
+
+    result = described_class.new(account: account, user: bot, connection: connection)
+                            .create(params.merge(appointment_status: 'confirmed', include_meet: true))
+
+    expect(result[:appointment_status]).to eq('confirmed')
+    expect(client).to have_received(:create_event).with(hash_including(attendee_email: contact.email, include_meet: true))
+    expect(sent_messages).to be_empty
+  end
+
   context 'when the template is not approved' do
     let(:templates) { [{ 'name' => 'cita_confirmacion', 'language' => 'es', 'status' => 'PENDING' }] }
 

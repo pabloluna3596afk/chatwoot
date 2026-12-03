@@ -15,7 +15,7 @@ RSpec.describe Calendar::CustomerReminders::Delivery do
   let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
   let(:event) do
     create(:calendar_event, calendar_connection: create(:calendar_connection, account: account), conversation: conversation,
-                            start_at: now + 24.hours, created_at: now - 2.days)
+                            appointment_status: 'pending_confirmation', start_at: now + 24.hours, created_at: now - 2.days)
   end
   let(:service) { instance_double(Whatsapp::SendOnWhatsappService) }
   let(:outgoing) { conversation.messages.outgoing.reorder(:id) }
@@ -129,6 +129,17 @@ RSpec.describe Calendar::CustomerReminders::Delivery do
     expect(event.reload.customer_reminder_status).to eq('skipped_confirmed')
   end
 
+  %w[none rescheduled].each do |status|
+    it "does not deliver queued confirmation reminders after changing to #{status}" do
+      event.update!(appointment_status: status)
+
+      SendReplyJob.perform_now(outgoing.last.id)
+
+      expect(service).not_to have_received(:perform)
+      expect(event.reload.customer_reminder_sent_at).to be_nil
+    end
+  end
+
   it 'waits until morning if the send queue only resumes overnight' do
     travel_to(Time.utc(2030, 1, 14, 23))
     SendReplyJob.perform_now(outgoing.last.id)
@@ -146,7 +157,7 @@ RSpec.describe Calendar::CustomerReminders::Delivery do
     expect(event.reload.customer_reminder_status).to eq('sent')
 
     second_event = create(:calendar_event, calendar_connection: event.calendar_connection, conversation: conversation,
-                                           start_at: now + 24.hours, created_at: now - 2.days)
+                                           appointment_status: 'pending_confirmation', start_at: now + 24.hours, created_at: now - 2.days)
     Calendar::CustomerReminders::Dispatcher.new.perform
     second_message = outgoing.where.not(id: previous_message.id).last
     allow(service).to receive(:perform) { second_message.update!(source_id: 'wamid-new') }

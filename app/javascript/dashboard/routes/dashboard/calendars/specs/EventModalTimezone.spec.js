@@ -1,3 +1,4 @@
+import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { vi, describe, expect, it, beforeEach } from 'vitest';
 import { flushPromises, shallowMount, config } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
@@ -39,7 +40,7 @@ const i18n = createI18n({
   missingWarn: false,
   fallbackWarn: false,
 });
-config.global.plugins = [i18n];
+config.global.plugins = [i18n, VueDOMPurifyHTML];
 beforeEach(() => {
   CalendarAPI.getCalendars.mockResolvedValue({
     data: { payload: [{ id: 'cal-1' }] },
@@ -91,6 +92,10 @@ describe.each(['en', 'es'])('appointment timezone in %s', language => {
       wrapper.findComponent({ name: 'TimeField' }).props('modelValue')
     ).toBe('10:00');
     expect(wrapper.text()).not.toContain(timezone);
+    wrapper
+      .getComponent('[data-testid="send-google-invitation"]')
+      .vm.$emit('update:modelValue', true);
+    await flushPromises();
     await wrapper
       .get('[data-testid="message-preview-toggle"]')
       .trigger('click');

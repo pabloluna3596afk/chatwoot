@@ -92,6 +92,24 @@ RSpec.describe 'Calendar Integration API', type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to include('template' => nil, 'mode' => 'template', 'available' => false,
                                               'unavailable_reason' => 'window_closed_without_template')
+      expect(response.parsed_body['preview_source']).to eq('canonical')
+      preview = response.parsed_body.fetch('preview_template')
+      definition = Calendar::TemplateDefinitions.definition(:confirmation, Calendar::TemplateDefinitions.language(account))
+      expect(preview.fetch('components').find { |item| item['type'] == 'BODY' }.fetch('text')).to eq(definition.fetch(:body))
+      expect(preview.fetch('components').find { |item| item['type'] == 'BUTTONS' }.fetch('buttons').pluck('text')).to eq(definition.fetch(:buttons))
+      expect(preview).not_to have_key('status')
+    end
+
+    it 'previews canonical delivery content without a number or inbox while keeping sending blocked and writing nothing' do
+      contact.update!(phone_number: nil)
+      expect do
+        get "#{base_url}/confirmation_template", params: { contact_id: contact.id }, headers: admin.create_new_auth_token
+      end.not_to(change { [Conversation.count, ContactInbox.count, Message.count] })
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('template' => nil, 'available' => false, 'unavailable_reason' => 'no_whatsapp_inbox',
+                                              'preview_source' => 'canonical')
+      expect(response.parsed_body.dig('preview_template', 'components').first.fetch('text')).to include('{{nombre}}', '{{cita}}')
     end
 
     it 'explains when the selected conversation is not WhatsApp Cloud' do
@@ -100,6 +118,7 @@ RSpec.describe 'Calendar Integration API', type: :request do
                                                headers: admin.create_new_auth_token
 
       expect(response.parsed_body).to include('available' => false, 'unavailable_reason' => 'not_whatsapp_cloud')
+      expect(response.parsed_body.fetch('preview_template').fetch('components')).not_to be_empty
     end
 
     it 'explains a missing destination number even inside the messaging window' do
@@ -108,6 +127,7 @@ RSpec.describe 'Calendar Integration API', type: :request do
       get "#{base_url}/confirmation_template", params: { conversation_id: conversation.display_id }, headers: admin.create_new_auth_token
 
       expect(response.parsed_body).to include('available' => false, 'unavailable_reason' => 'missing_number')
+      expect(response.parsed_body.fetch('preview_template').fetch('components')).not_to be_empty
     end
 
     it 'explains that rescheduling requires an open window' do
@@ -154,11 +174,36 @@ RSpec.describe 'Calendar Integration API', type: :request do
     end
   end
 
-  it 'rejects malformed WhatsApp switches before writing or contacting Google' do
-    ['true', 1, {}, nil].each do |value|
-      post "#{base_url}/events", params: event_params(send_whatsapp_template: value), headers: admin.create_new_auth_token, as: :json
-      expect(response).to have_http_status(:unprocessable_entity)
+  malformed_switch_values = ['true', 1, {}, nil]
+  %i[send_whatsapp_template send_google_invitation].each do |option|
+    it "rejects malformed #{option} switches before writing or contacting Google" do
+      malformed_switch_values.each do |value|
+        post "#{base_url}/events", params: event_params(option => value), headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+      expect(client).not_to have_received(:create_event)
+      expect(CalendarEvent.count).to eq(0)
     end
+  end
+
+  [true, false].each do |invite|
+    it "creates the automatic human state with Google invitation #{invite}" do
+      contact.update!(email: 'ana@example.com')
+
+      post "#{base_url}/events", params: event_params(send_google_invitation: invite, send_whatsapp_template: false),
+                                 headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig('payload', 'appointment_status')).to eq(invite ? 'pending_confirmation' : 'confirmed')
+      expect(client).to have_received(:create_event).with(hash_including(attendee_email: invite ? contact.email : nil))
+    end
+  end
+
+  it 'rejects a human Meet request without a Google invitation as invalid input' do
+    post "#{base_url}/events", params: event_params(include_meet: true, send_google_invitation: false),
+                               headers: admin.create_new_auth_token, as: :json
+
+    expect(response).to have_http_status(:unprocessable_entity)
     expect(client).not_to have_received(:create_event)
     expect(CalendarEvent.count).to eq(0)
   end

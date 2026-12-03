@@ -80,6 +80,35 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
     expect(outgoing).to be_empty
   end
 
+  it 'keeps the real canonical content visible without an approved template while delivery stays blocked' do
+    channel.update!(message_templates: [])
+
+    expect(notice.preview_template).to be_nil
+    preview = notice.preview_content
+    definition = Calendar::TemplateDefinitions.definition(:cancellation, 'es')
+
+    expect(preview.fetch('components').find { |component| component['type'] == 'BODY' }.fetch('text')).to eq(definition.fetch(:body))
+    expect(preview).not_to have_key('status')
+    expect(notice.deliver!).to be(false)
+    expect(outgoing).to be_empty
+  end
+
+  it 'previews the same canonical confirmation content before a WhatsApp destination exists without persisting one' do
+    unsaved = account.conversations.new(contact: contact)
+    preview_notice = described_class.new(conversation: unsaved, record: CalendarEvent.new,
+                                         timezone: 'America/Guayaquil', reason: :confirmation)
+    definition = Calendar::TemplateDefinitions.definition(:confirmation, 'es')
+
+    preview = nil
+    expect { preview = preview_notice.preview_content }.not_to(change { [Conversation.count, ContactInbox.count, Message.count] })
+
+    expect(preview.fetch('components').find { |component| component['type'] == 'BODY' }.fetch('text')).to eq(definition.fetch(:body))
+    buttons = preview.fetch('components').find { |component| component['type'] == 'BUTTONS' }.fetch('buttons')
+    expect(buttons.pluck('text')).to eq(definition.fetch(:buttons))
+    expect(preview).not_to have_key('status')
+    expect(unsaved).to be_new_record
+  end
+
   %w[PENDING REJECTED].each do |state|
     it "does not send a #{state} cancellation template" do
       channel.update!(message_templates: templates.map { |template| template.merge('status' => state) })
@@ -137,6 +166,9 @@ RSpec.describe Integrations::GoogleCalendar::CustomerNotice do
         'variables' => %w[nombre cita fecha hora], 'actions' => {}, 'remote_template_id' => 'cancel-v2'
       )
       expect(message.additional_attributes.dig('template_params', 'processed_params', 'body')).to include('cita' => appointment.summary)
+      expect(notice.preview_content).to eq(notice.preview_template)
+      expect(notice.preview_content.fetch('components').find { |component| component['type'] == 'BODY' }.fetch('text'))
+        .to eq('Cancelada: {{nombre}}, {{cita}}, {{fecha}}, {{hora}}.')
     end
 
     it 'does not send or silently select a legacy template after recategorization' do

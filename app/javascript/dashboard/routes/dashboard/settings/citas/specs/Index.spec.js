@@ -75,6 +75,7 @@ const mountPage = async query => {
     global: {
       plugins: [router, i18n],
       stubs: {
+        Dialog: true,
         SettingsLayout: {
           template: '<main><slot name="header"/><slot name="body"/></main>',
         },

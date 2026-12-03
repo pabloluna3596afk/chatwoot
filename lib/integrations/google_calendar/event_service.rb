@@ -128,7 +128,7 @@ class Integrations::GoogleCalendar::EventService
 
   # Reads the invite answer of an appointment from Google and keeps it. A failure leaves what was known.
   def refresh_invitation_status!(record)
-    sync_invitation_status!(google_event_for(record), record)
+    record.with_lock { sync_invitation_status!(google_event_for(record), record) unless record.discarded? }
     record
   rescue StandardError => e
     Rails.logger.warn("Google Calendar invitation refresh failed for event #{record.id}: #{e.class} #{e.message}")
@@ -235,9 +235,13 @@ class Integrations::GoogleCalendar::EventService
   # What the invited customer answered, from the attendee's responseStatus (the organizer and the calendar itself are not
   # the customer). nil without attendees or with an answer we do not know.
   def self.invitation_status_from(google_event)
-    attendee = Array(google_event['attendees']).find { |item| !item['self'] && !item['organizer'] && !item['resource'] }
+    attendee = customer_attendees(google_event).first
     status = attendee&.dig('responseStatus').to_s.underscore
     status if CalendarEvent::INVITATION_STATUSES.include?(status)
+  end
+
+  def self.customer_attendees(google_event)
+    Array(google_event['attendees']).reject { |item| item['self'] || item['organizer'] || item['resource'] }
   end
 
   # Who made the appointment, for the avatar the panels show: the assistant (with its photo) for what Captain booked,
@@ -282,6 +286,9 @@ class Integrations::GoogleCalendar::EventService
   def create(params, enforce_hours: true)
     people = authorized_people!(params)
     validate_appointment_status!(params, creating: true)
+    meet_requested = ActiveModel::Type::Boolean.new.cast(params[:include_meet])
+    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' if actor_user && meet_requested && params[:send_google_invitation] != true
+
     calendar_id = params[:calendar_id]
     ensure_calendar_enabled!(calendar_id)
     start_at, end_at = parse_range(params)
@@ -400,6 +407,7 @@ class Integrations::GoogleCalendar::EventService
     summary = params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, start_at, [contact, conversation], summary: summary)
     attributes = google_event_attributes(params, [start_at, end_at], [contact, conversation], summary: summary, invitation: invitation)
+    attributes[:attendee_email] = nil if actor_user && params[:send_google_invitation] != true
     @booking_lock.assert_owned!
     google_event = client.create_event(**attributes)
     # Preserve the result of an already submitted POST even if its lease expired
@@ -424,6 +432,7 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def finish_booking!(params, record, google_event, invitation, event_name)
+    moved = event_name == 'updated' && record.saved_changes.keys.intersect?(%w[start_at end_at])
     @booking_lock.assert_owned!
     google_event = complete_meet_link(record.external_calendar_id, google_event, invitation)
     @booking_lock.assert_owned!
@@ -431,7 +440,7 @@ class Integrations::GoogleCalendar::EventService
     @booking_lock.assert_owned!
     notify_conversation!(record.conversation, "event_#{event_name}".to_sym, record)
     @booking_lock.assert_owned!
-    notice_result = notify_contact_or_bot!(params, record.conversation, record, google_event, event_name)
+    notice_result = notify_contact_or_bot!(params, record.conversation, record, google_event, moved ? 'rescheduled' : event_name)
     payload = serialize(google_event, record, record.external_calendar_id)
     notice_result.is_a?(Hash) ? payload.merge(customer_notice: notice_result) : payload
   end
@@ -674,7 +683,7 @@ class Integrations::GoogleCalendar::EventService
       account: account, start_at: start_at, timezone: account_timezone, contact: contact, conversation: conversation,
       agent_name: user.try(:available_name).presence || user.try(:name), summary: summary
     )
-    { text: Integrations::GoogleCalendar::InvitationText.render(template, values), template: template, values: values, own: own }
+    { text: Integrations::GoogleCalendar::InvitationText.render_html(template, values), template: template, values: values, own: own }
   end
 
   # Google creates the Meet link with the event, so a text that holds {{enlace_meet}} is written again once it exists
@@ -683,7 +692,7 @@ class Integrations::GoogleCalendar::EventService
     link = meet_link(google_event)
     return google_event if link.blank? || !Integrations::GoogleCalendar::InvitationText.uses?(invitation[:template], 'enlace_meet')
 
-    text = Integrations::GoogleCalendar::InvitationText.render(invitation[:template], invitation[:values].merge('enlace_meet' => link))
+    text = Integrations::GoogleCalendar::InvitationText.render_html(invitation[:template], invitation[:values].merge('enlace_meet' => link))
     return google_event if text == google_event['description']
 
     @booking_lock.assert_owned!
@@ -728,13 +737,14 @@ class Integrations::GoogleCalendar::EventService
       conversation: conversation
     }
     attrs[:appointment_status] = params[:appointment_status].to_s if params[:appointment_status].present?
-    attrs[:appointment_status] = 'pending_confirmation' if creating && actor_user && send_to_contact?(params, conversation)
+    if creating && actor_user
+      confirmation_requested = send_to_contact?(params, conversation) ||
+                               (params[:send_google_invitation] == true && (params[:attendee_email].presence || contact&.email).present?)
+      attrs[:appointment_status] = confirmation_requested ? 'pending_confirmation' : 'confirmed'
+    end
     attrs[:customer_reminder_status] = 'skipped_opt_out' if creating && actor_user && conversation.present? &&
                                                             !send_to_contact?(params, conversation)
-    if !was_new && slot_changed?(record, attrs[:start_at], attrs[:end_at]) &&
-       attrs.fetch(:appointment_status, record.appointment_status) != 'confirmed'
-      attrs[:appointment_status] = 'rescheduled'
-    end
+    attrs[:appointment_status] = 'pending_confirmation' if attrs.fetch(:appointment_status, record.appointment_status) == 'rescheduled'
     attrs[:invitation_text] = params[:description].to_s.strip.presence if params.key?(:description)
     attrs[:updated_by] = actor_user if actor_user
     attrs[:idempotency_key] = idempotency_key if idempotency_key.present? && record.idempotency_key.blank?
@@ -814,6 +824,7 @@ class Integrations::GoogleCalendar::EventService
     record.assign_attributes(attributes)
     record.save! if record.changed?
     record_activity!(record, 'moved_in_google', details) if details.present?
+    sync_invitation_status!(google_event, record)
   end
 
   def drift_attributes(google_event, record)
@@ -843,8 +854,13 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def sync_invitation_status!(google_event, record)
+    return cancel_from_google!(record) if google_event['status'] == 'cancelled'
+
     status = self.class.invitation_status_from(google_event)
     record.update!(invitation_status: status) if record.invitation_status != status
+    return unless status == 'accepted' && record.appointment_status == 'pending_confirmation' && self.class.customer_attendees(google_event).one?
+
+    Calendar::CustomerConfirmation.new(record).perform(source: 'google')
   end
 
   def record_activity!(record, action, details = {})
@@ -970,21 +986,22 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def notify_contact_or_bot!(params, conversation, record, google_event, event_name)
-    return notify_explicit_whatsapp_template!(params, conversation, record) if params.key?(:send_whatsapp_template)
+    reason = event_name == 'rescheduled' ? :reschedule : :confirmation
+    return notify_explicit_whatsapp_template!(params, conversation, record, reason: reason) if params.key?(:send_whatsapp_template)
 
     if whatsapp_notice?(params, conversation, record, event_name)
-      send_whatsapp_notice!(conversation, record)
+      send_whatsapp_notice!(conversation, record, reason: reason)
     elsif send_to_contact?(params, conversation)
       send_to_contact!(conversation, record, google_event)
     end
   end
 
-  def notify_explicit_whatsapp_template!(params, conversation, record)
+  def notify_explicit_whatsapp_template!(params, conversation, record, reason:)
     return unless params[:send_whatsapp_template] == true && actor_user && conversation.present?
-    return unless %w[pending_confirmation rescheduled].include?(record.appointment_status)
+    return unless record.appointment_status == 'pending_confirmation' || reason == :reschedule
     return record_notice_not_sent!(record, :notice_not_sent) unless customer_notice(conversation, record).whatsapp_cloud?
 
-    send_whatsapp_notice!(conversation, record)
+    send_whatsapp_notice!(conversation, record, reason: reason)
   end
   private :notify_explicit_whatsapp_template!
 
@@ -995,16 +1012,16 @@ class Integrations::GoogleCalendar::EventService
       record.booking_source != 'ai' && customer_notice(conversation, record).whatsapp_cloud?
   end
 
-  def customer_notice(conversation, record)
+  def customer_notice(conversation, record, reason: :confirmation)
     Integrations::GoogleCalendar::CustomerNotice.new(
       conversation: conversation, record: record, timezone: account_timezone, sender: user,
-      reason: record.appointment_status == 'rescheduled' ? :reschedule : :confirmation
+      reason: reason
     )
   end
 
   # Unusable configured resources leave the appointment booked and explain where to fix the notice.
-  def send_whatsapp_notice!(conversation, record)
-    return { status: 'queued' } if customer_notice(conversation, record).deliver!
+  def send_whatsapp_notice!(conversation, record, reason: :confirmation)
+    return { status: 'queued' } if customer_notice(conversation, record, reason: reason).deliver!
 
     record_notice_not_sent!(record, :notice_not_sent)
   rescue StandardError => e

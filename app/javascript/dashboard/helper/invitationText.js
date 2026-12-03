@@ -1,4 +1,8 @@
 import { addDaysKey, todayKey, TIMEZONE } from './calendarTime';
+import MessageFormatter from 'shared/helpers/MessageFormatter';
+import { escapeHtml } from 'shared/helpers/HTMLSanitizer';
+
+export const MAX_INVITATION_LENGTH = 4000;
 
 // The text of the invitation of an appointment (what the customer reads in the Google Calendar event), in the dashboard:
 // the variables it can use and the same filling-in the server does (Integrations::GoogleCalendar::InvitationText), so the
@@ -53,6 +57,25 @@ export const renderInvitation = (template, values) => {
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+};
+
+// Render author formatting first, then insert record values as text, never as markup.
+export const renderInvitationHtml = (template, values) => {
+  const placeholders = Object.fromEntries(
+    INVITATION_TOKENS.map(token => [token, values[token] ? `{{${token}}}` : ''])
+  );
+  let html = new MessageFormatter(renderInvitation(template, placeholders))
+    .formattedMessage;
+  INVITATION_TOKENS.forEach(token => {
+    const value = escapeHtml(String(values[token] || '')).replaceAll(
+      '\n',
+      '<br>'
+    );
+    html = html
+      .replaceAll(`{{${token}}}`, () => value)
+      .replaceAll(encodeURIComponent(`{{${token}}}`), () => value);
+  });
+  return html;
 };
 
 const upperFirst = text => text.charAt(0).toUpperCase() + text.slice(1);

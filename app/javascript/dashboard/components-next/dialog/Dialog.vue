@@ -62,7 +62,9 @@ const props = defineProps({
     type: String,
     default: 'lg',
     validator: value =>
-      ['sendCenter', '3xl', '2xl', 'xl', 'lg', 'md', 'sm'].includes(value),
+      ['sendCenter', 'calendar', '3xl', '2xl', 'xl', 'lg', 'md', 'sm'].includes(
+        value
+      ),
   },
   position: {
     type: String,
@@ -89,6 +91,7 @@ provide('dialogPortalTarget', dialogRef);
 const widthClass = computed(() => {
   const classesMap = {
     sendCenter: 'w-[min(100vw-2rem,58rem)] max-w-none',
+    calendar: 'w-[min(100vw-2rem,39rem)]',
     '3xl': 'w-[min(100vw-2rem,48rem)]',
     '2xl': 'w-[min(100vw-2rem,42rem)]',
     xl: 'w-[min(100vw-2rem,36rem)]',

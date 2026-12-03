@@ -78,7 +78,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
 
     expect(contact.reload.custom_attributes).to include(
       'ultima_cita' => 1.day.ago.utc.iso8601, 'proxima_cita' => Time.zone.parse(slot_start).utc.iso8601,
-      'proxima_cita_titulo' => 'Consulta', 'total_citas' => 2, 'estado_proxima_cita' => 'none', 'citas_canceladas' => 0
+      'proxima_cita_titulo' => 'Consulta', 'total_citas' => 2, 'estado_proxima_cita' => 'confirmed', 'citas_canceladas' => 0
     )
   end
 
@@ -197,7 +197,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     end
 
     it 'records status-only changes in the activity history' do
-      service.create(create_params(appointment_status: 'pending_confirmation'))
+      service.create(create_params(send_google_invitation: true, attendee_email: 'ana@example.com'))
       service.update('g-1', create_params(appointment_status: 'confirmed'))
 
       record = connection.calendar_events.find_by!(google_event_id: 'g-1')
@@ -205,11 +205,11 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
       expect(record.activities.find_by!(action: 'updated').details).to include('appointment_status' => %w[pending_confirmation confirmed])
     end
 
-    it 'automatically marks an unconfirmed appointment as rescheduled when moved' do
-      service.create(create_params(appointment_status: 'pending_confirmation'))
+    it 'preserves pending confirmation when an unconfirmed appointment is moved' do
+      service.create(create_params(send_google_invitation: true, attendee_email: 'ana@example.com'))
       result = service.update('g-1', create_params(start: '2030-01-15T11:00:00-05:00', end: '2030-01-15T11:30:00-05:00'))
 
-      expect(result[:appointment_status]).to eq('rescheduled')
+      expect(result[:appointment_status]).to eq('pending_confirmation')
     end
 
     it 'preserves confirmation when moving a confirmed appointment' do
@@ -284,7 +284,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
 
   describe 'editing appointments outside current availability' do
     it 'allows note and status changes when opening hours have changed since booking' do
-      service.create(create_params(appointment_status: 'pending_confirmation'))
+      service.create(create_params(send_google_invitation: true, attendee_email: 'ana@example.com'))
       connection.connection_calendars.first.update!(hour_start: 12)
 
       result = service.update('g-1', create_params(description: 'Updated note', appointment_status: 'confirmed'))
@@ -831,7 +831,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
         google_event_for('g-1', kwargs).merge('attendees' => [{ 'email' => 'ana@example.com', 'responseStatus' => 'needsAction' }])
       end
 
-      payload = service.create(create_params(attendee_email: 'ana@example.com'))
+      payload = service.create(create_params(send_google_invitation: true, attendee_email: 'ana@example.com'))
 
       expect(payload[:invitation_status]).to eq('needs_action')
       expect(CalendarEvent.find_by(google_event_id: 'g-1').invitation_status).to eq('needs_action')
@@ -845,6 +845,104 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
 
       allow(client).to receive(:get_event).and_raise(StandardError, 'down')
       expect(service.refresh_invitation_status!(record).invitation_status).to eq('accepted')
+    end
+
+    it 'confirms a pending appointment once when Google reports acceptance during invitation refresh' do
+      record = local_event(invitation_status: 'needs_action', appointment_status: 'pending_confirmation')
+      allow(client).to receive(:get_event).and_return(google_event([{ 'email' => 'ana@example.com', 'responseStatus' => 'accepted' }]))
+
+      2.times { service.refresh_invitation_status!(record) }
+
+      expect(record.reload).to have_attributes(invitation_status: 'accepted', appointment_status: 'confirmed')
+      expect(record.activities.count).to eq(1)
+      expect(record.activities.sole.details).to eq('appointment_status' => %w[pending_confirmation confirmed], 'source' => 'google')
+    end
+
+    [:list, :reconcile!].each do |operation|
+      it "confirms Google acceptance through #{operation} using the same customer transition" do
+        record = local_event(google_event_id: 'g-1', invitation_status: 'needs_action', appointment_status: 'pending_confirmation')
+        accepted = google_event([{ 'email' => 'ana@example.com', 'responseStatus' => 'accepted' }])
+        allow(client).to receive(:get_event).and_return(accepted)
+        allow(client).to receive(:list_events).and_return([accepted])
+
+        2.times do
+          if operation == :list
+            service.list(calendar_id: 'cal-1', time_min: slot_start, time_max: slot_end)
+          else
+            service.reconcile!(record)
+          end
+        end
+
+        expect(record.reload.appointment_status).to eq('confirmed')
+        expect(record.activities.where("details ->> 'source' = 'google'").count).to eq(1)
+      end
+    end
+
+    %w[needsAction tentative declined].each do |answer|
+      it "does not confirm a pending appointment after #{answer}" do
+        record = local_event(appointment_status: 'pending_confirmation')
+        allow(client).to receive(:get_event).and_return(google_event([{ 'email' => 'ana@example.com', 'responseStatus' => answer }]))
+
+        service.refresh_invitation_status!(record)
+
+        expect(record.reload.appointment_status).to eq('pending_confirmation')
+        expect(record.activities).to be_empty
+      end
+    end
+
+    %w[none rescheduled cancelled confirmed].each do |status|
+      it "does not change #{status} when the Google invitation is accepted" do
+        record = local_event(appointment_status: status)
+        allow(client).to receive(:get_event).and_return(google_event([{ 'email' => 'ana@example.com', 'responseStatus' => 'accepted' }]))
+
+        service.refresh_invitation_status!(record)
+
+        expect(record.reload.appointment_status).to eq(status)
+        expect(record.activities).to be_empty
+      end
+    end
+
+    it 'does not confirm after the appointment starts or when only the organizer accepts' do
+      record = local_event(appointment_status: 'pending_confirmation', start_at: 1.day.ago, end_at: 1.day.ago + 30.minutes)
+      allow(client).to receive(:get_event).and_return(google_event([{ 'email' => 'ana@example.com', 'responseStatus' => 'accepted' }]))
+      service.refresh_invitation_status!(record)
+      expect(record.reload.appointment_status).to eq('pending_confirmation')
+
+      record.update!(start_at: Time.iso8601(slot_start), end_at: Time.iso8601(slot_end))
+      attendees = [
+        { 'email' => 'agenda@example.com', 'organizer' => true, 'responseStatus' => 'accepted' },
+        { 'email' => 'ana@example.com', 'responseStatus' => 'needsAction' }
+      ]
+      allow(client).to receive(:get_event).and_return(google_event(attendees))
+      service.refresh_invitation_status!(record)
+      expect(record.reload.appointment_status).to eq('pending_confirmation')
+      expect(record.activities).to be_empty
+    end
+
+    it 'cancels instead of confirming a Google-cancelled event during invitation refresh' do
+      record = local_event(appointment_status: 'pending_confirmation')
+      cancelled = google_event([{ 'email' => 'ana@example.com', 'responseStatus' => 'accepted' }]).merge('status' => 'cancelled')
+      allow(client).to receive(:get_event).and_return(cancelled)
+
+      2.times { service.refresh_invitation_status!(record) }
+
+      expect(record.reload).to have_attributes(appointment_status: 'cancelled', deleted_at: be_present)
+      expect(record.activities.sole).to have_attributes(action: 'deleted', details: { 'source' => 'google' })
+    end
+
+    it 'does not confirm from another guest when the customer has not accepted' do
+      record = local_event(contact: contact, appointment_status: 'pending_confirmation')
+      contact.update!(email: 'ana@example.com')
+      attendees = [
+        { 'email' => 'other@example.com', 'responseStatus' => 'accepted' },
+        { 'email' => contact.email, 'responseStatus' => 'needsAction' }
+      ]
+      allow(client).to receive(:get_event).and_return(google_event(attendees))
+
+      service.refresh_invitation_status!(record)
+
+      expect(record.reload.appointment_status).to eq('pending_confirmation')
+      expect(record.activities).to be_empty
     end
 
     it 'refreshes only the upcoming appointments that are still unanswered, each one at most every few minutes' do

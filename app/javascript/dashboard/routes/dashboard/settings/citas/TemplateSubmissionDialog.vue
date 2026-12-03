@@ -294,6 +294,7 @@ defineExpose({
         <Button
           intent="primary"
           icon="i-logos-meta-icon"
+          class="[&_.i-logos-meta-icon]:brightness-0 [&_.i-logos-meta-icon]:invert"
           type="button"
           :label="$t('CITAS_SCREEN.SUBMIT.SEND')"
           :disabled="!sendableTemplates.length || !currentAccount || isLoading"

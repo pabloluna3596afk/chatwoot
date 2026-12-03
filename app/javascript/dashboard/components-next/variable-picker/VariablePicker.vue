@@ -11,6 +11,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 const props = defineProps({
   // A domain with its own rendering contract can supply the exact supported catalog.
   bindings: { type: Array, default: null },
+  groupLabels: { type: Object, default: () => ({}) },
   presentation: {
     type: String,
     default: 'field',
@@ -171,7 +172,9 @@ const groups = computed(() =>
       eligible.value.some(binding => binding.scope === scope)
   ).map(scope => ({
     key: scope,
-    label: t(`VARIABLE_PICKER.GROUPS.${scope.toUpperCase()}`),
+    label:
+      props.groupLabels[scope] ||
+      t(`VARIABLE_PICKER.GROUPS.${scope.toUpperCase()}`),
     emptyState: t(
       catalog.value.some(binding => binding.scope === scope)
         ? 'VARIABLE_PICKER.NO_COMPATIBLE'

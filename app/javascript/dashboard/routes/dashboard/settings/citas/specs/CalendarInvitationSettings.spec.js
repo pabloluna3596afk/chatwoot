@@ -1,3 +1,4 @@
+import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { flushPromises, mount } from '@vue/test-utils';
 import CalendarInvitationSettings from '../CalendarInvitationSettings.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
@@ -16,6 +17,7 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
 }));
 
 const DEFAULT = 'Hola {{primer_nombre}}, te esperamos.\n\nLugar: {{direccion}}';
+const insertVariable = vi.fn();
 
 const mountSettings = async (data = {}) => {
   CalendarAPI.getInvitation.mockResolvedValue({
@@ -28,15 +30,29 @@ const mountSettings = async (data = {}) => {
     },
   });
   const wrapper = mount(CalendarInvitationSettings, {
-    global: { mocks: { $t: key => key } },
+    global: {
+      plugins: [VueDOMPurifyHTML],
+      mocks: { $t: key => key },
+      stubs: {
+        VariablePicker: true,
+        WootMessageEditor: {
+          name: 'WootMessageEditor',
+          props: ['modelValue'],
+          template: '<div />',
+          methods: { insertVariable },
+        },
+      },
+    },
   });
   await flushPromises();
   return wrapper;
 };
 
-// The text of the invitation is the first textarea of the card, the address the second.
-const textarea = wrapper => wrapper.findAll('textarea')[0];
-const locationField = wrapper => wrapper.findAll('textarea')[1];
+// The invitation uses the shared rich editor; the optional address remains a textarea.
+const textarea = wrapper =>
+  wrapper.findComponent({ name: 'WootMessageEditor' });
+const locationField = wrapper =>
+  wrapper.get('[data-testid="invitation-location"] textarea');
 
 describe('CalendarInvitationSettings', () => {
   beforeEach(() => {
@@ -47,7 +63,7 @@ describe('CalendarInvitationSettings', () => {
   it('starts from the default text while the account has none, and says so', async () => {
     const wrapper = await mountSettings();
 
-    expect(textarea(wrapper).element.value).toBe(DEFAULT);
+    expect(textarea(wrapper).props('modelValue')).toBe(DEFAULT);
     expect(wrapper.text()).toContain('CALENDAR_INVITATION.USING_DEFAULT');
     expect(
       wrapper.get('[data-testid="invitation-save"]').attributes('disabled')
@@ -60,7 +76,7 @@ describe('CalendarInvitationSettings', () => {
       location: 'Av. Sol 1',
     });
 
-    expect(textarea(wrapper).element.value).toBe(
+    expect(textarea(wrapper).props('modelValue')).toBe(
       'Te esperamos {{primer_nombre}} con {{agente}}'
     );
     expect(wrapper.get('[data-testid="invitation-preview"]').text()).toBe(
@@ -93,7 +109,8 @@ describe('CalendarInvitationSettings', () => {
     });
     const wrapper = await mountSettings();
 
-    await textarea(wrapper).setValue('Nuevo texto');
+    textarea(wrapper).vm.$emit('update:modelValue', 'Nuevo texto');
+    await flushPromises();
     expect(wrapper.emitted('dirty').at(-1)).toEqual([true]);
     await wrapper.get('[data-testid="invitation-save"]').trigger('click');
     await flushPromises();
@@ -124,7 +141,8 @@ describe('CalendarInvitationSettings', () => {
   it('does not let a text with a variable that does not exist be saved', async () => {
     const wrapper = await mountSettings();
 
-    await textarea(wrapper).setValue('Hola {{nobre}}');
+    textarea(wrapper).vm.$emit('update:modelValue', 'Hola {{nobre}}');
+    await flushPromises();
 
     expect(wrapper.text()).toContain('CALENDAR_INVITATION.UNKNOWN');
     expect(
@@ -132,14 +150,12 @@ describe('CalendarInvitationSettings', () => {
     ).toBeDefined();
   });
 
-  it('inserts a visible variable chip at the current cursor', async () => {
+  it('inserts the selected appointment variable through the shared rich editor', async () => {
     const wrapper = await mountSettings();
-    const field = textarea(wrapper);
-    field.element.setSelectionRange(5, 5);
-    await wrapper.get('[data-testid="invitation-token-hora"]').trigger('click');
-    expect(field.element.value).toBe(
-      'Hola {{hora}}{{primer_nombre}}, te esperamos.\n\nLugar: {{direccion}}'
-    );
-    expect(field.element.selectionStart).toBe(13);
+    wrapper
+      .getComponent({ name: 'VariablePicker' })
+      .vm.$emit('update:modelValue', 'hora');
+    await flushPromises();
+    expect(insertVariable).toHaveBeenCalledWith('{{hora}}');
   });
 });

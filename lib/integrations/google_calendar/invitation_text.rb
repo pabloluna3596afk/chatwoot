@@ -36,6 +36,16 @@ class Integrations::GoogleCalendar::InvitationText
       lines.join("\n").gsub(/\n{3,}/, "\n\n").strip
     end
 
+    def render_html(template, values)
+      placeholders = TOKENS.index_with { |token| values[token].present? ? "{{#{token}}}" : '' }
+      html = ChatwootMarkdownRenderer.new(render(template, placeholders)).render_message(hardbreaks: true).to_str
+      TOKENS.each do |token|
+        value = ERB::Util.html_escape(values[token].to_s).gsub("\n", '<br>')
+        html = html.gsub("{{#{token}}}") { value }.gsub(ERB::Util.url_encode("{{#{token}}}")) { value }
+      end
+      ActionController::Base.helpers.sanitize(html, tags: %w[p br strong em b i s del ul ol li blockquote code pre a], attributes: %w[href title])
+    end
+
     # What each variable is worth for one appointment. `start_at` is in any zone, `timezone` is the account's.
     def values_for(account:, start_at:, timezone:, contact: nil, conversation: nil, agent_name: nil, summary: nil, meet_link: nil) # rubocop:disable Metrics/ParameterLists
       locale = locale_for(account)

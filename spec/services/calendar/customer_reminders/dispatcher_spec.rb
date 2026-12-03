@@ -13,7 +13,8 @@ RSpec.describe Calendar::CustomerReminders::Dispatcher do
   let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
   let(:event) do
     create(:calendar_event, account: account, calendar_connection: create(:calendar_connection, account: account),
-                            conversation: conversation, start_at: now + 24.hours, created_at: now - 2.days)
+                            conversation: conversation, appointment_status: 'pending_confirmation',
+                            start_at: now + 24.hours, created_at: now - 2.days)
   end
   let(:outgoing) { conversation.messages.outgoing.reorder(:id) }
 
@@ -178,6 +179,17 @@ RSpec.describe Calendar::CustomerReminders::Dispatcher do
     expect(outgoing).to be_empty
   end
 
+  %w[none rescheduled].each do |status|
+    it "does not request confirmation reminders for #{status} appointments" do
+      event.update!(appointment_status: status)
+
+      described_class.new.perform
+
+      expect(outgoing).to be_empty
+      expect(event.reload.customer_reminder_status).to be_nil
+    end
+  end
+
   it 'R11 sends an early-morning appointment at 21:00 two calendar dates before it' do
     event.update!(start_at: Time.utc(2030, 1, 16, 12, 59))
     travel_to(Time.utc(2030, 1, 15, 1, 59))
@@ -199,7 +211,8 @@ RSpec.describe Calendar::CustomerReminders::Dispatcher do
 
   it 'R13 sends one message for each appointment of the same customer' do
     other = create(:calendar_event, account: account, calendar_connection: event.calendar_connection,
-                                    conversation: conversation, start_at: event.start_at, created_at: event.created_at)
+                                    conversation: conversation, appointment_status: 'pending_confirmation',
+                                    start_at: event.start_at, created_at: event.created_at)
     described_class.new.perform
     expect(outgoing.map { |message| message.additional_attributes['calendar_event_id'] }).to contain_exactly(event.id, other.id)
   end

@@ -4,15 +4,21 @@
     "DESCRIPTION": "Es lo que lee el cliente en la invitación de su cita. Se usa en todas las citas, las de los agentes y las de Captain; cada cita puede cambiarlo al crearla.",
     "TEXT_LABEL": "Texto",
     "TEXT_PLACEHOLDER": "Escribe el texto de la invitación",
-    "LOCATION_LABEL": "Dirección o indicaciones",
+    "LOCATION_LABEL": "Dirección predeterminada (opcional)",
     "LOCATION_PLACEHOLDER": "Av. Amazonas 123, piso 2. Pregunta por recepción.",
-    "LOCATION_HELP": "Se usa donde pongas la variable de dirección. Si la dejas vacía, esa línea no aparece.",
+    "LOCATION_HELP": "Se usa como dirección de las citas de toda esta cuenta, en todos sus calendarios, incluidas las de Captain. Déjala vacía si no hay una dirección común.",
     "INSERT_VARIABLE": "Insertar variable",
     "SEARCH_VARIABLE": "Buscar variable...",
     "PREVIEW": "Así lo verá el cliente",
     "PREVIEW_NOTE": "Con datos de ejemplo. Las líneas cuyas variables están vacías no aparecen.",
     "RESTORE": "Usar el texto por defecto",
     "SAVE": "Guardar",
+    "UNSAVED": {
+      "TITLE": "Cambios sin guardar",
+      "DISCARD": "Descartar cambios",
+      "KEEP_EDITING": "Seguir editando",
+      "LEAVE_HELP": "Hay cambios pendientes en los ajustes del texto de la invitación. Puedes descartarlos para salir o seguir editando para guardarlos."
+    },
     "SAVED": "Texto de la invitación guardado.",
     "SAVE_ERROR": "No se pudo guardar el texto de la invitación.",
     "LOAD_ERROR": "No se pudo cargar el texto de la invitación.",
@@ -37,7 +43,7 @@
       "HELP": "Si no lo cambias, se usa el texto de la cuenta. Las variables se llenan con los datos de esta cita.",
       "CUSTOM": "Texto propio de esta cita",
       "USE_ACCOUNT": "Usar el texto de la cuenta",
-      "SHOW_PREVIEW": "Vista previa del mensaje",
+      "SHOW_PREVIEW": "Vista previa",
       "HIDE_PREVIEW": "Ocultar vista previa",
       "PREVIEW": "Así lo verá el cliente",
       "MEET_NOTE": "El enlace de Meet se añade cuando se crea la cita.",
@@ -61,7 +67,7 @@
       "NO_CONVERSATION": "Este contacto no tiene una conversación seleccionada. Selecciona su conversación de WhatsApp para enviar el aviso.",
       "SELECT_CONVERSATION": "Seleccionar conversación",
       "CHECKING_WHATSAPP": "Comprobando WhatsApp…",
-      "BLOCKED_STATUS": "Este estado no envía avisos.",
+      "BLOCKED_STATUS": "El aviso de confirmación solo se envía para citas Pendientes. La cancelación utiliza un aviso distinto.",
       "BLOCKED": {
         "not_whatsapp_cloud": "Los avisos requieren WhatsApp Cloud.",
         "missing_number": "Falta el número de WhatsApp.",
@@ -70,11 +76,27 @@
         "window_closed_without_template": "Falta una plantilla aprobada para este aviso.",
         "no_whatsapp_inbox": "No hay una bandeja de WhatsApp disponible."
       },
-      "NO_NUMBER": "Falta el número de WhatsApp.",
+      "NO_NUMBER": "Este contacto no tiene celular. Agrégalo en su ficha para enviarle mensajes por WhatsApp.",
       "NEW_CONVERSATION": "Se creará una conversación nueva.",
       "VIEW_TITLE": "Ver cita",
       "EDIT_EVENT": "Editar",
-      "CHANGE_CONTACT": "Cambiar contacto"
+      "CHANGE_CONTACT": "Cambiar contacto",
+      "GOOGLE_INVITATION": "Invitación de Google",
+      "INCLUDE_MEET": "Reunión virtual",
+      "GOOGLE_OFF": "Invitación desactivada.",
+      "CREATED_CONFIRMED": "La cita quedará Confirmada",
+      "CREATED_PENDING": "La cita quedará Pendiente hasta que el cliente confirme",
+      "CANCEL_GOOGLE_EMAIL": "Google enviará la cancelación por correo a los invitados de la cita.",
+      "SEND_WHATSAPP": "Enviar por WhatsApp",
+      "MEETING_TYPE": "Modalidad",
+      "NO_VIDEO_LINK": "Sin enlace de videollamada",
+      "INVITATION_STATES": {
+        "NEEDS_ACTION": "Pendiente de aceptar",
+        "ACCEPTED": "Aceptada",
+        "DECLINED": "Rechazada",
+        "TENTATIVE": "Quizá"
+      },
+      "CANCELLATION_PAST": "Esta cita ya pasó; no se envía aviso de cancelación."
     }
   }
 }

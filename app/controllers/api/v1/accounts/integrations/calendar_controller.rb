@@ -1,6 +1,8 @@
 class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::Integrations::BaseController
   include GoogleCalendar::IntegrationHelper
 
+  NOTICE_PREVIEW_FIELDS = %w[id name language category status components parameter_format].freeze
+
   wrap_parameters format: []
 
   before_action :check_admin_authorization?, only: [:oauth, :destroy, :update_calendars, :update_invitation]
@@ -46,11 +48,8 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' unless %w[confirmation cancellation reschedule].include?(reason)
 
     conversation, contact = confirmation_destination
-    preview = if conversation
-                notice_preview(conversation, reason)
-              else
-                { available: false, unavailable_reason: 'no_whatsapp_inbox', template: nil }
-              end
+    conversation ||= Current.account.conversations.new(contact: contact)
+    preview = notice_preview(conversation, reason)
     render json: preview.merge(contact: contact.as_json(only: [:id, :name, :email, :phone_number]))
   rescue StandardError => e
     render_calendar_error(e)
@@ -175,19 +174,24 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
 
   def notice_preview(conversation, reason)
     notice = Integrations::GoogleCalendar::CustomerNotice.new(
-      conversation: conversation, record: CalendarEvent.new(summary: '', start_at: Time.current),
+      conversation: conversation,
+      record: CalendarEvent.new(summary: '', start_at: Time.current),
       timezone: Integrations::GoogleCalendar::Timezone.for(Current.account).name, reason: reason
     )
     # Return the same source body/actions used by delivery; the browser only fills appointment values.
     template = notice.preview_template
-    window_open = Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
+    window_open = conversation.inbox && Integrations::GoogleCalendar::CustomerNotice.window_open?(conversation)
     unavailable_reason = notice_unavailable_reason(conversation, notice, template, reason, window_open)
-    { template: template&.slice('id', 'name', 'language', 'category', 'status', 'components', 'parameter_format'),
+    { template: template&.slice(*NOTICE_PREVIEW_FIELDS), preview_template: notice.preview_content.slice(*NOTICE_PREVIEW_FIELDS),
+      preview_source: notice.template ? 'template' : 'canonical',
       mode: reason == 'reschedule' || window_open ? 'free' : 'template',
-      available: unavailable_reason.nil?, unavailable_reason: unavailable_reason, new_conversation: conversation.new_record? }
+      available: unavailable_reason.nil?, unavailable_reason: unavailable_reason,
+      new_conversation: conversation.inbox_id.present? && conversation.new_record? }
   end
 
   def notice_unavailable_reason(conversation, notice, template, reason, window_open)
+    return 'no_whatsapp_inbox' unless conversation.inbox
+
     return 'not_whatsapp_cloud' unless notice.whatsapp_cloud?
     return 'missing_number' if conversation.contact_inbox.source_id.blank?
     return 'reschedule_window_closed' if reason == 'reschedule' && !window_open
@@ -369,12 +373,12 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     params.permit(
       :id, :connection_id, :calendar_id, :event_id, :time_min, :time_max, :heartbeat,
       :summary, :start, :end, :etag, :contact_id, :conversation_id, :include_meet, :send_to_contact,
-      :attendee_email, :all, :note, :idempotency_key, :appointment_status, :description, :send_whatsapp_template
+      :attendee_email, :all, :note, :idempotency_key, :appointment_status, :description, :send_whatsapp_template, :send_google_invitation
     )
   end
 
   def event_params
-    if params.key?(:send_whatsapp_template) && [true, false].exclude?(params[:send_whatsapp_template])
+    if %i[send_whatsapp_template send_google_invitation].any? { |key| params.key?(key) && [true, false].exclude?(params[key]) }
       raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input'
     end
     # Strong parameters drops arrays/objects for scalar keys; reject them rather than treating them as absent.

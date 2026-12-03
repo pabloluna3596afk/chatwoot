@@ -97,15 +97,7 @@ class Calendar::TemplateButtonReply
   end
 
   def on_confirm(record)
-    changed = record.with_lock do
-      next false if record.appointment_status == 'confirmed'
-
-      before = record.appointment_status
-      record.update!(appointment_status: 'confirmed')
-      record.activities.create!(account_id: record.account_id, user: nil, action: 'updated',
-                                details: { 'appointment_status' => [before, 'confirmed'], 'source' => 'customer' })
-      true
-    end
+    changed = Calendar::CustomerConfirmation.new(record).perform
     return unless changed
 
     say(:customer_confirmed, record)

@@ -86,7 +86,7 @@ class Integrations::GoogleCalendar::Client
 
   def delete_event(calendar_id:, event_id:, etag: nil)
     headers = etag.present? ? { 'If-Match' => etag } : {}
-    delete(event_path(calendar_id, event_id), headers)
+    delete(event_path(calendar_id, event_id), headers, { sendUpdates: 'all' })
   end
 
   private
@@ -131,8 +131,8 @@ class Integrations::GoogleCalendar::Client
     handle HTTParty.patch("#{BASE_URL}#{path}", request_options(query: params, body: body.to_json, extra_headers: extra_headers))
   end
 
-  def delete(path, extra_headers = {})
-    handle HTTParty.delete("#{BASE_URL}#{path}", request_options(extra_headers: extra_headers)), allow_empty: true
+  def delete(path, extra_headers = {}, params = {})
+    handle HTTParty.delete("#{BASE_URL}#{path}", request_options(query: params, extra_headers: extra_headers)), allow_empty: true
   end
 
   def request_options(query: {}, body: nil, extra_headers: {})

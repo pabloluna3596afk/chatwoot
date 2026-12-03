@@ -35,7 +35,7 @@ class Calendar::CustomerReminders::Dispatcher
   def eligible?(event)
     event.account.reload.customer_reminders_enabled == true && !event.ai_booked? &&
       !event.discarded? && event.start_at > @now && event.conversation.present? &&
-      unclaimed?(event)
+      %w[pending_confirmation confirmed].include?(event.appointment_status) && unclaimed?(event)
   end
 
   def unclaimed?(event)

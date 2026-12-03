@@ -1,3 +1,4 @@
+import VueDOMPurifyHTML from 'vue-dompurify-html';
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import EventModal from '../EventModal.vue';
 import CalendarAPI from 'dashboard/api/integrations/calendar';
@@ -39,8 +40,15 @@ const mountModal = (stubs = {}) =>
   shallowMount(EventModal, {
     props: { connections: [{ id: 1, email: 'a@b.c' }], calendars: [] },
     global: {
+      plugins: [VueDOMPurifyHTML],
       mocks: { $t: key => key },
-      stubs: { Dialog: DialogStub, TabBar: true, ...stubs },
+      renderStubDefaultSlot: true,
+      stubs: {
+        InvitationEditor: false,
+        Dialog: DialogStub,
+        TabBar: true,
+        ...stubs,
+      },
     },
   });
 
@@ -71,6 +79,13 @@ const existing = (extra = {}) => ({
 });
 
 const preview = async wrapper => {
+  const google = wrapper.findComponent(
+    '[data-testid="send-google-invitation"]'
+  );
+  if (google.exists() && !google.props('modelValue')) {
+    google.vm.$emit('update:modelValue', true);
+    await flushPromises();
+  }
   if (!wrapper.find('[data-testid="invitation-preview"]').exists()) {
     await wrapper
       .get('[data-testid="message-preview-toggle"]')
@@ -93,7 +108,8 @@ const save = async wrapper => {
   wrapper.findComponent(DialogStub).vm.$emit('confirm');
   await flushPromises();
 };
-const textarea = wrapper => wrapper.findComponent({ name: 'TextArea' });
+const textarea = wrapper =>
+  wrapper.findComponent({ name: 'WootMessageEditor' });
 
 describe('EventModal invitation text', () => {
   it('keeps edits local when opening the editor, scrolling, blurring and opening a second preview dialog', async () => {
@@ -158,16 +174,19 @@ describe('EventModal invitation text', () => {
     CalendarAPI.updateEvent.mockResolvedValue({ data: { payload: {} } });
   });
 
-  it('associates the invitation label with the real textarea', async () => {
-    const wrapper = mountModal({ TextArea: false });
+  it('labels the rich invitation editor group', async () => {
+    const wrapper = mountModal();
     await wrapper.vm.open(newAppointment);
     await flushPromises();
     await edit(wrapper);
-    const field = wrapper.get('textarea');
-    expect(field.attributes('id')).toBeTruthy();
-    expect(wrapper.get(`label[for="${field.attributes('id')}"]`).text()).toBe(
-      'CALENDAR_INVITATION.MODAL.LABEL'
+    const group = wrapper.get(
+      '[data-testid="invitation-section"] [role="group"]'
     );
+    expect(
+      wrapper
+        .get('#' + group.attributes('aria-labelledby').replaceAll(':', '\\:'))
+        .text()
+    ).toBe('CALENDAR_INVITATION.TEXT_LABEL');
     wrapper.unmount();
   });
 
@@ -183,10 +202,9 @@ describe('EventModal invitation text', () => {
     expect(textarea(wrapper).exists()).toBe(false);
     await edit(wrapper);
     expect(textarea(wrapper).props()).toMatchObject({
-      autoHeight: true,
-      resize: true,
-      minHeight: '8rem',
-      maxHeight: '24rem',
+      channelType: 'Context::Default',
+      enableSuggestions: false,
+      focusOnMount: false,
     });
     textarea(wrapper).vm.$emit('update:modelValue', 'Custom text');
     await flushPromises();

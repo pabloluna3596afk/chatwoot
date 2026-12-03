@@ -2,6 +2,7 @@
 import {
   calendarEventStyle,
   isCancelledEvent,
+  appointmentStatusKey,
 } from 'dashboard/helper/appointmentStatus';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -42,6 +43,21 @@ const daysWithEvents = computed(() =>
     }))
     .filter(group => group.events.length)
 );
+const agendaSections = computed(() =>
+  [false, true]
+    .map(past => ({
+      past,
+      groups: daysWithEvents.value
+        .map(group => ({
+          ...group,
+          events: group.events.filter(
+            event => isEventPast(event, now.value.getTime()) === past
+          ),
+        }))
+        .filter(group => group.events.length),
+    }))
+    .filter(section => section.groups.length)
+);
 
 const deletedEvents = computed(() =>
   props.groups.flatMap(group =>
@@ -49,42 +65,14 @@ const deletedEvents = computed(() =>
   )
 );
 
-const scrollAnchorId = computed(() => {
-  const today = todayKey(now.value);
-  const weekHasToday = props.groups.some(group => group.key === today);
-  if (!weekHasToday) return null;
-
-  const entries = daysWithEvents.value.flatMap(group =>
-    group.events.map(event => ({
-      id: `agenda-event-${event.id}`,
-      past: isEventPast(event, now.value.getTime()),
-    }))
-  );
-  const firstCurrentOrFuture = entries.find(entry => !entry.past);
-  if (firstCurrentOrFuture) return firstCurrentOrFuture.id;
-  return entries.at(-1)?.id ?? null;
-});
-
-const scrollToAnchor = async () => {
-  await nextTick();
-  const root = scrollRoot.value;
-  if (!root) return;
-
-  const anchorId = scrollAnchorId.value;
-  if (!anchorId) {
-    root.scrollTop = 0;
-    return;
-  }
-
-  const anchor = root.querySelector(`#${anchorId}`);
-  if (anchor) {
-    anchor.scrollIntoView({ block: 'start', behavior: 'auto' });
-  }
-};
-
-watch([() => props.groups, scrollAnchorId], scrollToAnchor, {
-  immediate: true,
-});
+watch(
+  () => props.groups,
+  async () => {
+    await nextTick();
+    if (scrollRoot.value) scrollRoot.value.scrollTop = 0;
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -98,68 +86,104 @@ watch([() => props.groups, scrollAnchorId], scrollToAnchor, {
     <p v-if="!daysWithEvents.length" class="px-1 text-sm text-n-slate-11">
       {{ $t('SIDEBAR.CALENDAR_PAGE.NO_EVENTS') }}
     </p>
-    <div v-else class="flex flex-col gap-5">
-      <section v-for="group in daysWithEvents" :key="group.key">
-        <h3
-          class="px-1 mb-2 text-xs font-medium capitalize"
-          :class="
-            group.key === todayKey(now) ? 'text-n-blue-11' : 'text-n-slate-11'
-          "
+    <div v-else class="flex flex-col gap-5" data-testid="upcoming-agenda">
+      <component
+        :is="section.past ? 'details' : 'div'"
+        v-for="section in agendaSections"
+        :key="String(section.past)"
+        class="flex flex-col gap-5"
+      >
+        <summary
+          v-if="section.past"
+          class="mb-3 cursor-pointer px-1 text-xs font-medium text-n-slate-11"
         >
-          {{ group.label }}
-        </h3>
-        <div class="flex flex-col gap-0.5">
-          <button
-            v-for="event in group.events"
-            :id="`agenda-event-${event.id}`"
-            :key="event.id"
-            type="button"
-            class="flex w-full items-start gap-2 rounded-lg px-1 py-1.5 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-            :title="calendarEventTooltip(event, t)"
-            :aria-label="
-              [
-                calendarEventTooltip(event, t),
-                appointmentOriginLabel(event.origin, t),
-                event.origin?.by_captain
-                  ? t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN')
-                  : '',
-              ]
-                .filter(Boolean)
-                .join('\n')
+          {{ $t('CONVERSATION_SIDEBAR.CALENDAR.PAST') }}
+        </summary>
+        <section v-for="group in section.groups" :key="group.key">
+          <h3
+            class="flex items-center justify-between px-1 mb-2 text-xs font-medium capitalize"
+            :class="
+              group.key === todayKey(now) ? 'text-n-blue-11' : 'text-n-slate-11'
             "
-            @click="emit('event-click', event)"
           >
+            {{ group.label }}
             <span
-              class="mt-1.5 size-2 shrink-0 rounded-full"
-              :class="calendarEventStyle(event).dot"
-              aria-hidden="true"
-            />
-            <span class="w-12 shrink-0 text-xs tabular-nums text-n-slate-11">{{
-              event.all_day
-                ? $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY')
-                : formatTime(event.start)
-            }}</span>
-            <span class="min-w-0 flex-1">
-              <span
-                class="flex items-center gap-1 text-sm text-n-slate-12 min-w-0"
-              >
-                <span class="min-w-0 flex-1 truncate">{{ event.summary }}</span>
+              class="rounded bg-n-alpha-2 px-1.5 py-0.5 text-n-slate-11 tabular-nums"
+              >{{ group.events.length }}</span
+            >
+          </h3>
+          <div class="flex flex-col gap-2">
+            <button
+              v-for="event in group.events"
+              :id="`agenda-event-${event.id}`"
+              :key="event.id"
+              type="button"
+              class="flex w-full flex-col gap-1.5 rounded-lg border border-n-weak bg-n-solid-1 p-3 text-start hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+              :title="calendarEventTooltip(event, t)"
+              :aria-label="
+                [
+                  calendarEventTooltip(event, t),
+                  appointmentOriginLabel(event.origin, t),
+                  event.origin?.by_captain
+                    ? t('CONVERSATION_SIDEBAR.CALENDAR.ORIGIN.CAPTAIN')
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join('\n')
+              "
+              @click="emit('event-click', event)"
+            >
+              <span class="flex w-full items-center justify-between gap-2">
+                <span
+                  class="text-xs font-semibold tabular-nums text-n-slate-12"
+                  >{{
+                    event.all_day
+                      ? $t('SIDEBAR.CALENDAR_PAGE.ALL_DAY')
+                      : `${formatTime(event.start)} – ${formatTime(event.end)}`
+                  }}</span
+                >
                 <AppointmentOriginLogo
                   single-icon
-                  class="ms-auto shrink-0"
                   :origin="event.origin"
                   :size="14"
                 />
               </span>
-              <span class="block text-xs text-n-slate-11 truncate">
-                <template v-if="event.created_by?.name">
-                  · {{ event.created_by.name }}
-                </template>
+              <span class="min-w-0 w-full">
+                <span
+                  class="block text-sm font-medium leading-5 text-n-slate-12"
+                >
+                  <span class="line-clamp-2 break-words">{{
+                    event.summary
+                  }}</span>
+                </span>
+                <span
+                  v-if="appointmentStatusKey(event)"
+                  class="mt-1.5 flex items-center gap-1.5 text-xs"
+                  :class="calendarEventStyle(event).text"
+                >
+                  <span
+                    class="size-1.5 shrink-0 rounded-full"
+                    :class="calendarEventStyle(event).dot"
+                    aria-hidden="true"
+                  />
+                  {{
+                    $t(
+                      `CONVERSATION_SIDEBAR.CALENDAR.STATUS.${appointmentStatusKey(event)}`
+                    )
+                  }}
+                </span>
+                <span class="block text-xs text-n-slate-11 truncate">
+                  <span
+                    v-if="event.created_by?.name"
+                    class="mt-1 block truncate"
+                    >{{ event.created_by.name }}</span
+                  >
+                </span>
               </span>
-            </span>
-          </button>
-        </div>
-      </section>
+            </button>
+          </div>
+        </section>
+      </component>
     </div>
     <section v-if="deletedEvents.length" class="mt-6 pt-4">
       <h3 class="px-1 mb-2 text-xs font-medium text-n-ruby-11">

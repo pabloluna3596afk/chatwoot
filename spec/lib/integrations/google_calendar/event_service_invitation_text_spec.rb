@@ -73,7 +73,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
 
     service.create(params)
 
-    expect(created_calls.first[:description]).to eq('Te esperamos, Ana Pérez. Consulta en Av. Sol 1.')
+    expect(created_calls.first[:description]).to eq("<p>Te esperamos, Ana Pérez. Consulta en Av. Sol 1.</p>\n")
   end
 
   it 'names the assistant as the agent when Captain books' do
@@ -89,7 +89,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     it 'is used instead of the account text, with its variables filled in, and kept with the appointment' do
       service.create(params(description: 'Hola {{primer_nombre}}, trae tu cédula.'))
 
-      expect(created_calls.first[:description]).to eq('Hola Ana, trae tu cédula.')
+      expect(created_calls.first[:description]).to eq("<p>Hola Ana, trae tu cédula.</p>\n")
       expect(CalendarEvent.find_by(google_event_id: 'g-1').invitation_text).to eq('Hola {{primer_nombre}}, trae tu cédula.')
     end
 
@@ -98,7 +98,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
 
       service.update('g-1', params(start: '2030-01-16T10:00:00-05:00', end: '2030-01-16T10:30:00-05:00', etag: '"etag-1"'))
 
-      expect(client).to have_received(:update_event).with(hash_including(description: 'Te esperamos el miércoles 16 de enero.'))
+      expect(client).to have_received(:update_event).with(hash_including(description: "<p>Te esperamos el miércoles 16 de enero.</p>\n"))
       expect(CalendarEvent.find_by(google_event_id: 'g-1').invitation_text).to eq('Te esperamos el {{fecha}}.')
     end
 
@@ -134,7 +134,8 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     it 'keeps the reservation after description failure and repairs it without another POST', :aggregate_failures do
       with_meet(meet_url)
       allow(client).to receive(:update_description).and_raise(Timeout::Error)
-      booking = params(include_meet: true, description: 'Hola {{nombre}}: {{enlace_meet}}', idempotency_key: 'meet-retry')
+      booking = params(include_meet: true, send_google_invitation: true, attendee_email: 'ana@example.com',
+                       description: 'Hola {{nombre}}: {{enlace_meet}}', idempotency_key: 'meet-retry')
 
       result = service.create(booking)
       record = connection.calendar_events.find_by!(idempotency_key: 'meet-retry')
@@ -171,7 +172,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     it 'is written into the invitation once Google has created it, when the text uses it' do
       with_meet(meet_url)
 
-      service.create(params(include_meet: true))
+      service.create(params(include_meet: true, send_google_invitation: true, attendee_email: 'ana@example.com'))
 
       expect(created_calls.first[:description]).not_to include('Videollamada')
       expect(client).to have_received(:update_description)
@@ -182,7 +183,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
       account.update!(appointment_invitation_template: 'Hola {{nombre}}')
       with_meet(meet_url)
 
-      service.create(params(include_meet: true))
+      service.create(params(include_meet: true, send_google_invitation: true, attendee_email: 'ana@example.com'))
 
       expect(client).not_to have_received(:update_description)
     end
