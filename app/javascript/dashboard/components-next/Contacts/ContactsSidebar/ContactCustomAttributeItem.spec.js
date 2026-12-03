@@ -53,7 +53,7 @@ it('dispatches a civil date patch from the actual date input', async () => {
   });
   await wrapper.get('span.cursor-pointer').trigger('click');
   await wrapper.get('input').setValue('2026-12-02');
-  await wrapper.get('input').trigger('keyup.enter');
+  await wrapper.get('input').trigger('keydown.enter');
   await flushPromises();
   expect(dispatch).toHaveBeenCalledWith('contacts/update', {
     id: 1,
