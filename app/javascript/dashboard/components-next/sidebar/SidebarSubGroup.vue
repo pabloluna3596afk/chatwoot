@@ -5,6 +5,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import Icon from 'next/icon/Icon.vue';
+import { useSidebarScrollbar } from './useSidebarScrollbar';
 import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarGroupSeparator from './SidebarGroupSeparator.vue';
 
@@ -28,6 +29,7 @@ const emit = defineEmits(['update-sort']);
 
 const { isAllowed } = useSidebarContext();
 const scrollableContainer = ref(null);
+const scrollbarClasses = useSidebarScrollbar(scrollableContainer);
 const accountId = useMapGetter('getCurrentAccountId');
 
 const minimizedSectionsKey = LOCAL_STORAGE_KEYS.SIDEBAR_MINIMIZED_SECTIONS;
@@ -73,7 +75,7 @@ const isScrollable = computed(() => {
 const scrollEnd = ref(false);
 
 const CHILDREN_TRUNK =
-  "before:content-[''] before:absolute before:top-0 before:bottom-0 before:w-0.5 before:bg-n-slate-4 before:start-[-0.5rem]";
+  "before:content-[''] before:absolute before:top-0 before:bottom-0 before:w-px before:bg-n-slate-4 before:start-[-0.5rem]";
 
 const hideLeafTreeLine = computed(
   () => props.showTreeLine && !props.isExpanded
@@ -151,10 +153,13 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
       >
         <div
           ref="scrollableContainer"
-          class="min-w-0"
-          :class="{
-            'max-h-60 overflow-y-scroll no-scrollbar': isScrollable,
-          }"
+          class="min-w-0 no-scrollbar md:overflow-y-auto"
+          :class="[
+            scrollbarClasses,
+            {
+              'max-h-60 overflow-y-scroll': isScrollable,
+            },
+          ]"
         >
           <SidebarGroupLeaf
             v-for="child in children"
@@ -169,7 +174,7 @@ watch([hasActiveChild, storageKey], expandSubGroupOnActiveChild, {
         <div
           v-if="isScrollable && isExpanded"
           v-show="!scrollEnd"
-          class="absolute bg-gradient-to-t from-n-background w-full h-12 to-transparent -bottom-1 pointer-events-none flex items-end justify-end px-2 animate-fade-in-up"
+          class="absolute bg-gradient-to-t from-n-background w-full md:w-auto md:start-0 md:end-1.5 h-12 to-transparent -bottom-1 pointer-events-none flex items-end justify-end px-2 animate-fade-in-up"
         >
           <Icon
             icon="i-woot-chevrons-down"

@@ -1,5 +1,6 @@
 <script setup>
 import Icon from 'next/icon/Icon.vue';
+import { SIDEBAR_FOCUS } from './sidebarStyles';
 import SidebarSortMenu from './SidebarSortMenu.vue';
 
 defineProps({
@@ -40,9 +41,9 @@ defineProps({
 const emit = defineEmits(['toggle', 'update-sort']);
 
 const TREE_VERTICAL_LINE =
-  "before:content-[''] before:absolute before:-top-1 before:w-0.5 before:bg-n-slate-4 before:start-[-0.5rem]";
+  "before:content-[''] before:absolute before:-top-1 before:w-px before:bg-n-slate-4 before:start-[-0.5rem]";
 const TREE_ELBOW =
-  "after:content-[''] after:absolute after:w-2.5 after:h-3 after:bottom-1/2 after:start-[-0.5rem] after:border-b-2 after:border-s-2 after:rounded-es after:border-n-slate-4";
+  "after:content-[''] after:absolute after:w-2.5 after:h-3 after:bottom-1/2 after:start-[-0.5rem] after:border-b after:border-s after:rounded-es after:border-n-slate-4";
 </script>
 
 <template>
@@ -54,6 +55,7 @@ const TREE_ELBOW =
       :title="label"
       class="relative flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-n-slate-10 select-none"
       :class="[
+        SIDEBAR_FOCUS,
         showTreeLine && TREE_VERTICAL_LINE,
         showTreeLine &&
           (endTreeLine ? `before:h-3 ${TREE_ELBOW}` : 'before:-bottom-1'),
@@ -89,6 +91,7 @@ const TREE_ELBOW =
       <button
         v-if="collapsible"
         type="button"
+        :class="SIDEBAR_FOCUS"
         class="flex size-6 flex-shrink-0 items-center justify-center rounded-md text-n-slate-10 hover:bg-n-alpha-2 focus-visible:bg-n-alpha-2 focus-visible:outline-none"
         :aria-expanded="isExpanded"
         :aria-label="label"

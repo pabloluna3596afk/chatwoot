@@ -110,7 +110,7 @@ describe('SidebarSubGroup', () => {
     const button = wrapper.find('button');
 
     expect(button.classes()).toContain('before:h-3');
-    expect(button.classes()).toContain('after:border-b-2');
+    expect(button.classes()).toContain('after:border-b');
   });
 
   it('draws nested item tree lines via the leaf connectors', () => {

@@ -4,6 +4,7 @@ import { useSidebarContext, usePopoverState } from './provider';
 import { useRoute, useRouter } from 'vue-router';
 import Policy from 'dashboard/components/policy.vue';
 import Icon from 'next/icon/Icon.vue';
+import { SIDEBAR_FOCUS } from './sidebarStyles';
 import SidebarGroupHeader from './SidebarGroupHeader.vue';
 import SidebarGroupLeaf from './SidebarGroupLeaf.vue';
 import SidebarSubGroup from './SidebarSubGroup.vue';
@@ -263,10 +264,14 @@ watch(
           :to="linkTo"
           type="button"
           class="flex items-center justify-center size-10 rounded-lg"
-          :class="{
-            'text-n-slate-12 bg-n-alpha-2': isActive || hasActiveChild,
-            'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,
-          }"
+          :class="[
+            SIDEBAR_FOCUS,
+            {
+              'text-n-slate-12 bg-n-alpha-2': isActive || hasActiveChild,
+              'text-n-slate-11 hover:bg-n-alpha-2':
+                !isActive && !hasActiveChild,
+            },
+          ]"
           :title="label"
         >
           <Icon v-if="icon" :icon="icon" class="size-4" />
