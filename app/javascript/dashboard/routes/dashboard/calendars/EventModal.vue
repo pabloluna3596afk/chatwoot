@@ -1152,7 +1152,7 @@ defineExpose({ open, close });
           />
         </div>
         <div
-          class="grid gap-3 min-[42rem]:grid-cols-[16.5rem_9rem_9rem]"
+          class="grid gap-3 md:grid-cols-[16.5rem_9rem_9rem]"
           data-testid="appointment-time-row"
         >
           <label
