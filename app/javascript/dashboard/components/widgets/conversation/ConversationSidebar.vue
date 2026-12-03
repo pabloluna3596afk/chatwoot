@@ -24,10 +24,11 @@ const activeTab = computed(() => {
   return null;
 });
 
-const isSmallScreen = computed(() => windowWidth.value < 1280);
+const PANEL_DOCK_BREAKPOINT = 1280;
+const isOverlay = computed(() => windowWidth.value < PANEL_DOCK_BREAKPOINT);
 
 const closeContactPanel = () => {
-  if (isSmallScreen.value && uiSettings.value?.is_contact_sidebar_open) {
+  if (isOverlay.value && uiSettings.value?.is_contact_sidebar_open) {
     updateUISettings({
       is_contact_sidebar_open: false,
     });
@@ -41,7 +42,7 @@ const closeContactPanel = () => {
       () => closeContactPanel(),
       {
         ignore: [
-          'dialog.ProseMirror-prompt-backdrop',
+          'dialog[open]',
           '[data-copilot-panel]',
           '#copilot-launcher-button',
           '[data-popover-content]',

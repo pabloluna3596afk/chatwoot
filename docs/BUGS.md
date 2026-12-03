@@ -15,7 +15,7 @@
 
 - **Problema:** Copilot y contacto pod?an abrirse juntos y comprimir el hilo hasta 140 px.
 - **Archivos:** `composables/useUISettings.js`, `conversation/ConversationView.vue`, `ConversationBox.vue`, `ConversationSidebar.vue` y `copilot/CopilotContainer.vue`.
-- **Cambio:** exclusi?n en el estado compartido, normalizaci?n de preferencias anteriores, lista expandida seg?n el espacio disponible y paneles superpuestos en tablet. Reutiliza las preferencias y el dise?o expandido existentes.
+- **Cambio:** exclusi?n en el estado compartido, normalizaci?n de preferencias anteriores, lista expandida seg?n el espacio disponible y paneles superpuestos en tablet; los di?logos abiertos no disparan el cierre exterior del panel. Reutiliza las preferencias y el dise?o expandido existentes.
 - **C?mo probar:** abrir contacto ? Copilot ? contacto, bot?n flotante y Alt+O; redimensionar a 390/768/1024/1280/1440 px. Vitest de useUISettings y SidepanelSwitch en UTC y America/Guayaquil.
 
 ### B-NEW-328 - Citas: identidad por WABA y vínculo de las copias enviadas (2026-12-01)
