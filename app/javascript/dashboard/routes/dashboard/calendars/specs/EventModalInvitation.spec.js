@@ -40,7 +40,13 @@ const mountModal = (stubs = {}) =>
     props: { connections: [{ id: 1, email: 'a@b.c' }], calendars: [] },
     global: {
       mocks: { $t: key => key },
-      stubs: { Dialog: DialogStub, TabBar: true, ...stubs },
+      renderStubDefaultSlot: true,
+      stubs: {
+        InvitationEditor: false,
+        Dialog: DialogStub,
+        TabBar: true,
+        ...stubs,
+      },
     },
   });
 
@@ -173,7 +179,7 @@ describe('EventModal invitation text', () => {
     const field = wrapper.get('textarea');
     expect(field.attributes('id')).toBeTruthy();
     expect(wrapper.get(`label[for="${field.attributes('id')}"]`).text()).toBe(
-      'CALENDAR_INVITATION.MODAL.LABEL'
+      'CALENDAR_INVITATION.TEXT_LABEL'
     );
     wrapper.unmount();
   });
@@ -190,10 +196,9 @@ describe('EventModal invitation text', () => {
     expect(textarea(wrapper).exists()).toBe(false);
     await edit(wrapper);
     expect(textarea(wrapper).props()).toMatchObject({
-      autoHeight: true,
       resize: true,
-      minHeight: '8rem',
-      maxHeight: '24rem',
+      maxLength: 4000,
+      showCharacterCount: true,
     });
     textarea(wrapper).vm.$emit('update:modelValue', 'Custom text');
     await flushPromises();

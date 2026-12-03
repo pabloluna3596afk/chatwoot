@@ -1,7 +1,7 @@
 <script setup>
 // The text of the invitation of an appointment, written once for the account (Settings > Integrations > Calendars): what
 // the customer reads in the Google Calendar event, for the appointments of the agents and of Captain alike.
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useAlert } from 'dashboard/composables';
@@ -9,8 +9,8 @@ import CalendarAPI from 'dashboard/api/integrations/calendar';
 import { useCalendarTime } from 'dashboard/composables/useCalendarTime';
 import Button from 'dashboard/components-next/button/Button.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import InvitationEditor from 'dashboard/components-next/calendar/InvitationEditor.vue';
 import {
-  INVITATION_TOKENS,
   renderInvitation,
   sampleValues,
   unknownTokens,
@@ -29,7 +29,6 @@ const maxLength = ref(4000);
 const isLoading = ref(true);
 const loadFailed = ref(false);
 const isSaving = ref(false);
-const textBox = ref(null);
 
 const preview = computed(() =>
   renderInvitation(
@@ -58,35 +57,6 @@ const canSave = computed(
     !isLoading.value &&
     !loadFailed.value
 );
-const tokenLabel = token => {
-  switch (token) {
-    case 'nombre':
-      return t('CALENDAR_INVITATION.VARIABLES.nombre');
-    case 'primer_nombre':
-      return t('CALENDAR_INVITATION.VARIABLES.primer_nombre');
-    case 'telefono':
-      return t('CALENDAR_INVITATION.VARIABLES.telefono');
-    case 'correo':
-      return t('CALENDAR_INVITATION.VARIABLES.correo');
-    case 'agente':
-      return t('CALENDAR_INVITATION.VARIABLES.agente');
-    case 'empresa':
-      return t('CALENDAR_INVITATION.VARIABLES.empresa');
-    case 'fecha':
-      return t('CALENDAR_INVITATION.VARIABLES.fecha');
-    case 'hora':
-      return t('CALENDAR_INVITATION.VARIABLES.hora');
-    case 'motivo':
-      return t('CALENDAR_INVITATION.VARIABLES.motivo');
-    case 'direccion':
-      return t('CALENDAR_INVITATION.VARIABLES.direccion');
-    case 'enlace_meet':
-      return t('CALENDAR_INVITATION.VARIABLES.enlace_meet');
-    default:
-      return t('CALENDAR_INVITATION.VARIABLES.conversacion');
-  }
-};
-
 const apply = data => {
   defaultTemplate.value = data.default_template || '';
   template.value = data.template || data.default_template || '';
@@ -110,18 +80,6 @@ const load = async () => {
 };
 
 onMounted(load);
-
-// Puts {{variable}} where the cursor is (at the end when the text was never focused).
-const insertVariable = async token => {
-  const field = textBox.value?.querySelector('textarea');
-  const text = template.value;
-  const start = field?.selectionStart ?? text.length;
-  const end = field?.selectionEnd ?? text.length;
-  template.value = `${text.slice(0, start)}{{${token}}}${text.slice(end)}`;
-  await nextTick();
-  field?.focus();
-  field?.setSelectionRange(start + token.length + 4, start + token.length + 4);
-};
 
 const restore = () => {
   template.value = defaultTemplate.value;
@@ -163,87 +121,38 @@ const save = async () => {
         @click="load"
       />
     </div>
-    <div v-else class="grid gap-4 lg:grid-cols-2">
-      <div class="flex flex-col gap-3">
-        <div ref="textBox" class="grid gap-1">
-          <span class="text-sm font-medium text-n-slate-12">
-            {{ $t('CALENDAR_INVITATION.TEXT_LABEL') }}
-          </span>
-          <TextArea
-            v-model="template"
-            :disabled="isLoading"
-            :max-length="maxLength"
-            show-character-count
-            :placeholder="$t('CALENDAR_INVITATION.TEXT_PLACEHOLDER')"
-            :message="
-              unknown.length
-                ? $t('CALENDAR_INVITATION.UNKNOWN', {
-                    tokens: unknown.map(token => `{{${token}}}`).join(', '),
-                  })
-                : ''
-            "
-            message-type="error"
-            data-testid="invitation-template"
-          />
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <Button
-            v-for="token in INVITATION_TOKENS"
-            :key="token"
-            type="button"
-            intent="secondary"
-            size="sm"
-            :label="tokenLabel(token)"
-            :disabled="isLoading"
-            :data-testid="`invitation-token-${token}`"
-            @click="insertVariable(token)"
-          />
-          <Button
-            type="button"
-            ghost
-            slate
-            xs
-            :label="$t('CALENDAR_INVITATION.RESTORE')"
-            :disabled="usingDefault"
-            data-testid="invitation-restore"
-            @click="restore"
-          />
-          <span v-if="usingDefault" class="text-xs text-n-slate-11">
-            {{ $t('CALENDAR_INVITATION.USING_DEFAULT') }}
-          </span>
-        </div>
-
-        <div class="grid gap-1">
-          <span class="text-sm font-medium text-n-slate-12">
-            {{ $t('CALENDAR_INVITATION.LOCATION_LABEL') }}
-          </span>
-          <TextArea
-            v-model="location"
-            :disabled="isLoading"
-            :max-length="500"
-            :placeholder="$t('CALENDAR_INVITATION.LOCATION_PLACEHOLDER')"
-            :message="$t('CALENDAR_INVITATION.LOCATION_HELP')"
-            data-testid="invitation-location"
-          />
-        </div>
+    <template v-else>
+      <InvitationEditor
+        v-model="template"
+        :preview="preview"
+        :disabled="isLoading"
+        :max-length="maxLength"
+        sample
+      />
+      <div class="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          intent="secondary"
+          size="sm"
+          :label="$t('CALENDAR_INVITATION.RESTORE')"
+          :disabled="isLoading || usingDefault"
+          data-testid="invitation-restore"
+          @click="restore"
+        />
+        <span v-if="usingDefault" class="text-xs text-n-slate-11">{{
+          $t('CALENDAR_INVITATION.USING_DEFAULT')
+        }}</span>
       </div>
-
-      <div class="flex flex-col gap-2">
-        <span class="text-sm font-medium text-n-slate-12">
-          {{ $t('CALENDAR_INVITATION.PREVIEW') }}
-        </span>
-        <div
-          class="p-3 text-sm whitespace-pre-wrap rounded-lg font-sans bg-n-alpha-2 text-n-slate-12 break-words"
-          data-testid="invitation-preview"
-        >
-          {{ preview }}
-        </div>
-        <span class="text-xs text-n-slate-11">
-          {{ $t('CALENDAR_INVITATION.PREVIEW_NOTE') }}
-        </span>
-      </div>
-    </div>
+      <TextArea
+        v-model="location"
+        :label="$t('CALENDAR_INVITATION.LOCATION_LABEL')"
+        :disabled="isLoading"
+        :max-length="500"
+        :placeholder="$t('CALENDAR_INVITATION.LOCATION_PLACEHOLDER')"
+        :message="$t('CALENDAR_INVITATION.LOCATION_HELP')"
+        data-testid="invitation-location"
+      />
+    </template>
 
     <div>
       <Button

@@ -80,7 +80,7 @@ const validate = () => {
   <MenuPopover
     v-model:open="open"
     align="start"
-    panel-class="w-40 max-w-[calc(100vw-2rem)]"
+    panel-class="!min-w-0 w-28 max-w-[calc(100vw-2rem)]"
     :label="ariaLabel || label"
   >
     <template #trigger="{ toggle }">
@@ -113,7 +113,7 @@ const validate = () => {
     <template #content>
       <div
         ref="list"
-        class="max-h-60 overflow-y-auto p-1"
+        class="max-h-60 overflow-y-auto p-1 [scrollbar-width:thin] [&::-webkit-scrollbar-button]:hidden"
         role="listbox"
         :aria-label="ariaLabel || label"
       >
@@ -124,7 +124,7 @@ const validate = () => {
           role="option"
           :aria-selected="value === modelValue"
           :data-centered="value === selectedTime"
-          class="w-full rounded-md px-3 py-2 text-sm text-start"
+          class="w-full rounded-md px-3 py-2 text-sm tabular-nums text-start"
           :class="
             value === modelValue
               ? 'bg-n-brand text-white'

@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, computed, onUnmounted, ref, useId, watch } from 'vue';
+import { nextTick, computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -11,9 +11,8 @@ import TimeField from 'next/time-field/TimeField.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
-import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
+import InvitationEditor from 'dashboard/components-next/calendar/InvitationEditor.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import VariablePicker from 'dashboard/components-next/variable-picker/VariablePicker.vue';
 import WhatsAppBubble from 'dashboard/components-next/whatsapp/WhatsAppBubble.vue';
 import { bubbleFromTemplate } from 'dashboard/components-next/whatsapp/bubbleFromTemplate';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
@@ -33,7 +32,7 @@ import { SLOT_MINUTES, addMinutesToTime } from 'dashboard/helper/calendarTime';
 import {
   invitationValues,
   renderInvitation,
-  INVITATION_TOKENS,
+  unknownTokens,
 } from 'dashboard/helper/invitationText';
 import {
   calendarDisplayName,
@@ -48,7 +47,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['saved']);
-const invitationId = useId();
 const invitationEditorRef = ref(null);
 const viewing = ref(false);
 const newConversation = ref(false);
@@ -118,9 +116,15 @@ const contactQuery = ref('');
 const contactResults = ref([]);
 const focusContactSearch = ref(false);
 const conversationId = ref('');
-const createdBy = ref('');
-const updatedBy = ref('');
 const bookingSource = ref('manual');
+const googleInvitationStatus = ref('');
+const googleInvitationColor = computed(() => {
+  if (googleInvitationStatus.value === 'accepted')
+    return 'bg-n-teal-3 text-n-teal-11';
+  if (googleInvitationStatus.value === 'declined')
+    return 'bg-n-ruby-3 text-n-ruby-11';
+  return 'bg-n-amber-3 text-n-amber-11';
+});
 const isDeleted = ref(false);
 const activities = ref([]);
 const existingMeet = ref(false);
@@ -429,6 +433,7 @@ const confirmDisabled = computed(
     templateRequest.isPending.value ||
     calendarLoadFailed.value ||
     saving.value ||
+    (invitationOwn.value && unknownTokens(invitationText.value).length > 0) ||
     !summary.value.trim() ||
     !connectionId.value ||
     !calendarId.value ||
@@ -447,6 +452,7 @@ const invitationPreview = computed(() =>
     invitationValues({
       contactName: contactLabel.value,
       contactEmail: contactEmail.value,
+      contactPhone: contactPhone.value,
       agentName: currentUser.value?.name,
       accountName: currentAccount.value?.name,
       date: date.value,
@@ -473,33 +479,6 @@ const openInvitationEditor = async () => {
 const onInvitationInput = value => {
   invitationText.value = value;
   invitationOwn.value = true;
-};
-const invitationBindings = computed(() =>
-  INVITATION_TOKENS.map(name => ({
-    id: `calendar_invitation.${name}`,
-    name,
-    label: t(`CALENDAR_INVITATION.VARIABLES.${name}`),
-    expression: `{{${name}}}`,
-    reference: { kind: 'system', path: `calendar_invitation.${name}` },
-    scope: 'appointment',
-    readable: true,
-    writable: false,
-  }))
-);
-const insertInvitationVariable = token => {
-  const field = document.getElementById(invitationId);
-  const start = field?.selectionStart ?? invitationShown.value.length;
-  const end = field?.selectionEnd ?? start;
-  const text = `{{${token}}}`;
-  onInvitationInput(
-    invitationShown.value.slice(0, start) +
-      text +
-      invitationShown.value.slice(end)
-  );
-  nextTick(() => {
-    field?.focus();
-    field?.setSelectionRange(start + text.length, start + text.length);
-  });
 };
 const whatsappPreview = computed(() => {
   if (!confirmationTemplate.value) return null;
@@ -766,9 +745,8 @@ const applyEvent = (event, defaults) => {
     event?.contact?.phone_number ?? defaults.contactPhoneNumber ?? null;
   inviteEmail.value = contactEmail.value;
   saveEmailOnContact.value = !contactEmail.value;
-  createdBy.value = event?.created_by?.name || '';
-  updatedBy.value = event?.updated_by?.name || '';
   bookingSource.value = event?.booking_source || 'manual';
+  googleInvitationStatus.value = event?.invitation_status || '';
   activities.value = event?.activities || [];
   isDeleted.value = isCancelledEvent(event);
   deleteNote.value = event?.deleted_note || '';
@@ -1010,7 +988,7 @@ defineExpose({ open, close });
     @confirm="save"
     @close="releaseLock"
   >
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4 pt-1">
       <p
         v-if="isDeleted"
         class="flex flex-wrap items-center gap-2 bg-n-ruby-3 px-3 py-2 text-sm text-n-ruby-11"
@@ -1053,18 +1031,59 @@ defineExpose({ open, close });
           <dt class="text-n-slate-11">
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE') }}
           </dt>
-          <dd class="m-0">{{ summary }}</dd>
+          <dd class="m-0 font-medium">{{ summary }}</dd>
           <dt class="text-n-slate-11">
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS') }}
           </dt>
           <dd class="m-0">
-            {{
-              $t(
-                'SIDEBAR.CALENDAR_PAGE.STATUS.' +
-                  appointmentStatus.toUpperCase()
-              )
-            }}
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+              :class="
+                calendarEventStyle({ appointment_status: appointmentStatus })
+                  .surface
+              "
+            >
+              <span
+                class="size-2 rounded-full"
+                :class="
+                  calendarEventStyle({ appointment_status: appointmentStatus })
+                    .dot
+                "
+              />
+              {{
+                $t(
+                  'SIDEBAR.CALENDAR_PAGE.STATUS.' +
+                    appointmentStatus.toUpperCase()
+                )
+              }}
+            </span>
+            <span
+              v-if="bookingSource === 'ai'"
+              class="ms-2 inline-flex items-center gap-1 text-xs text-n-teal-11"
+            >
+              <Icon icon="i-lucide-sparkles" class="size-3" />
+              {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.AI_BOOKED') }}
+            </span>
           </dd>
+          <template v-if="googleInvitationStatus">
+            <dt class="text-n-slate-11">
+              {{ $t('CALENDAR_INVITATION.MODAL.GOOGLE_INVITATION') }}
+            </dt>
+            <dd class="m-0">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+                :class="googleInvitationColor"
+                data-testid="google-invitation-status"
+              >
+                <Icon icon="i-lucide-mail" class="size-3" />
+                {{
+                  $t(
+                    `CALENDAR_INVITATION.MODAL.INVITATION_STATES.${googleInvitationStatus.toUpperCase()}`
+                  )
+                }}
+              </span>
+            </dd>
+          </template>
           <dt class="text-n-slate-11">
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.DATE') }}
           </dt>
@@ -1079,15 +1098,27 @@ defineExpose({ open, close });
           <dd class="m-0">
             {{ [contactLabel, contactEmail].filter(Boolean).join(' · ') }}
           </dd>
+          <dt class="text-n-slate-11">
+            {{ $t('CALENDAR_INVITATION.MODAL.MEETING_TYPE') }}
+          </dt>
+          <dd class="m-0">
+            <a
+              v-if="meetLink"
+              :href="meetLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 rounded-lg bg-n-blue-3 px-3 py-2 text-sm text-n-blue-11 hover:bg-n-blue-4"
+              data-testid="appointment-meet-link"
+            >
+              <img :src="googleMeetIcon" alt="Google Meet" class="size-4" />
+              {{ $t('CALENDAR_INVITATION.MODAL.INCLUDE_MEET') }}
+              <Icon icon="i-lucide-external-link" class="size-3" />
+            </a>
+            <span v-else class="text-n-slate-11">{{
+              $t('CALENDAR_INVITATION.MODAL.NO_VIDEO_LINK')
+            }}</span>
+          </dd>
         </dl>
-        <a
-          v-if="meetLink"
-          :href="meetLink"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-n-blue-11 underline"
-          >{{ $t('CALENDAR_INVITATION.MODAL.MEET_CHIP') }}</a
-        >
       </template>
       <template v-else-if="showEventTab">
         <div
@@ -1409,29 +1440,7 @@ defineExpose({ open, close });
           {{ $t('CALENDAR_INVITATION.MODAL.NEW_CONVERSATION') }}
         </p>
       </template>
-      <div v-else class="min-h-64 pt-1">
-        <p
-          v-if="createdBy || updatedBy || bookingSource === 'ai'"
-          class="mb-4 text-sm text-n-slate-11"
-        >
-          <span
-            v-if="bookingSource === 'ai'"
-            class="mb-1 inline-flex items-center gap-1 rounded-full bg-n-teal-3 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-n-teal-11"
-          >
-            <span class="i-lucide-sparkles size-2.5" />
-            {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.AI_BOOKED') }}
-          </span>
-          <span v-if="createdBy" class="block">
-            {{
-              $t('SIDEBAR.CALENDAR_PAGE.MODAL.CREATED_BY', { name: createdBy })
-            }}
-          </span>
-          <span v-if="updatedBy" class="block text-xs text-n-slate-10">
-            {{
-              $t('SIDEBAR.CALENDAR_PAGE.MODAL.UPDATED_BY', { name: updatedBy })
-            }}
-          </span>
-        </p>
+      <div v-else class="min-h-32 pt-1">
         <p
           v-if="!activities.length"
           class="py-10 text-sm text-center text-n-slate-11"
@@ -1712,37 +1721,24 @@ defineExpose({ open, close });
   <Dialog
     v-if="invitationExpanded"
     ref="invitationEditorRef"
-    width="xl"
+    width="3xl"
     body-scroll
     :title="$t('CALENDAR_INVITATION.MODAL.EDIT_GOOGLE_MESSAGE')"
+    :description="$t('CALENDAR_INVITATION.MODAL.HELP')"
     :show-confirm-button="false"
     :cancel-button-label="$t('CITAS_SCREEN.CLOSE')"
     @close="invitationExpanded = false"
   >
-    <TextArea
-      :id="invitationId"
-      auto-height
-      resize
-      min-height="8rem"
-      max-height="24rem"
-      :label="$t('CALENDAR_INVITATION.MODAL.LABEL')"
+    <InvitationEditor
       :model-value="invitationShown"
+      :preview="invitationPreview"
+      :preview-title="summary"
+      :preview-recipient="attendeeEmail"
       :disabled="readOnly"
-      :max-length="4000"
+      data-testid="invitation-section"
       @update:model-value="onInvitationInput"
     />
-    <div
-      class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-n-weak bg-n-alpha-1 p-3"
-      data-testid="invitation-section"
-    >
-      <VariablePicker
-        value-format="alias"
-        presentation="insert"
-        :bindings="invitationBindings"
-        :disabled="readOnly"
-        :placeholder="$t('CALENDAR_INVITATION.INSERT_VARIABLE')"
-        @update:model-value="insertInvitationVariable"
-      />
+    <div class="flex items-center gap-2">
       <Button
         v-if="invitationOwn"
         type="button"

@@ -28,7 +28,7 @@ const mountSettings = async (data = {}) => {
     },
   });
   const wrapper = mount(CalendarInvitationSettings, {
-    global: { mocks: { $t: key => key } },
+    global: { mocks: { $t: key => key }, stubs: { VariablePicker: true } },
   });
   await flushPromises();
   return wrapper;
@@ -136,7 +136,10 @@ describe('CalendarInvitationSettings', () => {
     const wrapper = await mountSettings();
     const field = textarea(wrapper);
     field.element.setSelectionRange(5, 5);
-    await wrapper.get('[data-testid="invitation-token-hora"]').trigger('click');
+    wrapper
+      .getComponent({ name: 'VariablePicker' })
+      .vm.$emit('update:modelValue', 'hora');
+    await flushPromises();
     expect(field.element.value).toBe(
       'Hola {{hora}}{{primer_nombre}}, te esperamos.\n\nLugar: {{direccion}}'
     );

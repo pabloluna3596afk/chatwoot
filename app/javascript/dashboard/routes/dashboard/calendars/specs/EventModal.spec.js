@@ -90,6 +90,7 @@ const mountModal = (props = {}) =>
           methods: { open() {}, close() {} },
         },
         TabBar: true,
+        InvitationEditor: false,
       },
     },
   });

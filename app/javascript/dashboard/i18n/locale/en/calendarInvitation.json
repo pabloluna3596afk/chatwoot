@@ -76,12 +76,20 @@
       "EDIT_EVENT": "Edit",
       "CHANGE_CONTACT": "Change contact",
       "GOOGLE_INVITATION": "Google invitation",
-      "INCLUDE_MEET": "Video call",
+      "INCLUDE_MEET": "Virtual meeting",
       "GOOGLE_OFF": "Invitation turned off.",
       "CREATED_CONFIRMED": "The appointment will be Confirmed",
       "CREATED_PENDING": "The appointment will remain Pending until the customer confirms",
       "CANCEL_GOOGLE_EMAIL": "Google will email the cancellation to the appointment’s guests.",
-      "SEND_WHATSAPP": "Send via WhatsApp"
+      "SEND_WHATSAPP": "Send via WhatsApp",
+      "MEETING_TYPE": "Meeting type",
+      "NO_VIDEO_LINK": "No video call link",
+      "INVITATION_STATES": {
+        "NEEDS_ACTION": "Awaiting response",
+        "ACCEPTED": "Accepted",
+        "DECLINED": "Declined",
+        "TENTATIVE": "Tentative"
+      }
     }
   }
 }
