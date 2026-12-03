@@ -10,24 +10,30 @@ const emit = defineEmits(['edit', 'delete', 'duplicate']);
       v-tooltip.top="$t('ATTRIBUTES_MGMT.DUPLICATE.TOOLTIP')"
       :aria-label="$t('ATTRIBUTES_MGMT.DUPLICATE.TOOLTIP')"
       icon="i-woot-clone"
-      slate
-      sm
+      intent="secondary"
+      color="slate"
+      variant="solid"
+      size="sm"
       @click="emit('duplicate', attribute)"
     />
     <Button
       v-tooltip.top="$t('ATTRIBUTES_MGMT.LIST.BUTTONS.EDIT')"
       :aria-label="$t('ATTRIBUTES_MGMT.LIST.BUTTONS.EDIT')"
       icon="i-woot-edit-pen"
-      slate
-      sm
+      intent="secondary"
+      color="slate"
+      variant="solid"
+      size="sm"
       @click="emit('edit', attribute)"
     />
     <Button
       v-tooltip.top="$t('ATTRIBUTES_MGMT.LIST.BUTTONS.DELETE')"
       :aria-label="$t('ATTRIBUTES_MGMT.LIST.BUTTONS.DELETE')"
       icon="i-woot-bin"
-      slate
-      sm
+      intent="destructive"
+      color="slate"
+      variant="solid"
+      size="sm"
       class="hover:enabled:text-n-ruby-11 hover:enabled:bg-n-ruby-2"
       @click="emit('delete', attribute)"
     />
