@@ -369,12 +369,12 @@ class Api::V1::Accounts::Integrations::CalendarController < Api::V1::Accounts::I
     params.permit(
       :id, :connection_id, :calendar_id, :event_id, :time_min, :time_max, :heartbeat,
       :summary, :start, :end, :etag, :contact_id, :conversation_id, :include_meet, :send_to_contact,
-      :attendee_email, :all, :note, :idempotency_key, :appointment_status, :description, :send_whatsapp_template
+      :attendee_email, :all, :note, :idempotency_key, :appointment_status, :description, :send_whatsapp_template, :send_google_invitation
     )
   end
 
   def event_params
-    if params.key?(:send_whatsapp_template) && [true, false].exclude?(params[:send_whatsapp_template])
+    if %i[send_whatsapp_template send_google_invitation].any? { |key| params.key?(key) && [true, false].exclude?(params[key]) }
       raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input'
     end
     # Strong parameters drops arrays/objects for scalar keys; reject them rather than treating them as absent.

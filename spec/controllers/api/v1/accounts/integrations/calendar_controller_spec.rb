@@ -154,13 +154,28 @@ RSpec.describe 'Calendar Integration API', type: :request do
     end
   end
 
-  it 'rejects malformed WhatsApp switches before writing or contacting Google' do
-    ['true', 1, {}, nil].each do |value|
-      post "#{base_url}/events", params: event_params(send_whatsapp_template: value), headers: admin.create_new_auth_token, as: :json
-      expect(response).to have_http_status(:unprocessable_entity)
+  %i[send_whatsapp_template send_google_invitation].each do |option|
+    it "rejects malformed #{option} switches before writing or contacting Google" do
+      ['true', 1, {}, nil].each do |value|
+        post "#{base_url}/events", params: event_params(option => value), headers: admin.create_new_auth_token, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+      expect(client).not_to have_received(:create_event)
+      expect(CalendarEvent.count).to eq(0)
     end
-    expect(client).not_to have_received(:create_event)
-    expect(CalendarEvent.count).to eq(0)
+  end
+
+  [true, false].each do |invite|
+    it "creates the automatic human state with Google invitation #{invite}" do
+      contact.update!(email: 'ana@example.com')
+
+      post "#{base_url}/events", params: event_params(send_google_invitation: invite, send_whatsapp_template: false),
+                                 headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['appointment_status']).to eq(invite ? 'pending_confirmation' : 'confirmed')
+      expect(client).to have_received(:create_event).with(hash_including(attendee_email: invite ? contact.email : nil))
+    end
   end
 
   describe 'availability and status request validation' do

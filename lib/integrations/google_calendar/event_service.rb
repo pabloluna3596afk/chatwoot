@@ -128,7 +128,7 @@ class Integrations::GoogleCalendar::EventService
 
   # Reads the invite answer of an appointment from Google and keeps it. A failure leaves what was known.
   def refresh_invitation_status!(record)
-    sync_invitation_status!(google_event_for(record), record)
+    record.with_lock { sync_invitation_status!(google_event_for(record), record) unless record.discarded? }
     record
   rescue StandardError => e
     Rails.logger.warn("Google Calendar invitation refresh failed for event #{record.id}: #{e.class} #{e.message}")
@@ -400,6 +400,7 @@ class Integrations::GoogleCalendar::EventService
     summary = params[:summary].presence || I18n.t('integration_apps.calendars.default_title')
     invitation = invitation_for(params, start_at, [contact, conversation], summary: summary)
     attributes = google_event_attributes(params, [start_at, end_at], [contact, conversation], summary: summary, invitation: invitation)
+    attributes[:attendee_email] = nil if actor_user && params[:send_google_invitation] != true
     @booking_lock.assert_owned!
     google_event = client.create_event(**attributes)
     # Preserve the result of an already submitted POST even if its lease expired
@@ -728,7 +729,11 @@ class Integrations::GoogleCalendar::EventService
       conversation: conversation
     }
     attrs[:appointment_status] = params[:appointment_status].to_s if params[:appointment_status].present?
-    attrs[:appointment_status] = 'pending_confirmation' if creating && actor_user && send_to_contact?(params, conversation)
+    if creating && actor_user
+      confirmation_requested = send_to_contact?(params, conversation) ||
+                               (params[:send_google_invitation] == true && (params[:attendee_email].presence || contact&.email).present?)
+      attrs[:appointment_status] = confirmation_requested ? 'pending_confirmation' : 'confirmed'
+    end
     attrs[:customer_reminder_status] = 'skipped_opt_out' if creating && actor_user && conversation.present? &&
                                                             !send_to_contact?(params, conversation)
     if !was_new && slot_changed?(record, attrs[:start_at], attrs[:end_at]) &&
@@ -814,6 +819,7 @@ class Integrations::GoogleCalendar::EventService
     record.assign_attributes(attributes)
     record.save! if record.changed?
     record_activity!(record, 'moved_in_google', details) if details.present?
+    sync_invitation_status!(google_event, record)
   end
 
   def drift_attributes(google_event, record)
@@ -845,6 +851,9 @@ class Integrations::GoogleCalendar::EventService
   def sync_invitation_status!(google_event, record)
     status = self.class.invitation_status_from(google_event)
     record.update!(invitation_status: status) if record.invitation_status != status
+    return unless status == 'accepted' && record.appointment_status == 'pending_confirmation'
+
+    Calendar::CustomerConfirmation.new(record).perform(source: 'google')
   end
 
   def record_activity!(record, action, details = {})
