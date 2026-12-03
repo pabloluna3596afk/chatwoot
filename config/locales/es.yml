@@ -315,8 +315,17 @@ es:
       invalid_query_operator: El operador de consulta debe ser "Y" o "O".
       invalid_value: Valor no válido. Los valores proporcionados para %{attribute_name} no son válidos
     custom_attribute_definition:
-      attribute_key_format: must only contain letters, numbers, underscores, hyphens, and dots
-      key_conflict: The provided key is not allowed as it might conflict with default attributes.
+      numeric_required: requiere un atributo numérico
+      exclusive_unit: elige una unidad fija o un atributo de unidad, no ambos
+      scalar_required: requiere un atributo escalar de contacto o conversación
+      currency_unit_required: es obligatoria para el análisis monetario
+      eligible_reference: debe apuntar a otro atributo escalar apto de la misma cuenta y modelo
+      featured_limit: se alcanzó el máximo de atributos destacados para este modelo
+      formula_operation: operación no válida
+      formula_source_key: se requiere source_attribute_key
+      formula_source_model: source_model debe ser %{source_model}
+      attribute_key_format: solo puede contener letras, números, guiones bajos, guiones y puntos
+      key_conflict: La clave no está permitida porque puede entrar en conflicto con los atributos predeterminados.
     mfa:
       already_enabled: MFA is already enabled
       not_enabled: MFA is not enabled

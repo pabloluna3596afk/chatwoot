@@ -443,7 +443,8 @@ export default {
             :class="{ error: v$.editedValue.$error }"
             @focus="isFocused = true"
             @blur="v$.editedValue.$touch"
-            @keyup.enter="onUpdate"
+            @keydown.enter.prevent="onUpdate"
+            @keydown.esc="onClickAway"
           />
           <span
             v-if="isAttributeTypePercent"
@@ -468,7 +469,12 @@ export default {
       <div
         v-else
         class="flex items-center min-h-8 w-full"
+        role="button"
+        :tabindex="showActions && !readOnly ? 0 : -1"
+        :aria-label="label"
         :class="{ 'cursor-pointer': showActions && !readOnly }"
+        @keydown.enter.prevent="onEdit"
+        @keydown.space.prevent="onEdit"
         @click="onEdit"
       >
         <a
@@ -486,7 +492,7 @@ export default {
           class="flex-1 min-w-0 mb-0 text-sm text-n-slate-12 break-all"
           :class="{ 'opacity-0': !hasValue, 'text-n-slate-11': readOnly }"
         >
-          {{ displayValue || '\u00A0' }}
+          {{ hasValue ? displayValue : '\u00A0' }}
         </p>
       </div>
 

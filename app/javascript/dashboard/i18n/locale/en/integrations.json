@@ -966,7 +966,58 @@
           "COMPLETE": "Calculation completed",
           "FAILED": "Calculation was not completed; no extra unit charged",
           "MEASURE": "Measure: {measure}",
-          "UNIT": "Unit: {unit}"
+          "UNIT": "Unit: {unit}",
+          "RESOURCES": {
+            "CONTACTS": "contacts",
+            "CONVERSATIONS": "conversations"
+          },
+          "MEASURES": {
+            "COUNT": "Count",
+            "COUNT_PRESENT": "Count with a value",
+            "SUM": "Sum",
+            "AVERAGE": "Average",
+            "MINIMUM": "Minimum",
+            "MAXIMUM": "Maximum"
+          },
+          "OPERATORS": {
+            "EQ": "equals",
+            "NOT_EQ": "does not equal",
+            "GT": "is greater than",
+            "GTE": "is at least",
+            "LT": "is less than",
+            "LTE": "is at most",
+            "PRESENT": "has a value",
+            "MISSING": "has no value"
+          },
+          "FIELDS": {
+            "SINCE": "Since",
+            "BEFORE": "Before",
+            "LAST_DAYS": "Last days",
+            "DATE_FIELD": "Date field",
+            "LABELS": "Labels",
+            "SEARCH": "Search",
+            "EMPTY": "Empty",
+            "NOT_EMPTY": "Not empty",
+            "AT_LEAST": "At least",
+            "AT_MOST": "At most",
+            "ATTRIBUTES": "Attributes",
+            "CREATED_AT": "Created at",
+            "LAST_ACTIVITY_AT": "Last activity",
+            "STATUS": "Status",
+            "PRIORITY": "Priority",
+            "ASSIGNEE_ID": "Assignee",
+            "INBOX_ID": "Inbox",
+            "TEAM_ID": "Team",
+            "NAME": "Name",
+            "EMAIL": "Email",
+            "PHONE_NUMBER": "Phone number",
+            "COUNTRY_CODE": "Country code",
+            "CITY": "City",
+            "COMPANY_ID": "Company",
+            "CONTACT_ID": "Contact",
+            "BLOCKED": "Blocked",
+            "LOCALE": "Language"
+          }
         }
       },
       "AVATAR_LABEL": "Captain",

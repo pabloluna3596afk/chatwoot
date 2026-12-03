@@ -46,3 +46,28 @@ describe('list attributes', () => {
     wrapper.unmount();
   });
 });
+
+it('preserves multi_list arrays in conversation edits and disables managed options', async () => {
+  const wrapper = mount(CustomAttribute, {
+    props: {
+      label: 'Tags',
+      attributeKey: 'tags',
+      attributeType: 'multi_list',
+      values: ['One', 'Two'],
+      value: ['One'],
+      showActions: true,
+    },
+  });
+  await wrapper.findAll('input[type=checkbox]')[1].setValue(true);
+  expect(wrapper.emitted('update')[0]).toEqual(['tags', ['One', 'Two']]);
+  await wrapper.setProps({ value: ['One'] });
+  await wrapper.findAll('input[type=checkbox]')[0].setValue(false);
+  expect(wrapper.emitted('update').at(-1)).toEqual(['tags', []]);
+  await wrapper.setProps({ readOnly: true });
+  expect(
+    wrapper
+      .findAll('input[type=checkbox]')
+      .every(input => input.element.disabled)
+  ).toBe(true);
+  wrapper.unmount();
+});

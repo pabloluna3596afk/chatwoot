@@ -43,7 +43,7 @@ const showSuggestions = (query = value.value) => {
       <div class="w-full">
         <span
           v-if="label"
-          class="flex items-center gap-1.5 mb-1 text-heading-3"
+          class="flex items-center gap-1.5 mb-1 text-heading-3 text-n-slate-12"
         >
           {{ label }}
           <span

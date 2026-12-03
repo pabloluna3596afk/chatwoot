@@ -32,7 +32,12 @@
         "LABEL": "Category",
         "PLACEHOLDER": "e.g. Billing, Shipping",
         "HELP": "Optional. Groups this attribute on the custom attributes settings list."
-      }
+      },
+      "INTRO": "Define the data you want to save, then choose how to use it.",
+      "DETAILS": "Attribute details",
+      "USAGE": "How this attribute is used",
+      "ADVANCED": "Advanced options",
+      "KEY_HELP": "Generated from the name. Used by integrations and the API; it cannot be changed after creation."
     },
     "FEATURED": {
       "LABEL": "Show as badge",
@@ -114,14 +119,15 @@
       "BUTTON_TEXT": "Delete",
       "API": {
         "SUCCESS_MESSAGE": "Custom Attribute deleted successfully.",
-        "ERROR_MESSAGE": "Couldn't delete the custom attribute. Try again."
+        "ERROR_MESSAGE": "Could not delete the custom attribute. Please try again."
       },
       "CONFIRM": {
         "TITLE": "Are you sure want to delete - {attributeName}",
         "PLACE_HOLDER": "Please type {attributeName} to confirm",
         "MESSAGE": "Deleting will remove the custom attribute",
         "YES": "Delete ",
-        "NO": "Cancel"
+        "NO": "Cancel",
+        "INPUT_LABEL": "Attribute name to confirm"
       }
     },
     "DUPLICATE": {
@@ -129,7 +135,9 @@
       "API": {
         "SUCCESS_MESSAGE": "Custom Attribute duplicated successfully.",
         "ERROR_MESSAGE": "Could not duplicate custom attribute. Please try again."
-      }
+      },
+      "NAME": "{name} (copy)",
+      "NAME_NUMBERED": "{name} (copy {n})"
     },
     "EDIT": {
       "TITLE": "Edit Custom Attribute",
@@ -156,7 +164,8 @@
         "NAME": "Name",
         "DESCRIPTION": "Description",
         "TYPE": "Type",
-        "KEY": "Key"
+        "KEY": "Key",
+        "ACTIONS": "Actions"
       },
       "BUTTONS": {
         "EDIT": "Edit",
@@ -182,6 +191,77 @@
     "BADGES": {
       "PRE_CHAT": "Pre-chat",
       "RESOLUTION": "Resolution"
+    },
+    "ANALYTICS": {
+      "ELIGIBLE": "Available to AI analytics",
+      "HELP": "Off by default. Allows Copilot to calculate, count, filter and group using this attribute, subject to agent permissions.",
+      "UNSUPPORTED": "AI analytics is unavailable for multi-select lists and company attributes.",
+      "UNIT_MODE": "Analytics unit source",
+      "FIXED": "Fixed unit (optional)",
+      "REFERENCE": "Unit from another attribute",
+      "UNIT": "Fixed unit (optional)",
+      "UNIT_PLACEHOLDER": "USD, EUR, kg",
+      "CURRENCY_HELP": "To enable monetary analytics, enter a fixed currency or select another AI-eligible attribute from the same contact or conversation model. Values are grouped by currency.",
+      "GROUPING_HELP": "Off by default. Allows Copilot to count, filter and group by this attribute, subject to agent permissions.",
+      "CURRENCY_FIXED": "Fixed currency",
+      "CURRENCY_UNIT": "Fixed currency (required)",
+      "CURRENCY_REQUIRED": "Enter a fixed currency or select a currency attribute before saving.",
+      "PERCENT_HELP": "Values are percentages (%). For example, enter 15 for 15%.",
+      "COPILOT_LABEL": "Allow queries in Copilot",
+      "COPILOT_HELP": "Let Copilot calculate, count and group this data within the agent's permissions. Enabling this does not run calculations or use credits."
+    },
+    "UNITS": {
+      "CURRENCY": "Which currency do these amounts use?",
+      "CURRENCY_PLACEHOLDER": "Select a currency",
+      "MEASURE": "What does this number measure?",
+      "UNIT": "Unit of measurement",
+      "CUSTOM": "Unit name",
+      "CUSTOM_PLACEHOLDER": "e.g. boxes, points",
+      "PERCENT": "Values are percentages (%). For example, enter 15 for 15%.",
+      "EXAMPLE": "Example: {value} is interpreted as {value} {unit}. Values are not converted.",
+      "ADVANCED": "More unit options",
+      "VARIABLE": "The unit varies between records",
+      "REFERENCE": "Attribute containing the currency or unit",
+      "REFERENCE_HELP": "Select another attribute available to Copilot on the same contact or conversation. Calculations keep different units separate; they do not convert them.",
+      "MEASURES": {
+        "QUANTITY": "Quantity (no unit)",
+        "WEIGHT": "Weight",
+        "DISTANCE": "Distance",
+        "DURATION": "Duration",
+        "VOLUME": "Volume",
+        "OTHER": "Other measurement"
+      },
+      "LABELS": {
+        "kg": "Kilograms (kg)",
+        "g": "Grams (g)",
+        "lb": "Pounds (lb)",
+        "oz": "Ounces (oz)",
+        "t": "Tonnes (t)",
+        "m": "Metres (m)",
+        "km": "Kilometres (km)",
+        "cm": "Centimetres (cm)",
+        "mm": "Millimetres (mm)",
+        "mi": "Miles (mi)",
+        "ft": "Feet (ft)",
+        "min": "Minutes (min)",
+        "h": "Hours (h)",
+        "s": "Seconds (s)",
+        "day": "Days",
+        "L": "Litres (L)",
+        "mL": "Millilitres (mL)",
+        "m3": "Cubic metres (m³)"
+      }
+    },
+    "API_ERRORS": {
+      "ATTRIBUTE_KEY": "The key is already in use, invalid or reserved. Choose another key.",
+      "ATTRIBUTE_DISPLAY_NAME": "Enter a display name.",
+      "FEATURED": "The maximum number of featured attributes has been reached for this model.",
+      "FORMULA": "Check the formula operation and source attribute.",
+      "ANALYTICS_UNIT": "Check the unit: use a fixed unit or an eligible attribute from the same model. Currency analytics requires a unit.",
+      "AI_ELIGIBLE": "Copilot queries require a scalar contact or conversation attribute.",
+      "FORBIDDEN": "You do not have permission to change custom attributes.",
+      "NOT_FOUND": "This attribute no longer exists. Refresh the list.",
+      "INVALID_ANALYTICS": "Check the currency or unit settings before saving."
     }
   }
 }

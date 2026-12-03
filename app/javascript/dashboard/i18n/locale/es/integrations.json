@@ -952,7 +952,8 @@
           "SET_CONTACT_ATTRIBUTES": "Establecer {attributes} en {count} contacto | Establecer {attributes} en {count} contactos",
           "BLOCK_CONTACTS": "Bloquear {count} contacto | Bloquear {count} contactos",
           "UNBLOCK_CONTACTS": "Desbloquear {count} contacto | Desbloquear {count} contactos",
-          "ADD_CONTACT_NOTE": "Añadir esta nota a {count} contacto: | Añadir esta nota a {count} contactos:"
+          "ADD_CONTACT_NOTE": "Añadir esta nota a {count} contacto: | Añadir esta nota a {count} contactos:",
+          "ATTRIBUTE_ANALYTICS": "Calcular {attribute} sobre los registros de {resource} autorizados por {units} unidad adicional de Copilot, además de la de este turno."
         },
         "WARNINGS": {
           "SEND_REPLY": "El cliente recibirá esta respuesta y no se podrá deshacer el envío. | {count} clientes recibirán esta respuesta y no se podrá deshacer el envío.",
@@ -968,7 +969,71 @@
         "PROGRESS": "Aplicando {done} de {total}",
         "APPLIED": "Aplicado a {count}",
         "APPLIED_OF": "Aplicado a {applied} de {total}",
-        "NOT_CHANGED": "{count} sin cambios"
+        "NOT_CHANGED": "{count} sin cambios",
+        "ANALYTICS": {
+          "SCOPE": "Alcance: registros a los que tienes acceso al ejecutar el cálculo.",
+          "FILTERS": "Filtros:",
+          "ALL": "Todos los registros autorizados anteriores a la solicitud",
+          "GROUPS": "Agrupar por:",
+          "SOURCE": "Selección guardada: {id}",
+          "EXCLUDED": "Excluir selección guardada: {id}",
+          "CONFIRM": "Aprobar unidad adicional y calcular",
+          "COMPLETE": "Cálculo completado",
+          "FAILED": "El cálculo no se completó; no se cobró la unidad adicional",
+          "MEASURE": "Medida: {measure}",
+          "UNIT": "Unidad: {unit}",
+          "RESOURCES": {
+            "CONTACTS": "contactos",
+            "CONVERSATIONS": "conversaciones"
+          },
+          "MEASURES": {
+            "COUNT": "Conteo",
+            "COUNT_PRESENT": "Conteo con valor",
+            "SUM": "Suma",
+            "AVERAGE": "Promedio",
+            "MINIMUM": "Mínimo",
+            "MAXIMUM": "Máximo"
+          },
+          "OPERATORS": {
+            "EQ": "es igual a",
+            "NOT_EQ": "no es igual a",
+            "GT": "es mayor que",
+            "GTE": "es mayor o igual que",
+            "LT": "es menor que",
+            "LTE": "es menor o igual que",
+            "PRESENT": "tiene valor",
+            "MISSING": "no tiene valor"
+          },
+          "FIELDS": {
+            "SINCE": "Desde",
+            "BEFORE": "Antes de",
+            "LAST_DAYS": "Últimos días",
+            "DATE_FIELD": "Campo de fecha",
+            "LABELS": "Etiquetas",
+            "SEARCH": "Búsqueda",
+            "EMPTY": "Vacío",
+            "NOT_EMPTY": "No vacío",
+            "AT_LEAST": "Como mínimo",
+            "AT_MOST": "Como máximo",
+            "ATTRIBUTES": "Atributos",
+            "CREATED_AT": "Fecha de creación",
+            "LAST_ACTIVITY_AT": "Última actividad",
+            "STATUS": "Estado",
+            "PRIORITY": "Prioridad",
+            "ASSIGNEE_ID": "Agente asignado",
+            "INBOX_ID": "Bandeja de entrada",
+            "TEAM_ID": "Equipo",
+            "NAME": "Nombre",
+            "EMAIL": "Correo electrónico",
+            "PHONE_NUMBER": "Teléfono",
+            "COUNTRY_CODE": "Código de país",
+            "CITY": "Ciudad",
+            "COMPANY_ID": "Empresa",
+            "CONTACT_ID": "Contacto",
+            "BLOCKED": "Bloqueado",
+            "LOCALE": "Idioma"
+          }
+        }
       }
     },
     "PLAYGROUND": {

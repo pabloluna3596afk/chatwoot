@@ -403,6 +403,15 @@ en:
       invalid_query_operator: Query operator must be either "AND" or "OR".
       invalid_value: Invalid value. The values provided for %{attribute_name} are invalid
     custom_attribute_definition:
+      numeric_required: requires a numeric attribute
+      exclusive_unit: choose a fixed unit or a unit attribute, not both
+      scalar_required: requires a scalar contact or conversation attribute
+      currency_unit_required: is required for currency analytics
+      eligible_reference: must reference another eligible scalar attribute in the same account and model
+      featured_limit: maximum featured attributes reached for this model
+      formula_operation: invalid operation
+      formula_source_key: source_attribute_key required
+      formula_source_model: source_model must be %{source_model}
       attribute_key_format: must only contain letters, numbers, underscores, hyphens, and dots
       key_conflict: The provided key is not allowed as it might conflict with default attributes.
     mfa:

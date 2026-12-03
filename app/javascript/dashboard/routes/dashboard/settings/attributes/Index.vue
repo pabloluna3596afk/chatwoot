@@ -1,4 +1,5 @@
 <script setup>
+import { attributeErrorMessage } from './attributeError';
 import { computed, onMounted, ref } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useAlert } from 'dashboard/composables';
@@ -7,8 +8,10 @@ import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsFilterDropdown from '../components/SettingsFilterDropdown.vue';
 import AddAttribute from './AddAttribute.vue';
 import EditAttribute from './EditAttribute.vue';
+import DeleteAttribute from './DeleteAttribute.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import BaseTable from 'dashboard/components-next/table/BaseTable.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import AttributeListItem from 'dashboard/components-next/ConversationWorkflow/AttributeListItem.vue';
 import { useI18n } from 'vue-i18n';
@@ -111,10 +114,13 @@ const uniqueAttributeName = baseName => {
   const taken = new Set(
     attributes.value.map(item => item.attribute_display_name)
   );
-  let candidate = `${baseName} (copy)`;
+  let candidate = t('ATTRIBUTES_MGMT.DUPLICATE.NAME', { name: baseName });
   let n = 2;
   while (taken.has(candidate)) {
-    candidate = `${baseName} (copy ${n})`;
+    candidate = t('ATTRIBUTES_MGMT.DUPLICATE.NAME_NUMBERED', {
+      name: baseName,
+      n,
+    });
     n += 1;
   }
   return candidate;
@@ -140,7 +146,11 @@ const handleDuplicateAttribute = async attribute => {
     useAlert(t('ATTRIBUTES_MGMT.DUPLICATE.API.SUCCESS_MESSAGE'));
   } catch (error) {
     useAlert(
-      error?.message || t('ATTRIBUTES_MGMT.DUPLICATE.API.ERROR_MESSAGE')
+      attributeErrorMessage(
+        error,
+        t,
+        'ATTRIBUTES_MGMT.DUPLICATE.API.ERROR_MESSAGE'
+      )
     );
   }
 };
@@ -151,8 +161,11 @@ const confirmDeleteAttribute = async () => {
     useAlert(t('ATTRIBUTES_MGMT.DELETE.API.SUCCESS_MESSAGE'));
     closeDelete();
   } catch (error) {
-    const errorMessage =
-      error?.response?.message || t('ATTRIBUTES_MGMT.DELETE.API.ERROR_MESSAGE');
+    const errorMessage = attributeErrorMessage(
+      error,
+      t,
+      'ATTRIBUTES_MGMT.DELETE.API.ERROR_MESSAGE'
+    );
     useAlert(errorMessage);
   }
 };
@@ -198,7 +211,9 @@ const derivedAttributes = computed(() =>
   attributes.value.map(attribute => ({
     ...attribute,
     label: attribute.attribute_display_name,
-    type: attribute.attribute_display_type,
+    type: t(
+      `ATTRIBUTES_MGMT.ATTRIBUTE_TYPES.${attribute.attribute_display_type.toUpperCase()}`
+    ),
     value: attribute.attribute_key,
     badges: buildBadges(attribute),
   }))
@@ -385,7 +400,7 @@ const groupedAttributes = computed(() => {
               </span>
             </div>
             <div
-              class="flex flex-col divide-y divide-n-weak border-t border-n-weak"
+              class="flex flex-col md:hidden divide-y divide-n-weak border-t border-n-weak"
               :class="{ 'pl-1': group.title }"
             >
               <AttributeListItem
@@ -398,6 +413,36 @@ const groupedAttributes = computed(() => {
                 @duplicate="handleDuplicateAttribute"
               />
             </div>
+            <BaseTable
+              class="hidden md:block"
+              :items="group.attributes"
+              :headers="
+                ['NAME', 'KEY', 'TYPE', 'DESCRIPTION', 'ACTIONS'].map(key =>
+                  $t(`ATTRIBUTES_MGMT.LIST.TABLE_HEADER.${key}`)
+                )
+              "
+              :header-classes="[
+                'w-1/4',
+                'w-1/5',
+                'w-1/6',
+                '',
+                'w-32 !pe-0 !text-end',
+              ]"
+              fixed
+            >
+              <template #row="{ items }">
+                <AttributeListItem
+                  v-for="attribute in items"
+                  :key="attribute.id"
+                  table-row
+                  :attribute="attribute"
+                  :badges="attribute.badges"
+                  @edit="handleEditAttribute"
+                  @delete="handleDeleteAttribute"
+                  @duplicate="handleDuplicateAttribute"
+                />
+              </template>
+            </BaseTable>
           </section>
         </div>
         <p
@@ -410,38 +455,20 @@ const groupedAttributes = computed(() => {
     </template>
     <AddAttribute
       v-if="showAddPopup"
-      v-model:show="showAddPopup"
       :on-close="hideAddPopup"
       :selected-attribute-model-tab="selectedTabIndex"
     />
-    <woot-modal v-model:show="showEditPopup" :on-close="hideEditPopup">
-      <EditAttribute
-        :selected-attribute="selectedAttribute"
-        :is-updating="uiFlags.isUpdating"
-        @on-close="hideEditPopup"
-      />
-    </woot-modal>
-    <woot-confirm-delete-modal
+    <EditAttribute
+      v-if="showEditPopup"
+      :selected-attribute="selectedAttribute"
+      @on-close="hideEditPopup"
+    />
+    <DeleteAttribute
       v-if="showDeletePopup"
-      v-model:show="showDeletePopup"
-      :title="
-        $t('ATTRIBUTES_MGMT.DELETE.CONFIRM.TITLE', {
-          attributeName: selectedAttribute.attribute_display_name,
-        })
-      "
-      :message="$t('ATTRIBUTES_MGMT.DELETE.CONFIRM.MESSAGE')"
-      :confirm-text="`${$t('ATTRIBUTES_MGMT.DELETE.CONFIRM.YES')} ${
-        selectedAttribute.attribute_display_name || ''
-      }`"
-      :reject-text="$t('ATTRIBUTES_MGMT.DELETE.CONFIRM.NO')"
-      :confirm-value="selectedAttribute.attribute_display_name"
-      :confirm-place-holder-text="
-        $t('ATTRIBUTES_MGMT.DELETE.CONFIRM.PLACE_HOLDER', {
-          attributeName: selectedAttribute.attribute_display_name,
-        })
-      "
-      @on-confirm="confirmDeleteAttribute"
-      @on-close="closeDelete"
+      :attribute="selectedAttribute"
+      :is-loading="uiFlags.isDeleting"
+      @confirm="confirmDeleteAttribute"
+      @close="closeDelete"
     />
   </SettingsLayout>
 </template>

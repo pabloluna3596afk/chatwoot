@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { analyticsFilterLabels } from './analyticsApprovalLabels';
 import { useNow } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
@@ -162,6 +163,10 @@ const warning = computed(() => {
   return key && t(`CAPTAIN.COPILOT.APPROVAL.WARNINGS.${key}`, { count }, count);
 });
 
+const analyticsFilters = computed(() =>
+  analyticsFilterLabels(approval.value.query_summary, t)
+);
+
 const coverage = computed(() => approval.value.coverage);
 
 const decide = async choice => {
@@ -224,7 +229,9 @@ const decide = async choice => {
       <p class="m-0">
         {{
           t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.MEASURE', {
-            measure: approval.query_summary.measure,
+            measure: t(
+              `CAPTAIN.COPILOT.APPROVAL.ANALYTICS.MEASURES.${approval.query_summary.measure.toUpperCase()}`
+            ),
           })
         }}
       </p>
@@ -242,7 +249,7 @@ const decide = async choice => {
       <p class="m-0">
         {{ t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.FILTERS') }}
         {{
-          approval.query_summary.filters.join('; ') ||
+          analyticsFilters.join('; ') ||
           t('CAPTAIN.COPILOT.APPROVAL.ANALYTICS.ALL')
         }}
       </p>

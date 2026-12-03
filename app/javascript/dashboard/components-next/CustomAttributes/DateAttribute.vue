@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { format, parseISO, isValid } from 'date-fns';
 import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
@@ -26,6 +26,8 @@ const isDatetime = computed(
 );
 
 const isEditingValue = ref(false);
+const displayRef = ref(null);
+const inputRef = ref(null);
 const editedValue = ref(props.attribute.value || '');
 
 watch(
@@ -81,18 +83,23 @@ const defaultDateValue = computed({
   },
 });
 
-const toggleEditValue = value => {
+const toggleEditValue = async (value, restoreFocus = true) => {
   if (props.readOnly) return;
   isEditingValue.value =
     typeof value === 'boolean' ? value : !isEditingValue.value;
   emit('focusChange', isEditingValue.value);
 
-  if (isEditingValue.value && !editedValue.value) {
+  if (isEditingValue.value) {
     v$.value.$reset();
-    editedValue.value = isDatetime.value
-      ? new Date().toISOString()
-      : format(new Date(), 'yyyy-MM-dd');
+    editedValue.value =
+      props.attribute.value ||
+      (isDatetime.value
+        ? new Date().toISOString()
+        : format(new Date(), 'yyyy-MM-dd'));
   }
+  await nextTick();
+  if (isEditingValue.value) inputRef.value?.focus();
+  else if (restoreFocus) displayRef.value?.focus();
 };
 
 const handleInputUpdate = async () => {
@@ -110,7 +117,7 @@ const handleInputUpdate = async () => {
 
 const onClickAway = () => {
   v$.value.$reset();
-  toggleEditValue(false);
+  toggleEditValue(false, false);
 };
 </script>
 
@@ -118,9 +125,16 @@ const onClickAway = () => {
   <div class="flex items-center w-full min-w-0">
     <span
       v-if="!isEditingValue"
+      ref="displayRef"
+      role="button"
+      :tabindex="readOnly ? -1 : 0"
+      :aria-label="attribute.attributeDisplayName"
+      :aria-disabled="readOnly"
       class="min-w-0 text-sm text-n-slate-12 truncate min-h-8 flex items-center w-full"
       :class="{ 'opacity-0': !formattedDate, 'cursor-pointer': !readOnly }"
       @click="toggleEditValue(true)"
+      @keydown.enter.prevent="toggleEditValue(true)"
+      @keydown.space.prevent="toggleEditValue(true)"
     >
       {{ formattedDate || '\u00A0' }}
     </span>
@@ -132,11 +146,12 @@ const onClickAway = () => {
     >
       <div class="flex items-center w-full gap-1">
         <input
+          ref="inputRef"
           v-model="defaultDateValue"
           :type="isDatetime ? 'datetime-local' : 'date'"
           class="!mb-0 !h-8 !border-0 !shadow-none !outline-none !bg-transparent !px-0 !text-sm w-full"
-          autofocus
-          @keyup.enter="handleInputUpdate"
+          @keydown.enter.prevent="!$event.repeat && handleInputUpdate()"
+          @keydown.esc.prevent="toggleEditValue(false)"
         />
         <Button
           icon="i-lucide-check"

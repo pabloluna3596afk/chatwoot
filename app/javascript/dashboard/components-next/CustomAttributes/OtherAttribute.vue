@@ -24,14 +24,14 @@ const emit = defineEmits(['update', 'focusChange']);
 
 const { t } = useI18n();
 const isEditingValue = ref(false);
-const editedValue = ref(props.attribute.value || '');
+const editedValue = ref(props.attribute.value ?? '');
 const currencyPrefix = '$';
 const percentSuffix = '%';
 
 watch(
   () => props.attribute.value,
   val => {
-    if (!isEditingValue.value) editedValue.value = val || '';
+    if (!isEditingValue.value) editedValue.value = val ?? '';
   }
 );
 
@@ -139,7 +139,7 @@ const toggleEditValue = value => {
   emit('focusChange', isEditingValue.value);
   if (isEditingValue.value) {
     v$.value.$reset();
-    editedValue.value = props.attribute.value || '';
+    editedValue.value = props.attribute.value ?? '';
   }
 };
 
@@ -169,7 +169,12 @@ const onClickAway = () => {
     <div
       v-if="!isEditingValue"
       class="flex items-center w-full min-h-8 min-w-0"
+      role="button"
+      :tabindex="readOnly ? -1 : 0"
+      :aria-label="attribute.attributeDisplayName"
       :class="{ 'cursor-pointer': !readOnly }"
+      @keydown.enter.prevent="toggleEditValue(true)"
+      @keydown.space.prevent="toggleEditValue(true)"
       @click="toggleEditValue(true)"
     >
       <a
@@ -185,9 +190,9 @@ const onClickAway = () => {
       <span
         v-else
         class="text-sm text-n-slate-12 truncate"
-        :class="{ 'opacity-0': !attribute.value }"
+        :class="{ 'opacity-0': displayValue === '' }"
       >
-        {{ displayValue || '\u00A0' }}
+        {{ displayValue === '' ? '\u00A0' : displayValue }}
       </span>
     </div>
 
@@ -209,7 +214,8 @@ const onClickAway = () => {
           :min="numberMin"
           class="!mb-0 !h-8 !border-0 !shadow-none !outline-none !bg-transparent !px-0 !text-sm w-full"
           autofocus
-          @keyup.enter="handleInputUpdate"
+          @keydown.enter.prevent="handleInputUpdate"
+          @keydown.esc="onClickAway"
         />
         <span
           v-if="isAttributeTypePercent"

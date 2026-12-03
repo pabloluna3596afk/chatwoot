@@ -17,8 +17,15 @@ class Captain::Tools::Copilot::GetDataService < Captain::Tools::Copilot::Workflo
               "keys inside JSON columns, written column.key). Pass describe for one resource's allowed values, the keys its records " \
               'use inside JSON columns and the resources it can start from. Custom attributes are aggregate-only: use aggregate.attribute ' \
               'with definition_id from describe_schema, optional typed predicates and definition_id group_by references. ' \
+              'Describe returns 50 eligible definitions with total, has_more and next_cursor; pass cursor to continue. ' \
               'Never use custom_attributes.key. Ask which date the agent means when ambiguous. Currency requires configured units. ' \
-              'Always report all five coverage counters and filters. Heavy attribute queries need authenticated approval for one extra Copilot unit.'
+              'Always report all five coverage counters and filters. ' \
+              'Heavy attribute queries need authenticated approval for one extra Copilot unit. ' \
+              'count_present counts valid useful values including 0 and false; blanks and absent values are missing. ' \
+              'Return matched_rows, present_rows, valid_rows, invalid_rows, missing_rows and dimension coverage; invalids are excluded. ' \
+              'Keep exact decimal strings and separate currency/unit groups. Civil dates use YYYY-MM-DD; instants require an offset. ' \
+              'Limits: 20 predicates, 2 dimensions, 200 groups, 5 seconds. More than 10000 authorized candidates or 2 dimensions ' \
+              'costs +1 unit: show the existing approval card and wait for its authenticated button; chat text never authorizes it.'
   parameters type: 'object', required: %w[resource], additionalProperties: false,
              properties: {
                resource: { type: 'string', description: 'One of the resources listed in the description' },
@@ -64,6 +71,7 @@ class Captain::Tools::Copilot::GetDataService < Captain::Tools::Copilot::Workflo
                  }
                },
                chart: { type: 'boolean', description: 'Only when the agent asks for a graph or chart of group_by or a one-field aggregate' },
+               cursor: { type: 'integer', minimum: 1, description: 'With describe only: continue after next_cursor through eligible definitions' },
                describe: { type: 'boolean', description: "Return the resource's filters, JSON keys and sources instead of selecting" }
              }
 
@@ -76,7 +84,7 @@ class Captain::Tools::Copilot::GetDataService < Captain::Tools::Copilot::Workflo
   end
 
   def execute(resource:, filters: {}, from: nil, **options)
-    return Captain::Copilot::Resources.build(resource, account: run.account, user: run.user).describe if options[:describe]
+    return Captain::Copilot::Resources.build(resource, account: run.account, user: run.user).describe(cursor: options[:cursor]) if options[:describe]
 
     if options[:aggregate].is_a?(Hash) && options[:aggregate].stringify_keys.key?('attribute')
       return attribute_analytics(resource, filters, from, options)

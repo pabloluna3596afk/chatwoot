@@ -129,4 +129,19 @@ RSpec.describe CustomAttributeDefinition do
       end
     end
   end
+
+  describe 'analytics unit destination types' do
+    it 'prevents invalid metadata through direct model writes, including changing a numeric type' do
+      definition = create(:custom_attribute_definition, analytics_unit: 'kg')
+      %w[text link date datetime list checkbox multi_list].each do |type|
+        definition.attribute_display_type = type
+        expect(definition).not_to be_valid
+        expect(definition.errors[:analytics_unit]).to include('requires a numeric attribute')
+      end
+      definition.analytics_unit = nil
+      definition.analytics_unit_attribute = create(:custom_attribute_definition, account: definition.account, ai_eligible: true)
+      expect(definition).not_to be_valid
+      expect(definition.errors[:analytics_unit]).to include('requires a numeric attribute')
+    end
+  end
 end

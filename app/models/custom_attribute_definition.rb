@@ -46,7 +46,7 @@ class CustomAttributeDefinition < ApplicationRecord
   validates :attribute_key,
             presence: true,
             uniqueness: { scope: [:account_id, :attribute_model] },
-            format: { with: /\A[\p{L}\p{N}_.\-]+\z/, message: I18n.t('errors.custom_attribute_definition.attribute_key_format') }
+            format: { with: /\A[\p{L}\p{N}_.\-]+\z/, message: ->(*) { I18n.t('errors.custom_attribute_definition.attribute_key_format') } }
 
   validates :attribute_display_type, presence: true
   validates :attribute_model, presence: true
@@ -79,19 +79,23 @@ class CustomAttributeDefinition < ApplicationRecord
   private
 
   def validate_analytics_metadata
+    if (analytics_unit.present? || analytics_unit_attribute_id.present?) && %w[number currency percent].exclude?(attribute_display_type)
+      errors.add(:analytics_unit, I18n.t('errors.custom_attribute_definition.numeric_required'))
+    end
+
     return unless analytics_unit.present? && analytics_unit_attribute_id.present?
 
-    errors.add(:analytics_unit, 'choose a fixed unit or a unit attribute, not both')
+    errors.add(:analytics_unit, I18n.t('errors.custom_attribute_definition.exclusive_unit'))
   end
 
   def validate_analytics_eligibility
-    errors.add(:ai_eligible, 'requires a scalar contact or conversation attribute') if ai_eligible? && (company_attribute? || multi_list?)
+    errors.add(:ai_eligible, I18n.t('errors.custom_attribute_definition.scalar_required')) if ai_eligible? && (company_attribute? || multi_list?)
   end
 
   def validate_analytics_currency
     return unless ai_eligible? && currency? && analytics_unit.blank? && analytics_unit_attribute_id.nil?
 
-    errors.add(:analytics_unit, 'is required for currency analytics')
+    errors.add(:analytics_unit, I18n.t('errors.custom_attribute_definition.currency_unit_required'))
   end
 
   def validate_analytics_unit_reference
@@ -100,7 +104,7 @@ class CustomAttributeDefinition < ApplicationRecord
     unit = analytics_unit_attribute
     return if unit && analytics_unit_in_scope?(unit) && unit.ai_eligible? && !unit.multi_list?
 
-    errors.add(:analytics_unit_attribute_id, 'must reference another eligible scalar attribute in the same account and model')
+    errors.add(:analytics_unit_attribute_id, I18n.t('errors.custom_attribute_definition.eligible_reference'))
   end
 
   def analytics_unit_in_scope?(unit)
@@ -179,7 +183,7 @@ class CustomAttributeDefinition < ApplicationRecord
     scope = scope.where.not(id: id) if persisted?
     return if scope.count < MAX_FEATURED_PER_MODEL
 
-    errors.add(:featured, 'maximum featured attributes reached for this model')
+    errors.add(:featured, I18n.t('errors.custom_attribute_definition.featured_limit'))
   end
 
   def validate_formula
@@ -187,8 +191,8 @@ class CustomAttributeDefinition < ApplicationRecord
 
     op = formula['op'].to_s
     source_key = formula['source_attribute_key'].to_s
-    errors.add(:formula, 'invalid operation') unless FORMULA_OPS.include?(op)
-    errors.add(:formula, 'source_attribute_key required') if source_key.blank?
+    errors.add(:formula, I18n.t('errors.custom_attribute_definition.formula_operation')) unless FORMULA_OPS.include?(op)
+    errors.add(:formula, I18n.t('errors.custom_attribute_definition.formula_source_key')) if source_key.blank?
 
     validate_formula_source
   end
@@ -198,7 +202,7 @@ class CustomAttributeDefinition < ApplicationRecord
     allowed_sources = FORMULA_SOURCES[attribute_model]
     return if allowed_sources.nil? || allowed_sources.include?(source_model)
 
-    errors.add(:formula, "source_model must be #{allowed_sources.first}")
+    errors.add(:formula, I18n.t('errors.custom_attribute_definition.formula_source_model', source_model: allowed_sources.first))
   end
 
   def default_source_model

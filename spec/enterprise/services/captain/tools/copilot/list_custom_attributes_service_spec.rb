@@ -9,10 +9,10 @@ RSpec.describe Captain::Tools::Copilot::ListCustomAttributesService do
     definition = create(:custom_attribute_definition, account: account, attribute_model: 'contact_attribute',
                                                       attribute_key: 'region', attribute_display_name: 'Region', ai_eligible: true)
 
-    expect(described_class.new(assistant, user: user).execute(resource: 'contacts')).to contain_exactly(
+    expect(described_class.new(assistant, user: user).execute(resource: 'contacts')[:custom_attributes]).to contain_exactly(
       hash_including(key: definition.attribute_key, name: definition.attribute_display_name)
     )
-    expect(described_class.new(assistant, user: user).execute(resource: 'conversations')).to be_empty
+    expect(described_class.new(assistant, user: user).execute(resource: 'conversations')[:custom_attributes]).to be_empty
   end
 
   it 'returns a clear error for an unsupported resource' do

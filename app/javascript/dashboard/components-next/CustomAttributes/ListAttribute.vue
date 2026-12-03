@@ -21,13 +21,25 @@ watch(showAttributeListDropdown, open => emit('focusChange', open), {
   flush: 'sync',
 });
 
+const isMultiple = computed(
+  () => props.attribute.attributeDisplayType === 'multi_list'
+);
+const selectedValues = computed(() =>
+  Array.isArray(props.attribute.value) ? props.attribute.value : []
+);
+const displayValue = computed(() =>
+  isMultiple.value ? selectedValues.value.join(', ') : props.attribute.value
+);
+
 const attributeListMenuItems = computed(() => {
   return (
     props.attribute.attributeValues?.map(value => ({
       label: value,
       value,
       action: 'select',
-      isSelected: value === props.attribute.value,
+      isSelected: isMultiple.value
+        ? selectedValues.value.includes(value)
+        : value === props.attribute.value,
     })) || []
   );
 });
@@ -46,7 +58,14 @@ const openDropdown = () => {
 };
 
 const handleAttributeAction = async action => {
-  emit('update', action.value);
+  if (props.readOnly) return;
+  let value = action.value;
+  if (isMultiple.value) {
+    value = selectedValues.value.includes(action.value)
+      ? selectedValues.value.filter(item => item !== action.value)
+      : [...selectedValues.value, action.value];
+  }
+  emit('update', value);
   closeDropdown();
 };
 </script>
@@ -73,9 +92,9 @@ const handleAttributeAction = async action => {
       >
         <span
           class="min-w-0 text-sm text-n-slate-12 truncate"
-          :class="{ 'opacity-0': !attribute.value }"
+          :class="{ 'opacity-0': !displayValue }"
         >
-          {{ attribute.value || '\u00A0' }}
+          {{ displayValue || '\u00A0' }}
         </span>
       </button>
     </template>
