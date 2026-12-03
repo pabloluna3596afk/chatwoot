@@ -1162,6 +1162,9 @@ es:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    boolean:
+      'yes': 'Sí'
+      'no': 'No'
     features:
       title: 'Funciones'
       premium: 'Funciones premium'
@@ -1500,36 +1503,36 @@ es:
       cancelled: 'Se canceló la autorización de Google Calendar. Inicia de nuevo la conexión cuando lo desees.'
       failed: 'No se pudo conectar Google Calendar. Inicia de nuevo la conexión.'
 
-payphone:
-  errors:
-    disabled: 'Los pagos con Payphone no están disponibles.'
-    test_account_not_allowed: 'Payphone en entorno de pruebas solo está habilitado para cuentas autorizadas.'
-    plan_unavailable: 'Este plan no se puede comprar en este momento.'
-    stripe_active: 'Cancela o espera a que termine tu suscripción activa de Stripe antes de usar Payphone.'
-    provider_conflict: 'Tu cuenta recibe la facturación de otro proveedor. Administra los pagos con ese proveedor.'
-    paid_plan_active: 'Tu plan de pago está vigente. Podrás cambiar de plan cuando venza.'
-    pending_order_active: 'Completa el intento de pago actual o espera a que venza antes de elegir otro plan.'
-    verifying: 'Estamos verificando tu pago.'
-    invalid_request: 'Revisa los datos del pago e inténtalo de nuevo.'
-  receipt:
-    subject: 'Recibo de pago de %{plan}'
-    body: 'Se aprobó el pago de %{plan}.'
-    amount: 'Importe pagado: %{amount}'
-    period: 'Vigencia del plan: %{start} al %{end}'
-  billing_notice:
-    manage_billing: 'Administrar facturación'
-    renewal_reminder_7:
-      subject: 'Tu plan %{plan} vence en 7 días'
-      body: 'Tu plan %{plan} vence el %{date}, dentro de %{days} días.'
-    renewal_reminder_3:
-      subject: 'Tu plan %{plan} vence en 3 días'
-      body: 'Tu plan %{plan} vence el %{date}, dentro de %{days} días.'
-    renewal_reminder_1:
-      subject: 'Tu plan %{plan} vence mañana'
-      body: 'Tu plan %{plan} vence mañana, el %{date}. Quedan %{days} días.'
-    grace_started:
-      subject: 'Tu plan %{plan} requiere renovación'
-      body: 'El período de %{plan} terminó el %{date}. Tu acceso seguirá activo durante los 3 días de gracia.'
-    downgraded_to_free:
-      subject: 'Tu cuenta cambió al plan Gratis'
-      body: 'El período de gracia de %{plan} terminó el %{date}. Tu cuenta ahora usa el plan Gratis; conservamos tus datos.'
+  payphone:
+    errors:
+      disabled: 'Los pagos con Payphone no están disponibles.'
+      test_account_not_allowed: 'Payphone en entorno de pruebas solo está habilitado para cuentas autorizadas.'
+      plan_unavailable: 'Este plan no se puede comprar en este momento.'
+      stripe_active: 'Cancela o espera a que termine tu suscripción activa de Stripe antes de usar Payphone.'
+      provider_conflict: 'Tu cuenta recibe la facturación de otro proveedor. Administra los pagos con ese proveedor.'
+      paid_plan_active: 'Tu plan de pago está vigente. Podrás cambiar de plan cuando venza.'
+      pending_order_active: 'Completa el intento de pago actual o espera a que venza antes de elegir otro plan.'
+      verifying: 'Estamos verificando tu pago.'
+      invalid_request: 'Revisa los datos del pago e inténtalo de nuevo.'
+    receipt:
+      subject: 'Recibo de pago de %{plan}'
+      body: 'Se aprobó el pago de %{plan}.'
+      amount: 'Importe pagado: %{amount}'
+      period: 'Vigencia del plan: %{start} al %{end}'
+    billing_notice:
+      manage_billing: 'Administrar facturación'
+      renewal_reminder_7:
+        subject: 'Tu plan %{plan} vence en 7 días'
+        body: 'Tu plan %{plan} vence el %{date}, dentro de %{days} días.'
+      renewal_reminder_3:
+        subject: 'Tu plan %{plan} vence en 3 días'
+        body: 'Tu plan %{plan} vence el %{date}, dentro de %{days} días.'
+      renewal_reminder_1:
+        subject: 'Tu plan %{plan} vence mañana'
+        body: 'Tu plan %{plan} vence mañana, el %{date}.'
+      grace_started:
+        subject: 'Tu plan %{plan} requiere renovación'
+        body_with_deadline: 'El período de %{plan} terminó el %{date}. Tu acceso seguirá activo hasta el %{grace_end}.'
+      downgraded_to_free:
+        subject: 'Tu cuenta cambió al plan Gratis'
+        body_with_deadline: 'El período de gracia de %{plan} terminó el %{grace_end}. Tu cuenta ahora usa el plan Gratis; conservamos tus datos.'

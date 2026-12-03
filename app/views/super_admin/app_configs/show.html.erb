@@ -20,8 +20,9 @@
           </div>
           <fieldset class="min-w-0">
             <% if config['type'] == 'boolean' %>
+              <% boolean_options = @config == 'payphone' ? [[t('super_admin.features.enabled'), true], [t('super_admin.features.disabled'), false]] : [["True", true], ["False", false]] %>
               <%= form.select "app_config[#{key}]",
-                              [["True", true], ["False", false]],
+                              boolean_options,
                               { selected: ActiveModel::Type::Boolean.new.cast(@app_config[key]) },
                               id: field_id, class: ui(:select) %>
             <% elsif config['type'] == 'code' %>

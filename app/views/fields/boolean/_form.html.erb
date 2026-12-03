@@ -1,3 +1,7 @@
-<%= render "field", f: f, field: field do %>
-  <%= f.check_box field.attribute, class: ui(:checkbox, "sm:mt-2") %>
+<div class="flex min-h-9 items-center gap-2 touch:min-h-11" data-field>
+  <%= f.check_box field.attribute, class: ui(:checkbox) %>
+  <%= f.label field.attribute, class: "text-label text-n-slate-12" %>
+</div>
+<% if f.object.errors[field.attribute].any? %>
+  <p class="text-label-small text-n-ruby-11" role="alert" data-field-error><%= f.object.errors.full_messages_for(field.attribute).join('. ') %></p>
 <% end %>

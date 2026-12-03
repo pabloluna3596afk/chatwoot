@@ -1,17 +1,18 @@
 <%# locals: (f:, field:, attribute: field.attribute, wide: false) -%>
-<div class="<%= class_names("grid gap-x-8 gap-y-1.5 px-5 py-4", "sm:grid-cols-[16rem_minmax(0,1fr)]" => !wide) %>" data-field>
-  <div class="text-label text-n-slate-12 sm:pt-1.5">
-    <%# A wide field holds several controls, so its label names the group and points at none of them. %>
-    <% if wide %>
-      <%= f.label attribute, for: nil %>
-    <% else %>
-      <%= f.label attribute %>
-    <% end %>
-    <% if field.required? %>
-      <span class="text-n-ruby-9" aria-hidden="true">*</span>
+<% label_options = { class: "inline-flex items-baseline gap-1" } %>
+<% label_options[:for] = nil if wide %>
+<div class="space-y-1.5" data-field>
+  <div class="text-label text-n-slate-12">
+    <%# A wide field labels a group of controls rather than an individual input. %>
+    <%= f.label attribute, **label_options do %>
+      <%= t("helpers.label.#{f.object_name}.#{attribute}", default: f.object.class.human_attribute_name(attribute)) %>
+      <% if field.required? %><span class="text-n-ruby-9" aria-hidden="true">*</span><% end %>
     <% end %>
   </div>
-  <div class="<%= class_names("min-w-0 text-body-main text-n-slate-12", "max-w-2xl" => !wide) %>">
+  <div class="min-w-0 text-body-main text-n-slate-12">
     <%= yield %>
+    <% if f.object.errors[attribute].any? %>
+      <p class="mt-1 text-label-small text-n-ruby-11" role="alert" data-field-error><%= f.object.errors.full_messages_for(attribute).join('. ') %></p>
+    <% end %>
   </div>
 </div>

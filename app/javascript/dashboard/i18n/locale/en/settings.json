@@ -756,7 +756,7 @@
     },
     "CHOOSE": "Choose",
     "CONFIRM_TITLE": "Confirm your plan",
-    "DURATION": "Your payment covers 30 days from approval.",
+    "DURATION": "Your payment adds 30 days. If your plan is still active, the new period starts when the current one ends; otherwise, it starts when the payment is approved.",
     "CLOSE": "Close",
     "NEEDS_INVOICE": "I need an invoice",
     "INVOICE": {

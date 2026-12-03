@@ -57,6 +57,23 @@ RSpec.describe 'Super Admin Installation Config API', type: :request do
         expect(response).to have_http_status(:not_found)
         expect(response.body).not_to include(token_value)
       end
+
+      it 'shows readable Payphone names in the list and details while preserving the editable key' do
+        payphone_config = create(:installation_config, name: 'PAYPHONE_GRACE_DAYS', value: '3', locked: false)
+        sign_in(super_admin, scope: :super_admin)
+
+        get '/super_admin/installation_configs', params: { search: 'PAYPHONE_GRACE_DAYS' }
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Grace period (days)')
+
+        get "/super_admin/installation_configs/#{payphone_config.id}"
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('Grace period (days)')
+
+        get "/super_admin/installation_configs/#{payphone_config.id}/edit"
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('value="PAYPHONE_GRACE_DAYS"')
+      end
     end
   end
 

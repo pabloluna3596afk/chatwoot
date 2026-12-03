@@ -28,18 +28,20 @@ to display a collection of resources in an HTML table.
   usage_collection = resource_name.to_s == "account_plan_usage"
   columns = columns.slice(:account, :plan, :period_start, :responses_consumed, :copilot_responses_consumed, :documents_consumed, :internal_calls_consumed, :closed_at) if usage_collection
   columns = columns.except(:id, :limit_values, :feature_keys) if resource_name.to_s == "plan"
+  wrap_columns = columns.keys & %i[account plan]
+  wrap_columns << :name if resource_name.to_s.in?(%w[account plan])
   has_actions = existing_action?(resource_name, :edit) || existing_action?(resource_name, :destroy)
   cell_styles = { "number" => "font-mono text-xs text-n-slate-11", "count-field" => "tabular-nums", "date-time" => "tabular-nums text-n-slate-11" }
 %>
 
 <div class="rounded-xl border border-n-weak bg-n-solid-1 overflow-hidden">
   <div class="relative overflow-x-auto">
-    <%= render "table", caption: display_resource_name(resource_name), compact: true do %>
+    <%= render "table", caption: display_resource_name(resource_name), compact: true, class_name: ("min-w-[64rem]" if wrap_columns.any?) do %>
       <thead>
         <tr>
           <% columns.each_key do |attr_name| %>
             <% direction = collection_presenter.ordered_html_class(attr_name) %>
-            <th scope="col" class="<%= class_names('w-12' => attr_name == :id, 'w-32 xl:w-48' => attr_name == :name, 'w-44' => usage_collection && attr_name == :period_start) %>" title="<%= t("helpers.label.#{resource_name}.#{attr_name}", default: attr_name.to_s).titleize %>" aria-sort="<%= { asc: "ascending", desc: "descending" }.fetch(direction, "none") %>">
+            <th scope="col" class="<%= class_names('w-12' => attr_name == :id, 'w-32 xl:w-48' => attr_name == :name && !wrap_columns.include?(attr_name), 'w-48' => wrap_columns.include?(attr_name), 'w-44' => usage_collection && attr_name == :period_start) %>" title="<%= t("helpers.label.#{resource_name}.#{attr_name}", default: attr_name.to_s).titleize %>" aria-sort="<%= { asc: "ascending", desc: "descending" }.fetch(direction, "none") %>">
               <%= link_to(
                     sanitized_order_params(page, collection_field_name).merge(collection_presenter.order_params_for(attr_name, key: collection_field_name)),
                     class: class_names("flex min-w-0 items-center gap-1 hover:text-n-slate-12", "text-n-slate-12" => direction.present?)
@@ -84,7 +86,7 @@ to display a collection of resources in an HTML table.
                   <%= render_field attribute %>
                   <% end %>
                 <% end %>
-              <td title="<%= strip_tags(cell).squish %>" class="<%= class_names("max-w-80 truncate", cell_styles[attribute.html_class]) %>">
+              <td title="<%= strip_tags(cell).squish %>" class="<%= class_names("max-w-80 truncate", cell_styles[attribute.html_class], "!whitespace-normal !overflow-visible !text-clip break-words" => wrap_columns.include?(attribute.name.to_sym)) %>">
                 <%# The row is the keyboard target; cell links only carry the click, and a cell with its own link or button is left alone. %>
                 <% if show_path && cell.present? && !cell.match?(/<(a|button)[\s>]/) %>
                   <a href="<%= show_path %>" class="text-n-slate-12" tabindex="-1"><%= cell %></a>

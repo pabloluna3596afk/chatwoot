@@ -2,10 +2,12 @@
 
   <p class="mb-3 text-n-slate-11"><%= t("super_admin.accounts.limit_hint") %></p>
   <% effective = JSON.parse(field.effective) %>
+  <div class="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2 2xl:grid-cols-3">
   <% JSON.parse(field.to_s).each do |key,val| %>
-    <div class="mb-3">
-      <%= label_tag "account_limits_#{key}", key.humanize %>
+    <div class="min-w-0 space-y-1.5">
+      <%= label_tag "account_limits_#{key}", key.humanize, class: "text-label text-n-slate-12" %>
       <%= number_field "account[limits]", key, value: val, placeholder: effective[key], class: ui(:input) %>
     </div>
   <% end %>
+  </div>
 <% end %>

@@ -9,7 +9,7 @@ class PayphoneBillingMailer < ApplicationMailer
     @billing_url = "#{ENV.fetch('FRONTEND_URL')}/app/accounts/#{@account.id}/settings/billing"
     @period_end_date = @payment.period_end.in_time_zone(Payphone::BillingLifecycle::ZONE).to_date
     @grace_end_date = Payphone::BillingPolicy.grace_end(@payment).in_time_zone(Payphone::BillingLifecycle::ZONE).to_date
-    @days_remaining = @period_end_date - Time.current.in_time_zone(Payphone::BillingLifecycle::ZONE).to_date
+    @days_remaining = (@period_end_date - Time.find_zone!(Payphone::BillingLifecycle::ZONE).today).to_i
     recipients = @account.administrators.pluck(:email)
     mail(to: recipients, subject: I18n.t("payphone.billing_notice.#{@event}.subject", plan: @payment.plan.name))
   end

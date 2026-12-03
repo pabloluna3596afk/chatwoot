@@ -756,7 +756,7 @@
     },
     "CHOOSE": "Elegir",
     "CONFIRM_TITLE": "Confirma tu plan",
-    "DURATION": "El pago cubre 30 días desde su aprobación.",
+    "DURATION": "El pago suma 30 días. Si tu plan sigue vigente, el nuevo período empieza al vencer el actual; de lo contrario, empieza cuando se aprueba el pago.",
     "CLOSE": "Cerrar",
     "NEEDS_INVOICE": "Necesito factura",
     "INVOICE": {
