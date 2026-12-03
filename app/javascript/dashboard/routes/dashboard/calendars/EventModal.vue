@@ -126,6 +126,7 @@ const saveEmailOnContact = ref(true);
 // The invitation the customer reads: the account's text (settings) unless this appointment has its own. `invitationOwn`
 // is set once the agent writes one (or the appointment already had it): only then is it sent with the appointment.
 const invitationAccount = ref({ template: '', location: '' });
+const invitationLoadFailed = ref(false);
 const invitationText = ref('');
 const showInvitationPreview = ref(false);
 const invitationExpanded = ref(false);
@@ -790,6 +791,7 @@ const acquireLock = async () => {
 };
 
 const loadInvitation = async () => {
+  invitationLoadFailed.value = false;
   try {
     const response = await invitationRequest.run(signal =>
       CalendarAPI.getInvitation({ signal })
@@ -801,6 +803,7 @@ const loadInvitation = async () => {
       location: data.location || '',
     };
   } catch {
+    invitationLoadFailed.value = true;
     invitationAccount.value = { template: '', location: '' };
   }
 };
@@ -1355,6 +1358,8 @@ defineExpose({ open, close });
             :label="$t('CALENDAR_INVITATION.MODAL.SHOW_PREVIEW')"
             :disabled="
               !contactId ||
+              invitationLoadFailed ||
+              templateError ||
               invitationRequest.isPending.value ||
               templateRequest.isPending.value
             "

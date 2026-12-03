@@ -107,6 +107,20 @@ const openWithConversation = async wrapper => {
 };
 
 describe('EventModal customer notification', () => {
+  it.each(['getInvitation', 'getConfirmationTemplate'])(
+    'keeps preview disabled if %s fails instead of opening an empty message',
+    async method => {
+      CalendarAPI[method].mockRejectedValueOnce(new Error('Network error'));
+      const wrapper = mountModal();
+      await openWithConversation(wrapper);
+      expect(
+        wrapper.getComponent('[data-testid="message-preview-toggle"]').vm.$attrs
+          .disabled
+      ).toBe(true);
+      wrapper.unmount();
+    }
+  );
+
   it('marks the missing contact in red and disables preview and delivery', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open();
