@@ -519,6 +519,62 @@ describe('EventModal customer notification', () => {
 });
 
 describe('EventModal appointment status', () => {
+  it('waits for both real messages before enabling preview after choosing a contact', async () => {
+    let resolveGoogle;
+    let resolveWhatsapp;
+    CalendarAPI.getInvitation.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveGoogle = resolve;
+        })
+    );
+    CalendarAPI.getConfirmationTemplate.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveWhatsapp = resolve;
+        })
+    );
+    const wrapper = mountModal();
+    const opening = wrapper.vm.open({
+      defaults: {
+        connectionId: 1,
+        calendarId: 'cal-1',
+        contactId: 1,
+        contactName: 'Ana',
+        contactEmail: 'ana@example.test',
+        contactPhoneNumber: '+593990000099',
+      },
+    });
+    await flushPromises();
+    const preview = wrapper.getComponent(
+      '[data-testid="message-preview-toggle"]'
+    );
+    expect(preview.attributes('disabled')).toBe('true');
+    resolveWhatsapp({
+      data: {
+        available: true,
+        template: {
+          name: 'confirmation',
+          language: 'es',
+          components: [{ type: 'BODY', text: 'Confirmación para {{nombre}}' }],
+        },
+      },
+    });
+    await flushPromises();
+    expect(preview.attributes('disabled')).toBe('true');
+    resolveGoogle({ data: { template: 'Invitación para {{nombre}}' } });
+    await opening;
+    await flushPromises();
+    expect(preview.attributes('disabled')).toBe('false');
+    await preview.trigger('click');
+    expect(wrapper.get('[data-testid="invitation-preview"]').text()).toBe(
+      'Invitación para Ana'
+    );
+    expect(wrapper.getComponent({ name: 'WhatsAppBubble' }).props('body')).toBe(
+      'Confirmación para Ana'
+    );
+    wrapper.unmount();
+  });
   it('only offers Meet inside an active Google invitation and clears it when turned off', async () => {
     CalendarAPI.createEvent.mockResolvedValue({ data: { payload: {} } });
     const wrapper = mountModal();

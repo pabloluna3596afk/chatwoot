@@ -1353,7 +1353,11 @@ defineExpose({ open, close });
             size="sm"
             icon="i-lucide-eye"
             :label="$t('CALENDAR_INVITATION.MODAL.SHOW_PREVIEW')"
-            :disabled="!contactId"
+            :disabled="
+              !contactId ||
+              invitationRequest.isPending.value ||
+              templateRequest.isPending.value
+            "
             data-testid="message-preview-toggle"
             @click="openMessagePreview"
           />
