@@ -205,11 +205,11 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
       expect(record.activities.find_by!(action: 'updated').details).to include('appointment_status' => %w[pending_confirmation confirmed])
     end
 
-    it 'automatically marks an unconfirmed appointment as rescheduled when moved' do
+    it 'preserves pending confirmation when an unconfirmed appointment is moved' do
       service.create(create_params(send_google_invitation: true, attendee_email: 'ana@example.com'))
       result = service.update('g-1', create_params(start: '2030-01-15T11:00:00-05:00', end: '2030-01-15T11:30:00-05:00'))
 
-      expect(result[:appointment_status]).to eq('rescheduled')
+      expect(result[:appointment_status]).to eq('pending_confirmation')
     end
 
     it 'preserves confirmation when moving a confirmed appointment' do

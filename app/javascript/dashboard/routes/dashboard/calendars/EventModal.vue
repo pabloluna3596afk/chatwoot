@@ -81,6 +81,8 @@ const dialogRef = ref(null);
 const saving = ref(false);
 const deleting = ref(false);
 const confirmingDelete = ref(false);
+const cancelDialogRef = ref(null);
+const cancellationLockHeld = ref(false);
 const deleteNote = ref('');
 const readOnly = ref(false);
 const lockHolder = ref('');
@@ -91,14 +93,16 @@ const connectionId = ref('');
 const calendarId = ref('');
 const summary = ref('');
 const appointmentStatus = ref('confirmed');
-const initialAppointmentStatus = ref('confirmed');
 const statusOptions = computed(() =>
-  ['confirmed', 'pending_confirmation', 'rescheduled', 'none', 'cancelled'].map(
-    value => ({
-      value,
-      label: t(`SIDEBAR.CALENDAR_PAGE.STATUS.${value.toUpperCase()}`),
-    })
-  )
+  [
+    'confirmed',
+    'pending_confirmation',
+    ...(appointmentStatus.value === 'none' ? ['none'] : []),
+    'cancelled',
+  ].map(value => ({
+    value,
+    label: t(`SIDEBAR.CALENDAR_PAGE.STATUS.${value.toUpperCase()}`),
+  }))
 );
 const date = ref('');
 const time = ref('09:00');
@@ -374,9 +378,7 @@ const effectiveAppointmentStatus = computed(() => {
       ? 'pending_confirmation'
       : 'confirmed';
   }
-  return timeChanged.value && appointmentStatus.value !== 'confirmed'
-    ? 'rescheduled'
-    : appointmentStatus.value;
+  return appointmentStatus.value;
 });
 const creationStatusLabel = computed(() =>
   effectiveAppointmentStatus.value === 'confirmed'
@@ -387,15 +389,6 @@ const selectedAppointmentStatus = computed(() =>
   confirmingDelete.value || isDeleted.value
     ? 'cancelled'
     : effectiveAppointmentStatus.value
-);
-const canSelectRescheduled = computed(
-  () =>
-    !isCreate.value &&
-    (initialAppointmentStatus.value === 'rescheduled' ||
-      new Date(currentRange.value.start).getTime() !==
-        new Date(originalRange.value.start).getTime() ||
-      new Date(currentRange.value.end).getTime() !==
-        new Date(originalRange.value.end).getTime())
 );
 const invalidRange = computed(() =>
   Boolean(
@@ -520,13 +513,14 @@ const noticeReason = computed(() => {
     effectiveAppointmentStatus.value === 'cancelled'
   )
     return 'cancellation';
-  if (effectiveAppointmentStatus.value === 'rescheduled') return 'reschedule';
+  if (timeChanged.value) return 'reschedule';
   return 'confirmation';
 });
 const statusSendsNotice = computed(
   () =>
     confirmingDelete.value ||
-    ['pending_confirmation', 'cancelled', 'rescheduled'].includes(
+    timeChanged.value ||
+    ['pending_confirmation', 'cancelled'].includes(
       effectiveAppointmentStatus.value
     )
 );
@@ -675,7 +669,12 @@ const stopHeartbeat = () => {
 const releaseLock = async () => {
   endContext();
   stopHeartbeat();
-  if (isCreate.value || !eventId.value || readOnly.value || viewing.value)
+  if (
+    isCreate.value ||
+    !eventId.value ||
+    readOnly.value ||
+    (viewing.value && !cancellationLockHeld.value)
+  )
     return;
   try {
     await CalendarAPI.unlockEvent(eventId.value, {
@@ -683,6 +682,8 @@ const releaseLock = async () => {
     });
   } catch {
     // lock TTL covers abandoned edits
+  } finally {
+    cancellationLockHeld.value = false;
   }
 };
 
@@ -738,9 +739,10 @@ const applyEvent = (event, defaults) => {
   conversationId.value = resolveConversationId(event, defaults);
   sendWhatsappTemplate.value = !event && defaults.sendToContact === true;
   appointmentStatus.value =
-    event?.appointment_status ||
+    (event?.appointment_status === 'rescheduled'
+      ? 'pending_confirmation'
+      : event?.appointment_status) ||
     (sendWhatsappTemplate.value ? 'pending_confirmation' : 'confirmed');
-  initialAppointmentStatus.value = appointmentStatus.value;
   contactEmail.value = event?.contact?.email || defaults.contactEmail || '';
   contactPhone.value =
     event?.contact?.phone_number ?? defaults.contactPhoneNumber ?? null;
@@ -753,6 +755,7 @@ const applyEvent = (event, defaults) => {
   isDeleted.value = isCancelledEvent(event);
   deleteNote.value = event?.deleted_note || '';
   confirmingDelete.value = false;
+  cancellationLockHeld.value = false;
   readOnly.value = isDeleted.value;
   lockHolder.value = event?.deleted_by?.name || '';
   tabIndex.value = isDeleted.value ? 1 : 0;
@@ -925,27 +928,26 @@ const save = async () => {
   }
 };
 
-const remove = async () => {
+const requestCancellation = async () => {
   if (isCreate.value || readOnly.value) return;
-  if (viewing.value) {
-    await startEditing();
-    if (viewing.value) return;
-  }
-  if (!confirmingDelete.value) {
-    confirmingDelete.value = true;
-    return;
-  }
-  if (!deleteNote.value.trim()) {
-    useAlert(t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_NOTE_REQUIRED'));
-    return;
-  }
+  confirmingDelete.value = true;
+  await nextTick();
+  cancelDialogRef.value?.open();
+};
+
+const remove = async () => {
+  if (isCreate.value || readOnly.value || deleting.value) return;
   deleting.value = true;
   try {
+    if (viewing.value) {
+      cancellationLockHeld.value = await acquireLock();
+      if (!cancellationLockHeld.value) return;
+    }
     const { data } = await CalendarAPI.deleteEvent(eventId.value, {
       connection_id: connectionId.value,
       calendar_id: calendarId.value,
       etag: etag.value,
-      note: deleteNote.value.trim(),
+      note: t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE'),
       send_whatsapp_template: sendWhatsappTemplate.value,
     });
     useAlert(t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_SUCCESS'));
@@ -954,6 +956,7 @@ const remove = async () => {
       deleted: true,
     });
     confirmingDelete.value = false;
+    cancelDialogRef.value?.close();
     await close();
   } catch (error) {
     useAlert(
@@ -1026,6 +1029,10 @@ defineExpose({ open, close });
           data-testid="appointment-readonly"
         >
           <dt class="text-n-slate-11">
+            {{ $t('SIDEBAR.CALENDAR_PAGE.CALENDAR') }}
+          </dt>
+          <dd class="m-0">{{ calendarLabel }}</dd>
+          <dt class="text-n-slate-11">
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE') }}
           </dt>
           <dd class="m-0">{{ summary }}</dd>
@@ -1040,10 +1047,6 @@ defineExpose({ open, close });
               )
             }}
           </dd>
-          <dt class="text-n-slate-11">
-            {{ $t('SIDEBAR.CALENDAR_PAGE.CALENDAR') }}
-          </dt>
-          <dd class="m-0">{{ calendarLabel }}</dd>
           <dt class="text-n-slate-11">
             {{ $t('SIDEBAR.CALENDAR_PAGE.MODAL.DATE') }}
           </dt>
@@ -1069,59 +1072,6 @@ defineExpose({ open, close });
         >
       </template>
       <template v-else-if="showEventTab">
-        <Input
-          v-model="summary"
-          class="sm:!grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center sm:gap-2 [&>label]:text-body-main [&>label]:font-normal [&>label]:text-n-slate-11"
-          :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE')"
-          :placeholder="$t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE_PLACEHOLDER')"
-          :disabled="readOnly"
-        />
-        <div
-          v-if="!isCreate"
-          class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
-        >
-          <span class="text-body-main text-n-slate-11">{{
-            $t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS')
-          }}</span>
-          <div
-            class="flex flex-wrap gap-2"
-            data-testid="appointment-status"
-            role="group"
-            :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS')"
-          >
-            <button
-              v-for="option in statusOptions"
-              :key="option.value"
-              type="button"
-              :data-status="option.value"
-              :aria-pressed="selectedAppointmentStatus === option.value"
-              :disabled="
-                readOnly ||
-                (option.value === 'rescheduled' && !canSelectRescheduled) ||
-                (option.value === 'cancelled' && isCreate)
-              "
-              class="flex shrink-0 whitespace-nowrap min-h-11 sm:min-h-8 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-n-slate-12 ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-50"
-              :class="
-                selectedAppointmentStatus === option.value
-                  ? 'ring-n-brand bg-n-alpha-2'
-                  : 'ring-n-weak'
-              "
-              @click="
-                option.value === 'cancelled'
-                  ? remove()
-                  : (appointmentStatus = option.value)
-              "
-            >
-              <span
-                class="size-2 rounded-full"
-                :class="
-                  calendarEventStyle({ appointment_status: option.value }).dot
-                "
-                aria-hidden="true"
-              />{{ option.label }}
-            </button>
-          </div>
-        </div>
         <div
           class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
         >
@@ -1150,6 +1100,56 @@ defineExpose({ open, close });
             @update:model-value="selectCalendar"
           />
         </div>
+        <Input
+          v-model="summary"
+          class="sm:!grid sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center sm:gap-2 [&>label]:text-body-main [&>label]:font-normal [&>label]:text-n-slate-11"
+          :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE')"
+          :placeholder="$t('SIDEBAR.CALENDAR_PAGE.MODAL.TITLE_PLACEHOLDER')"
+          :disabled="readOnly"
+        />
+        <div
+          v-if="!isCreate"
+          class="grid gap-2 sm:grid-cols-[7rem_minmax(0,1fr)] sm:items-center"
+        >
+          <span class="text-body-main text-n-slate-11">{{
+            $t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS')
+          }}</span>
+          <div
+            class="flex flex-wrap gap-2"
+            data-testid="appointment-status"
+            role="group"
+            :aria-label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.APPOINTMENT_STATUS')"
+          >
+            <button
+              v-for="option in statusOptions"
+              :key="option.value"
+              type="button"
+              :data-status="option.value"
+              :aria-pressed="selectedAppointmentStatus === option.value"
+              :disabled="readOnly"
+              class="flex shrink-0 whitespace-nowrap min-h-11 sm:min-h-8 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-n-slate-12 ring-1 ring-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-50"
+              :class="
+                selectedAppointmentStatus === option.value
+                  ? 'ring-n-brand bg-n-alpha-2'
+                  : 'ring-n-weak'
+              "
+              @click="
+                option.value === 'cancelled'
+                  ? requestCancellation()
+                  : (appointmentStatus = option.value)
+              "
+            >
+              <span
+                class="size-2 rounded-full"
+                :class="
+                  calendarEventStyle({ appointment_status: option.value }).dot
+                "
+                aria-hidden="true"
+              />{{ option.label }}
+            </button>
+          </div>
+        </div>
+
         <p
           v-if="loadingCalendars"
           role="status"
@@ -1459,87 +1459,82 @@ defineExpose({ open, close });
         </ol>
       </div>
     </div>
-    <template v-if="confirmingDelete" #footer>
-      <div class="flex flex-col w-full gap-3">
-        <Input
-          v-model="deleteNote"
-          :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_NOTE')"
-          :placeholder="
-            $t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_NOTE_PLACEHOLDER')
-          "
-        />
-        <div class="flex flex-wrap items-center justify-end w-full gap-3">
-          <Button
-            faded
-            slate
-            class="w-full"
-            :label="$t('DIALOG.BUTTONS.CANCEL')"
-            type="button"
-            @click="confirmingDelete = false"
-          />
-          <Button
-            ruby
-            class="w-full"
-            :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_CONFIRM')"
-            :is-loading="deleting"
-            :disabled="!deleteNote.trim()"
-            type="button"
-            @click="remove"
-          />
-        </div>
-      </div>
-    </template>
-    <template v-else-if="viewing && !readOnly && showEventTab" #footer>
-      <div class="flex w-full items-center justify-end gap-3">
+    <template #footer>
+      <div class="flex w-full flex-wrap items-center justify-end gap-2">
         <Button
+          v-if="!isCreate && !readOnly && showEventTab"
           intent="destructive"
-          variant="link"
-          color="ruby"
+          class="me-auto min-h-11 md:min-h-0"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE')"
-          class="me-auto"
+          data-testid="cancel-appointment"
           type="button"
-          @click="remove"
+          @click="requestCancellation"
         />
         <Button
           intent="secondary"
-          :label="$t('CITAS_SCREEN.CLOSE')"
+          class="min-h-11 md:min-h-0"
+          :label="
+            isCreate ? $t('DIALOG.BUTTONS.CANCEL') : $t('CITAS_SCREEN.CLOSE')
+          "
+          :disabled="saving || deleting"
           type="button"
           @click="close"
         />
         <Button
+          v-if="viewing && !readOnly && showEventTab"
           intent="primary"
+          class="min-h-11 md:min-h-0"
           :label="$t('CALENDAR_INVITATION.MODAL.EDIT_EVENT')"
           data-testid="edit-appointment"
           type="button"
           @click="startEditing"
         />
-      </div>
-    </template>
-    <template v-else-if="!isCreate && !readOnly && showEventTab" #footer>
-      <div class="flex flex-wrap items-center justify-end w-full gap-3">
         <Button
-          intent="destructive"
-          variant="link"
-          color="ruby"
-          class="me-auto basis-full sm:basis-auto"
-          :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE')"
-          :is-loading="deleting"
-          type="button"
-          @click="remove"
-        />
-        <Button
-          intent="secondary"
-          :label="$t('CITAS_SCREEN.CLOSE')"
-          type="button"
-          @click="close"
-        />
-        <Button
+          v-else-if="!viewing && !readOnly && showEventTab"
           intent="primary"
+          class="min-h-11 md:min-h-0"
           :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.SAVE')"
           :is-loading="saving"
           :disabled="confirmDisabled"
           type="button"
           @click="save"
+        />
+      </div>
+    </template>
+  </Dialog>
+  <Dialog
+    v-if="confirmingDelete"
+    ref="cancelDialogRef"
+    type="alert"
+    width="sm"
+    :title="$t('SIDEBAR.CALENDAR_PAGE.MODAL.CANCEL_CONFIRM_TITLE')"
+    :description="
+      $t('SIDEBAR.CALENDAR_PAGE.MODAL.CANCEL_CONFIRM_DESCRIPTION', {
+        title: originalEvent.summary,
+      })
+    "
+    :is-loading="deleting"
+    @confirm="remove"
+    @close="confirmingDelete = false"
+  >
+    <template #footer>
+      <div class="flex flex-wrap justify-end gap-2">
+        <Button
+          intent="secondary"
+          class="min-h-11 md:min-h-0"
+          :label="$t('DIALOG.BUTTONS.CANCEL')"
+          :disabled="deleting"
+          type="button"
+          @click="cancelDialogRef.close()"
+        />
+        <Button
+          intent="destructive"
+          class="min-h-11 md:min-h-0"
+          :label="$t('SIDEBAR.CALENDAR_PAGE.MODAL.DELETE_CONFIRM')"
+          :is-loading="deleting"
+          type="button"
+          data-testid="confirm-cancel-appointment"
+          @click="remove"
         />
       </div>
     </template>
@@ -1644,6 +1639,17 @@ defineExpose({ open, close });
         </div>
       </section>
     </div>
+    <template #footer>
+      <div class="flex justify-end">
+        <Button
+          intent="secondary"
+          class="min-h-11 md:min-h-0"
+          :label="$t('CITAS_SCREEN.CLOSE')"
+          type="button"
+          @click="messagePreviewRef.close()"
+        />
+      </div>
+    </template>
   </Dialog>
   <Dialog
     v-if="invitationExpanded"
@@ -1690,5 +1696,16 @@ defineExpose({ open, close });
         @click="useAccountInvitation"
       />
     </div>
+    <template #footer>
+      <div class="flex justify-end">
+        <Button
+          intent="secondary"
+          class="min-h-11 md:min-h-0"
+          :label="$t('CITAS_SCREEN.CLOSE')"
+          type="button"
+          @click="invitationEditorRef.close()"
+        />
+      </div>
+    </template>
   </Dialog>
 </template>

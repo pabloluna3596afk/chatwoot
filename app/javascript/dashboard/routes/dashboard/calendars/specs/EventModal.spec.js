@@ -30,6 +30,7 @@ vi.mock('dashboard/composables/useAccount', () => ({
 vi.mock('dashboard/api/integrations/calendar', () => ({
   default: {
     createEvent: vi.fn(),
+    deleteEvent: vi.fn().mockResolvedValue({ data: { payload: {} } }),
     updateEvent: vi.fn(),
     lockEvent: vi.fn().mockResolvedValue({}),
     unlockEvent: vi.fn(),
@@ -53,6 +54,7 @@ vi.mock('dashboard/api/integrations/calendar', () => ({
 }));
 
 beforeEach(() => {
+  CalendarAPI.deleteEvent.mockResolvedValue({ data: { payload: {} } });
   CalendarAPI.getConfirmationTemplate.mockResolvedValue({
     data: {
       template: {
@@ -195,88 +197,76 @@ describe('EventModal customer notification', () => {
     }
   );
 
-  it('disables notices for confirmed and unclassified existing appointments', async () => {
-    const wrapper = mountModal();
-    await wrapper.vm.open({
-      mode: 'edit',
-      event: {
-        id: 'existing',
-        summary: 'Cita',
-        appointment_status: 'confirmed',
-        connection_id: 1,
-        calendar_id: 'cal-1',
-        start: '2030-01-15T10:00:00-05:00',
-        end: '2030-01-15T10:30:00-05:00',
-        contact: { id: 1, name: 'Ana', phone_number: '+593990000099' },
-        conversation: { id: 9 },
-      },
-    });
-    await flushPromises();
-    const toggle = wrapper.getComponent(
-      '[data-testid="send-whatsapp-template"]'
-    );
-    expect(toggle.vm.$attrs.disabled).toBe(true);
-    await wrapper.get('[data-status="pending_confirmation"]').trigger('click');
-    expect(toggle.vm.$attrs.disabled).toBe(false);
-    await wrapper.get('[data-status="none"]').trigger('click');
-    expect(toggle.vm.$attrs.disabled).toBe(true);
-    wrapper.unmount();
-  });
-
-  it('previews cancellation of the saved appointment after unsaved edits', async () => {
-    CalendarAPI.getConfirmationTemplate.mockResolvedValue({
-      data: {
-        mode: 'free',
-        template: {
-          name: 'cita_cancelacion',
-          language: 'es',
-          components: [
-            { type: 'BODY', text: '{{nombre}} {{cita}} {{fecha}} {{hora}}' },
-          ],
+  it.each(['confirmed', 'none'])(
+    'disables notices for existing %s appointments',
+    async status => {
+      const wrapper = mountModal();
+      await wrapper.vm.open({
+        mode: 'edit',
+        event: {
+          id: 'existing',
+          summary: 'Cita',
+          appointment_status: status,
+          connection_id: 1,
+          calendar_id: 'cal-1',
+          start: '2030-01-15T10:00:00-05:00',
+          end: '2030-01-15T10:30:00-05:00',
+          contact: { id: 1, name: 'Ana', phone_number: '+593990000099' },
+          conversation: { id: 9 },
         },
-      },
-    });
+      });
+      await flushPromises();
+      const toggle = wrapper.getComponent(
+        '[data-testid="send-whatsapp-template"]'
+      );
+      expect(toggle.vm.$attrs.disabled).toBe(true);
+      await wrapper
+        .get('[data-status="pending_confirmation"]')
+        .trigger('click');
+      expect(toggle.vm.$attrs.disabled).toBe(false);
+      expect(wrapper.find('[data-status="none"]').exists()).toBe(false);
+      wrapper.unmount();
+    }
+  );
+
+  it('cancels from view with a simple confirmation, without opening the editor or asking for a reason', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
-      mode: 'edit',
       event: {
         id: 'saved',
         summary: 'Consulta guardada',
         appointment_status: 'pending_confirmation',
         connection_id: 1,
         calendar_id: 'cal-1',
+        etag: 'etag-1',
         start: '2030-01-15T10:00:00-05:00',
         end: '2030-01-15T10:30:00-05:00',
-        conversation: { id: 9 },
-        contact: { id: 1, name: 'Ana' },
       },
     });
     await flushPromises();
-    wrapper
-      .findAllComponents({ name: 'TimeField' })[0]
-      .vm.$emit('update:modelValue', '11:00');
+    const cancel = wrapper.getComponent('[data-testid="cancel-appointment"]');
+    expect(cancel.props('intent')).toBe('destructive');
+    await cancel.trigger('click');
     await flushPromises();
-    expect(
-      wrapper.get('[data-status="rescheduled"]').attributes('aria-pressed')
-    ).toBe('true');
-    await wrapper.get('[data-status="cancelled"]').trigger('click');
-    await flushPromises();
-    expect(
-      wrapper.get('[data-status="cancelled"]').attributes('aria-pressed')
-    ).toBe('true');
-    expect(
-      wrapper.get('[data-status="rescheduled"]').attributes('aria-pressed')
-    ).toBe('false');
-    wrapper
-      .getComponent('[data-testid="send-whatsapp-template"]')
-      .vm.$emit('update:modelValue', true);
+    expect(CalendarAPI.deleteEvent).not.toHaveBeenCalled();
+    expect(CalendarAPI.lockEvent).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="appointment-readonly"]').exists()).toBe(
+      true
+    );
+    expect(wrapper.findAllComponents({ name: 'Input' })).toHaveLength(0);
     await wrapper
-      .get('[data-testid="message-preview-toggle"]')
+      .get('[data-testid="confirm-cancel-appointment"]')
       .trigger('click');
     await flushPromises();
-    expect(wrapper.getComponent({ name: 'WhatsAppBubble' }).props('body')).toBe(
-      'Ana Consulta guardada 15/01/2030 10:00'
-    );
+    expect(CalendarAPI.lockEvent).toHaveBeenCalled();
+    expect(CalendarAPI.deleteEvent).toHaveBeenCalledWith('saved', {
+      connection_id: '1',
+      calendar_id: 'cal-1',
+      etag: 'etag-1',
+      note: 'SIDEBAR.CALENDAR_PAGE.MODAL.DELETE',
+      send_whatsapp_template: false,
+    });
+    expect(CalendarAPI.unlockEvent).toHaveBeenCalled();
     expect(CalendarAPI.updateEvent).not.toHaveBeenCalled();
     wrapper.unmount();
   });
@@ -383,7 +373,7 @@ describe('EventModal customer notification', () => {
     await flushPromises();
     expect(CalendarAPI.getConfirmationTemplate).toHaveBeenLastCalledWith(
       undefined,
-      expect.objectContaining({ contactId: 1, reason: 'reschedule' })
+      expect.objectContaining({ contactId: 1, reason: 'confirmation' })
     );
     await wrapper
       .get('[data-testid="message-preview-toggle"]')
@@ -445,7 +435,7 @@ describe('EventModal customer notification', () => {
     wrapper.unmount();
   });
 
-  it('previews and saves a pending appointment as rescheduled after its time changes', async () => {
+  it('previews a reschedule notice while preserving the pending appointment status', async () => {
     CalendarAPI.getConfirmationTemplate.mockResolvedValue({
       data: {
         available: true,
@@ -506,7 +496,7 @@ describe('EventModal customer notification', () => {
     expect(CalendarAPI.updateEvent).toHaveBeenCalledWith(
       'pending-event',
       expect.objectContaining({
-        appointment_status: 'rescheduled',
+        appointment_status: 'pending_confirmation',
         send_whatsapp_template: true,
       })
     );
@@ -1043,7 +1033,7 @@ describe('EventModal appointment status', () => {
     wrapper.unmount();
   });
 
-  it('preserves all five status choices when editing', async () => {
+  it('offers only confirmed, pending and cancelled when editing a classified appointment', async () => {
     const wrapper = mountModal();
     await wrapper.vm.open({
       mode: 'edit',
@@ -1062,13 +1052,7 @@ describe('EventModal appointment status', () => {
       wrapper
         .findAll('[data-status]')
         .map(chip => chip.attributes('data-status'))
-    ).toEqual([
-      'confirmed',
-      'pending_confirmation',
-      'rescheduled',
-      'none',
-      'cancelled',
-    ]);
+    ).toEqual(['confirmed', 'pending_confirmation', 'cancelled']);
     expect(wrapper.find('[data-testid="creation-status"]').exists()).toBe(
       false
     );
@@ -1146,7 +1130,7 @@ it('shows localized status and full date changes in the activity tab without bro
   wrapper.unmount();
 });
 
-it('keeps cancellation as a red link and requires confirmation before deleting', async () => {
+it('uses a destructive button and a separate confirmation without replacing the editor', async () => {
   const wrapper = mountModal();
   await wrapper.vm.open({
     mode: 'edit',
@@ -1168,8 +1152,7 @@ it('keeps cancellation as a red link and requires confirmation before deleting',
   ]);
   expect(actions[0].props()).toMatchObject({
     intent: 'destructive',
-    variant: 'link',
-    color: 'ruby',
+    variant: null,
   });
   expect(actions.every(action => !action.classes().includes('w-full'))).toBe(
     true
@@ -1177,7 +1160,19 @@ it('keeps cancellation as a red link and requires confirmation before deleting',
   actions[0].vm.$emit('click');
   await flushPromises();
   expect(wrapper.vm.$.setupState.confirmingDelete).toBe(true);
-  expect(wrapper.get('footer').text()).not.toContain('CITAS_SCREEN.CLOSE');
+  expect(
+    wrapper
+      .get('footer')
+      .findAllComponents({ name: 'Button' })
+      .map(action => action.props('label'))
+  ).toEqual([
+    'SIDEBAR.CALENDAR_PAGE.MODAL.DELETE',
+    'CITAS_SCREEN.CLOSE',
+    'SIDEBAR.CALENDAR_PAGE.MODAL.SAVE',
+  ]);
+  expect(
+    wrapper.find('[data-testid="confirm-cancel-appointment"]').exists()
+  ).toBe(true);
   wrapper.unmount();
 });
 
