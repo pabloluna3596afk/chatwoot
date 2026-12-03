@@ -211,7 +211,8 @@ RSpec.describe Calendar::CustomerReminders::Dispatcher do
 
   it 'R13 sends one message for each appointment of the same customer' do
     other = create(:calendar_event, account: account, calendar_connection: event.calendar_connection,
-                                    conversation: conversation, start_at: event.start_at, created_at: event.created_at)
+                                    conversation: conversation, appointment_status: 'pending_confirmation',
+                                    start_at: event.start_at, created_at: event.created_at)
     described_class.new.perform
     expect(outgoing.map { |message| message.additional_attributes['calendar_event_id'] }).to contain_exactly(event.id, other.id)
   end
