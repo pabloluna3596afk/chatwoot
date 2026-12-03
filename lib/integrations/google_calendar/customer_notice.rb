@@ -37,9 +37,14 @@ class Integrations::GoogleCalendar::CustomerNotice
   def available? = template.present? || free_preview_available?
 
   def preview_template
-    selected = preview_source
-    return unless whatsapp_cloud? && selected
+    return unless whatsapp_cloud? && preview_source
 
+    preview_content
+  end
+
+  # The actual delivery source also remains readable when its channel or window cannot send.
+  def preview_content
+    selected = template || canonical_template
     selected.merge('components' => preview_components(selected))
   end
 
@@ -155,7 +160,7 @@ class Integrations::GoogleCalendar::CustomerNotice
   end
 
   def channel
-    @conversation.inbox.channel
+    @conversation.inbox&.channel
   end
 
   def language

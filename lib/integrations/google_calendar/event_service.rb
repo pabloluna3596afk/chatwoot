@@ -286,6 +286,9 @@ class Integrations::GoogleCalendar::EventService
   def create(params, enforce_hours: true)
     people = authorized_people!(params)
     validate_appointment_status!(params, creating: true)
+    meet_requested = ActiveModel::Type::Boolean.new.cast(params[:include_meet])
+    raise Whatsapp::TemplateComponentsBuilder::Invalid, 'invalid_input' if actor_user && meet_requested && params[:send_google_invitation] != true
+
     calendar_id = params[:calendar_id]
     ensure_calendar_enabled!(calendar_id)
     start_at, end_at = parse_range(params)

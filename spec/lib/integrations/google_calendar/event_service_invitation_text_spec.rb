@@ -134,7 +134,8 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     it 'keeps the reservation after description failure and repairs it without another POST', :aggregate_failures do
       with_meet(meet_url)
       allow(client).to receive(:update_description).and_raise(Timeout::Error)
-      booking = params(include_meet: true, description: 'Hola {{nombre}}: {{enlace_meet}}', idempotency_key: 'meet-retry')
+      booking = params(include_meet: true, send_google_invitation: true, attendee_email: 'ana@example.com',
+                       description: 'Hola {{nombre}}: {{enlace_meet}}', idempotency_key: 'meet-retry')
 
       result = service.create(booking)
       record = connection.calendar_events.find_by!(idempotency_key: 'meet-retry')
@@ -171,7 +172,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     it 'is written into the invitation once Google has created it, when the text uses it' do
       with_meet(meet_url)
 
-      service.create(params(include_meet: true))
+      service.create(params(include_meet: true, send_google_invitation: true, attendee_email: 'ana@example.com'))
 
       expect(created_calls.first[:description]).not_to include('Videollamada')
       expect(client).to have_received(:update_description)
@@ -182,7 +183,7 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
       account.update!(appointment_invitation_template: 'Hola {{nombre}}')
       with_meet(meet_url)
 
-      service.create(params(include_meet: true))
+      service.create(params(include_meet: true, send_google_invitation: true, attendee_email: 'ana@example.com'))
 
       expect(client).not_to have_received(:update_description)
     end
