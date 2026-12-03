@@ -638,7 +638,7 @@ provideMessageContext({
   <div
     v-if="shouldRenderMessage"
     :id="`message${props.id}`"
-    class="flex w-full min-w-0 overflow-x-clip message-bubble-container"
+    class="flex w-full min-w-0 overflow-x-clip message-bubble-container px-11 -mx-11"
     :data-message-id="props.id"
     :class="[flexOrientationClass, shouldGroupWithNext ? 'mb-0.5' : 'mb-2']"
   >
