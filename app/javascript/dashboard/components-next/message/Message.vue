@@ -638,7 +638,7 @@ provideMessageContext({
   <div
     v-if="shouldRenderMessage"
     :id="`message${props.id}`"
-    class="flex w-full min-w-0 overflow-x-clip message-bubble-container px-11 -mx-11"
+    class="flex w-full min-w-0 overflow-x-clip message-bubble-container"
     :data-message-id="props.id"
     :class="[flexOrientationClass, shouldGroupWithNext ? 'mb-0.5' : 'mb-2']"
   >
@@ -669,8 +669,8 @@ provideMessageContext({
       <div
         class="[grid-area:bubble] flex min-w-0"
         :class="{
-          'ms-8 justify-end': orientation === ORIENTATION.RIGHT,
-          'me-8': orientation === ORIENTATION.LEFT,
+          'ms-11 justify-end': orientation === ORIENTATION.RIGHT,
+          'me-11': orientation === ORIENTATION.LEFT,
         }"
         @contextmenu="openContextMenu($event)"
       >

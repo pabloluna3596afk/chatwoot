@@ -8,7 +8,7 @@
 ### B-NEW-331 - Flecha Responder: espacio para la acci?n lateral (2026-12-03)
 
 - **Problema:** overflow-x-clip recortaba los botones con posici?n negativa junto a las burbujas.
-- **Cambio:** cherry-pick de 6163282045, conserva margen negativo y padding lateral sim?tricos en Message.vue.
+- **Cambio:** cherry-pick de 6163282045, ajuste posterior: reservar 2.75rem (el mismo desplazamiento de la flecha) en el lado opuesto de la burbuja. Mantiene el ancho y la alineaci?n originales de la fila; el padding con w-full del commit inicial estrechaba el contenido 88 px.
 - **C?mo probar:** MessageReply.spec.js, temas claro/oscuro, entrantes/salientes, hilo con y sin scroll y ancho de 390 px; comprobar bot?n completo y ausencia de scroll horizontal.
 
 ### B-NEW-329 - Conversaci?n: paneles exclusivos y ancho del hilo (2026-12-03)

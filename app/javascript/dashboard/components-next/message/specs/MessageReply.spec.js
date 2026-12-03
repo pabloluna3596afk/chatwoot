@@ -54,8 +54,6 @@ describe('message reply shortcuts', () => {
     async (props, allowed) => {
       const emit = vi.spyOn(emitter, 'emit');
       const wrapper = render(props);
-      expect(wrapper.classes()).toContain('px-11');
-      expect(wrapper.classes()).toContain('-mx-11');
       expect(wrapper.find('[data-reply-button]').exists()).toBe(allowed);
       const surface = wrapper.find('[data-reply-surface]');
       if (surface.exists()) await surface.trigger('dblclick', { button: 0 });
