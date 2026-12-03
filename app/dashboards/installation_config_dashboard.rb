@@ -9,7 +9,7 @@ class InstallationConfigDashboard < Administrate::BaseDashboard
   # on pages throughout the dashboard.
   ATTRIBUTE_TYPES = {
     id: Field::Number,
-    name: Field::String,
+    name: InstallationConfigNameField,
     value: SerializedField,
     created_at: Field::DateTime,
     updated_at: Field::DateTime

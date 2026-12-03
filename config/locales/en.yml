@@ -2028,41 +2028,41 @@ en:
       cancelled: 'Google Calendar authorization was cancelled. Start connecting again when you are ready.'
       failed: 'Google Calendar could not be connected. Start connecting again.'
 
+  payphone:
+    errors:
+      disabled: 'Payphone payments are not available.'
+      test_account_not_allowed: 'Payphone in test mode is enabled only for authorized accounts.'
+      plan_unavailable: 'This plan cannot be purchased right now.'
+      stripe_active: 'Cancel or wait for your active Stripe subscription before using Payphone.'
+      provider_conflict: 'Your account is billed through another provider. Manage payments with that provider.'
+      paid_plan_active: 'Your paid plan is active. You can change plans when it expires.'
+      pending_order_active: 'Finish or wait for your current payment attempt to expire before choosing another plan.'
+      verifying: 'We are verifying your payment.'
+      invalid_request: 'Check the payment details and try again.'
+    receipt:
+      subject: 'Payment receipt for %{plan}'
+      body: 'Your payment for %{plan} was approved.'
+      amount: 'Amount paid: %{amount}'
+      period: 'Plan period: %{start} to %{end}'
+    billing_notice:
+      manage_billing: 'Manage billing'
+      renewal_reminder_7:
+        subject: '%{plan} renews in 7 days'
+        body: 'Your %{plan} plan expires on %{date}, in %{days} days.'
+      renewal_reminder_3:
+        subject: '%{plan} renews in 3 days'
+        body: 'Your %{plan} plan expires on %{date}, in %{days} days.'
+      renewal_reminder_1:
+        subject: '%{plan} renews tomorrow'
+        body: 'Your %{plan} plan expires on %{date}, in %{days} day.'
+      grace_started:
+        subject: '%{plan} payment is due'
+        body_with_deadline: 'Your %{plan} plan period ended on %{date}. Grace access ends on %{grace_end}.'
+      downgraded_to_free:
+        subject: 'Your account moved to the Free plan'
+        body_with_deadline: 'The grace period for %{plan} ended on %{grace_end}. Your account is now on the Free plan; your data remains available.'
+
 helpers:
   label:
     account:
       web_widget_branding: 'Branding by channel'
-
-payphone:
-  errors:
-    disabled: 'Payphone payments are not available.'
-    test_account_not_allowed: 'Payphone in test mode is enabled only for authorized accounts.'
-    plan_unavailable: 'This plan cannot be purchased right now.'
-    stripe_active: 'Cancel or wait for your active Stripe subscription before using Payphone.'
-    provider_conflict: 'Your account is billed through another provider. Manage payments with that provider.'
-    paid_plan_active: 'Your paid plan is active. You can change plans when it expires.'
-    pending_order_active: 'Finish or wait for your current payment attempt to expire before choosing another plan.'
-    verifying: 'We are verifying your payment.'
-    invalid_request: 'Check the payment details and try again.'
-  receipt:
-    subject: 'Payment receipt for %{plan}'
-    body: 'Your payment for %{plan} was approved.'
-    amount: 'Amount paid: %{amount}'
-    period: 'Plan period: %{start} to %{end}'
-  billing_notice:
-    manage_billing: 'Manage billing'
-    renewal_reminder_7:
-      subject: '%{plan} renews in 7 days'
-      body: 'Your %{plan} plan expires on %{date}, in %{days} days.'
-    renewal_reminder_3:
-      subject: '%{plan} renews in 3 days'
-      body: 'Your %{plan} plan expires on %{date}, in %{days} days.'
-    renewal_reminder_1:
-      subject: '%{plan} renews tomorrow'
-      body: 'Your %{plan} plan expires on %{date}, in %{days} day.'
-    grace_started:
-      subject: '%{plan} payment is due'
-      body_with_deadline: 'Your %{plan} plan period ended on %{date}. Grace access ends on %{grace_end}.'
-    downgraded_to_free:
-      subject: 'Your account moved to the Free plan'
-      body_with_deadline: 'The grace period for %{plan} ended on %{grace_end}. Your account is now on the Free plan; your data remains available.'
