@@ -1,14 +1,27 @@
 <%# locals: (page:) -%>
 <%= render "form_card", page: page do |f| %>
-  <% page.attributes(controller.action_name).each do |title, attributes| %>
-    <fieldset class="min-w-0 divide-y divide-n-weak">
-      <% if title.present? %>
-        <legend class="text-xs font-medium uppercase tracking-wider text-n-slate-10 px-5 pt-4"><%= t "helpers.label.#{f.object_name}.#{title}", default: title %></legend>
-      <% end %>
-
-      <% attributes.each do |attribute| %>
-        <%= render_field attribute, f: f %>
-      <% end %>
-    </fieldset>
+  <% sections = form_sections(page) %>
+  <% tabbed = sections.size > 2 %>
+  <% active = active_form_section(sections, page.resource) %>
+  <% if tabbed %>
+    <%= render "tabs", tabs: sections, active: active, inset: true %>
   <% end %>
+  <div class="divide-y divide-n-weak">
+    <% sections.each do |section| %>
+      <%= tag.div id: "panel-#{section[:key]}", class: "px-4 py-3 sm:px-5", role: ("tabpanel" if tabbed),
+                  aria: (tabbed ? { labelledby: "tab-#{section[:key]}" } : {}),
+                  data: (tabbed ? { tab_panel: section[:key] } : {}), hidden: tabbed && section[:key] != active do %>
+        <fieldset class="m-0 min-w-0 border-0 p-0">
+          <legend class="mb-3 p-0 text-label text-n-slate-12"><%= section[:label] %></legend>
+          <div class="grid grid-cols-1 items-start gap-x-5 gap-y-3 md:grid-cols-2 2xl:grid-cols-3">
+            <% section[:fields].each do |attribute| %>
+              <div class="<%= class_names('min-w-0', 'col-span-full' => wide_form_field?(attribute)) %>">
+                <%= render_field attribute, f: f %>
+              </div>
+            <% end %>
+          </div>
+        </fieldset>
+      <% end %>
+    <% end %>
+  </div>
 <% end %>

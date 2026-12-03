@@ -1377,6 +1377,15 @@ en:
     ssl_status:
       custom_domain_not_configured: 'Custom domain is not configured'
   super_admin:
+    forms:
+      sections:
+        general: General
+        limits: Limits and usage
+        features: Features
+        models: Captain models
+        pricing: Pricing
+        branding: Branding
+        access: Access
     boolean:
       'yes': 'Yes'
       'no': 'No'

@@ -3,8 +3,9 @@
   <% Plan::LIMITS.group_by { |limit| limit[:group] }.sort_by { |group, _| group_order.index(group) || group_order.length }.each do |group, limits| %>
     <% groups_en = { team: 'Team', channels: 'Channels', ai: 'AI', storage: 'Storage', templates: 'Templates', appointments: 'Appointments and Flows', campaigns: 'Campaigns', emails: 'Email', api: 'API', automation: 'Automation', trial: 'Trial' } %>
     <% groups_es = { team: 'Equipo', channels: 'Canales', ai: 'IA', storage: 'Almacenamiento', templates: 'Plantillas', appointments: 'Citas, calendarios y Flows', campaigns: 'Campañas', emails: 'Correo', api: 'API', automation: 'Automatización', trial: 'Prueba' } %>
-    <fieldset class="mb-6 space-y-3">
+    <fieldset class="mb-4 min-w-0">
       <legend class="mb-2 text-label text-n-slate-12"><%= I18n.locale == :es ? groups_es.fetch(group) : groups_en.fetch(group) %></legend>
+      <div class="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2 2xl:grid-cols-3">
       <% limits.each do |limit| %>
         <% label = I18n.locale == :es ? limit[:label_es] : limit[:label_en] %>
         <% unit = I18n.locale == :es ? limit[:unit_es] : limit[:unit_en] %>
@@ -16,6 +17,7 @@
           <p class="text-label-small text-n-slate-11"><%= help %></p>
         </div>
       <% end %>
+      </div>
     </fieldset>
   <% end %>
 <% end %>
