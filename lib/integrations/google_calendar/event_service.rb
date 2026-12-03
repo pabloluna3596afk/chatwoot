@@ -849,6 +849,8 @@ class Integrations::GoogleCalendar::EventService
   end
 
   def sync_invitation_status!(google_event, record)
+    return cancel_from_google!(record) if google_event['status'] == 'cancelled'
+
     status = self.class.invitation_status_from(google_event)
     record.update!(invitation_status: status) if record.invitation_status != status
     return unless status == 'accepted' && record.appointment_status == 'pending_confirmation'

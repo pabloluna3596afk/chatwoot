@@ -918,6 +918,17 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
       expect(record.activities).to be_empty
     end
 
+    it 'cancels instead of confirming a Google-cancelled event during invitation refresh' do
+      record = local_event(appointment_status: 'pending_confirmation')
+      cancelled = google_event([{ 'email' => 'ana@example.com', 'responseStatus' => 'accepted' }]).merge('status' => 'cancelled')
+      allow(client).to receive(:get_event).and_return(cancelled)
+
+      2.times { service.refresh_invitation_status!(record) }
+
+      expect(record.reload).to have_attributes(appointment_status: 'cancelled', deleted_at: be_present)
+      expect(record.activities.sole).to have_attributes(action: 'deleted', details: { 'source' => 'google' })
+    end
+
     it 'refreshes only the upcoming appointments that are still unanswered, each one at most every few minutes' do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
       soon = local_event(google_event_id: 'g-1', **at('2030-02-01T10:00:00-05:00'))
