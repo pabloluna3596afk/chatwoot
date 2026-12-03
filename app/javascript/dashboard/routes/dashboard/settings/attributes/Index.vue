@@ -198,7 +198,9 @@ const derivedAttributes = computed(() =>
   attributes.value.map(attribute => ({
     ...attribute,
     label: attribute.attribute_display_name,
-    type: attribute.attribute_display_type,
+    type: t(
+      `ATTRIBUTES_MGMT.ATTRIBUTE_TYPES.${attribute.attribute_display_type.toUpperCase()}`
+    ),
     value: attribute.attribute_key,
     badges: buildBadges(attribute),
   }))

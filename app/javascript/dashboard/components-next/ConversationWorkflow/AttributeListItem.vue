@@ -30,10 +30,13 @@ const iconByType = {
   number: 'i-lucide-hash',
   currency: 'i-lucide-coins',
   percent: 'i-lucide-percent',
+  multi_list: 'i-lucide-list-checks',
 };
 
 const attributeIcon = computed(() => {
-  const typeKey = props.attribute.type?.toLowerCase();
+  const typeKey = (
+    props.attribute.attribute_display_type || props.attribute.type
+  )?.toLowerCase();
   return iconByType[typeKey] || 'i-lucide-menu';
 });
 
