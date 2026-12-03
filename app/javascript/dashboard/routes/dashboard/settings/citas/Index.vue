@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import {
   onBeforeRouteLeave,
   onBeforeRouteUpdate,
@@ -11,6 +11,8 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useStore } from 'dashboard/composables/store';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import Button from 'dashboard/components-next/button/Button.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import CitasStepCalendar from './CitasStepCalendar.vue';
@@ -51,7 +53,27 @@ const {
 const connected = computed(() => connections.value.length > 0);
 const expandedStep = ref('');
 const dirty = reactive({ invitation: false });
-const dirtyWarning = ref(false);
+const invitationStep = ref(null);
+const discardDialog = ref(null);
+let resolveDiscard = null;
+const confirmDiscard = () =>
+  new Promise(resolve => {
+    resolveDiscard?.(false);
+    resolveDiscard = resolve;
+    discardDialog.value.open();
+  });
+const keepEditing = () => {
+  resolveDiscard?.(false);
+  resolveDiscard = null;
+};
+const discardChanges = async () => {
+  invitationStep.value.discard();
+  await nextTick();
+  const resolve = resolveDiscard;
+  resolveDiscard = null;
+  discardDialog.value.close();
+  resolve?.(true);
+};
 const connectionsReady = ref(false);
 let resourcesRequested = false;
 
@@ -75,25 +97,14 @@ watch(
   },
   { immediate: true }
 );
-const toggleStep = step => {
-  if (dirty.invitation && expandedStep.value !== step) {
-    dirtyWarning.value = true;
-    return;
-  }
+const toggleStep = async step => {
+  if (dirty.invitation && !(await confirmDiscard())) return;
   expandedStep.value = expandedStep.value === step ? '' : step;
-  dirtyWarning.value = false;
 };
-onBeforeRouteLeave(() => {
-  if (dirty.invitation) {
-    dirtyWarning.value = true;
-    return false;
-  }
-  return true;
-});
+onBeforeRouteLeave(() => (dirty.invitation ? confirmDiscard() : true));
 onBeforeRouteUpdate((to, from) => {
   if (dirty.invitation && to.fullPath !== from.fullPath) {
-    dirtyWarning.value = true;
-    return false;
+    return confirmDiscard();
   }
   return true;
 });
@@ -138,13 +149,6 @@ const description = computed(() => t('CITAS_SCREEN.DESCRIPTION'));
         {{ $t('CALENDAR_TEMPLATES.ADMIN_ONLY') }}
       </p>
       <div v-else class="flex w-full min-w-0 max-w-[58rem] flex-col gap-4 pb-8">
-        <p
-          v-if="dirtyWarning"
-          role="alert"
-          class="text-body-main text-n-amber-11"
-        >
-          {{ $t('CITAS_PANEL.UNSAVED') }}
-        </p>
         <CitasStepCalendar
           :connections="connections"
           :calendars="calendars"
@@ -174,10 +178,12 @@ const description = computed(() => t('CITAS_SCREEN.DESCRIPTION'));
           @toggle="toggleStep('messages')"
         />
         <CitasStepInvitation
+          ref="invitationStep"
           :disabled="!connected"
           :expanded="expandedStep === 'invitation'"
           @toggle="toggleStep('invitation')"
           @dirty="dirty.invitation = $event"
+          @discard="confirmDiscard"
         />
         <CitasContactData
           :attributes="attributes"
@@ -188,6 +194,34 @@ const description = computed(() => t('CITAS_SCREEN.DESCRIPTION'));
           @retry="loadAttributes"
         />
       </div>
+      <Dialog
+        ref="discardDialog"
+        type="alert"
+        width="sm"
+        :title="$t('CALENDAR_INVITATION.UNSAVED.TITLE')"
+        :description="$t('CALENDAR_INVITATION.UNSAVED.LEAVE_HELP')"
+        :confirm-button-label="$t('CALENDAR_INVITATION.UNSAVED.DISCARD')"
+        :cancel-button-label="$t('CALENDAR_INVITATION.UNSAVED.KEEP_EDITING')"
+        @confirm="discardChanges"
+        @close="keepEditing"
+      >
+        <template #footer>
+          <div class="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              intent="secondary"
+              :label="$t('CALENDAR_INVITATION.UNSAVED.KEEP_EDITING')"
+              @click="discardDialog.close()"
+            />
+            <Button
+              type="button"
+              intent="destructive"
+              :label="$t('CALENDAR_INVITATION.UNSAVED.DISCARD')"
+              @click="discardChanges"
+            />
+          </div>
+        </template>
+      </Dialog>
     </template>
   </SettingsLayout>
 </template>

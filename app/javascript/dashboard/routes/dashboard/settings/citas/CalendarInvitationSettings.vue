@@ -17,7 +17,7 @@ import {
   MAX_INVITATION_LENGTH,
 } from 'dashboard/helper/invitationText';
 
-const emit = defineEmits(['dirty', 'state']);
+const emit = defineEmits(['dirty', 'state', 'discard']);
 
 const { t, locale } = useI18n();
 const { timezone } = useCalendarTime();
@@ -45,11 +45,17 @@ const usesAddress = computed(
 const usingDefault = computed(
   () => template.value.trim() === defaultTemplate.value.trim()
 );
-const dirty = computed(
-  () =>
-    template.value !== saved.value.template ||
-    location.value !== saved.value.location
+const changedFields = computed(() =>
+  [
+    template.value.trim() !== saved.value.template.trim()
+      ? t('CALENDAR_INVITATION.TEXT_LABEL')
+      : '',
+    location.value.trim() !== saved.value.location.trim()
+      ? t('CALENDAR_INVITATION.LOCATION_LABEL')
+      : '',
+  ].filter(Boolean)
 );
+const dirty = computed(() => changedFields.value.length > 0);
 watch(dirty, value => emit('dirty', value));
 watch([template, defaultTemplate], () =>
   emit('state', { usingDefault: usingDefault.value })
@@ -90,6 +96,11 @@ onMounted(load);
 const restore = () => {
   template.value = defaultTemplate.value;
 };
+const discard = () => {
+  template.value = saved.value.template;
+  location.value = saved.value.location;
+};
+defineExpose({ discard });
 
 const save = async () => {
   isSaving.value = true;
@@ -161,7 +172,31 @@ const save = async () => {
       />
     </template>
 
-    <div>
+    <div
+      class="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-n-weak bg-n-solid-1 py-3"
+      data-testid="invitation-save-bar"
+    >
+      <div
+        v-if="dirty"
+        role="status"
+        class="min-w-0 flex-1 basis-full sm:basis-0"
+      >
+        <p class="m-0 text-sm font-medium text-n-amber-11">
+          {{ $t('CALENDAR_INVITATION.UNSAVED.TITLE') }}
+        </p>
+        <p class="m-0 text-xs text-n-slate-11">
+          {{ changedFields.join(' · ') }}
+        </p>
+      </div>
+      <Button
+        v-if="dirty"
+        type="button"
+        intent="secondary"
+        :label="$t('CALENDAR_INVITATION.UNSAVED.DISCARD')"
+        :disabled="isSaving"
+        data-testid="invitation-discard"
+        @click="emit('discard')"
+      />
       <Button
         type="button"
         :label="$t('CALENDAR_INVITATION.SAVE')"

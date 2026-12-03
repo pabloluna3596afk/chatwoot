@@ -13,6 +13,12 @@
     "PREVIEW_NOTE": "Con datos de ejemplo. Las líneas cuyas variables están vacías no aparecen.",
     "RESTORE": "Usar el texto por defecto",
     "SAVE": "Guardar",
+    "UNSAVED": {
+      "TITLE": "Cambios sin guardar",
+      "DISCARD": "Descartar cambios",
+      "KEEP_EDITING": "Seguir editando",
+      "LEAVE_HELP": "Hay cambios pendientes en los ajustes del texto de la invitación. Puedes descartarlos para salir o seguir editando para guardarlos."
+    },
     "SAVED": "Texto de la invitación guardado.",
     "SAVE_ERROR": "No se pudo guardar el texto de la invitación.",
     "LOAD_ERROR": "No se pudo cargar el texto de la invitación.",

@@ -6,16 +6,24 @@ import CitasSettingsSection from './CitasSettingsSection.vue';
 import CalendarInvitationSettings from './CalendarInvitationSettings.vue';
 
 const props = defineProps({ expanded: Boolean, disabled: Boolean });
-const emit = defineEmits(['toggle', 'dirty']);
+const emit = defineEmits(['toggle', 'dirty', 'discard']);
 const { t } = useI18n();
 const isDefault = ref(true);
 const hasState = ref(false);
+const settings = ref(null);
+const dirty = ref(false);
 const value = computed(() => {
   if (props.disabled || !hasState.value) return '';
+  if (dirty.value) return t('CALENDAR_INVITATION.UNSAVED.TITLE');
   return isDefault.value
     ? t('CITAS_SCREEN.INVITATION_DEFAULT')
     : t('CITAS_SCREEN.INVITATION_CUSTOM');
 });
+const onDirty = isDirty => {
+  dirty.value = isDirty;
+  emit('dirty', isDirty);
+};
+defineExpose({ discard: () => settings.value.discard() });
 const onState = state => {
   isDefault.value = state.usingDefault;
   hasState.value = true;
@@ -47,7 +55,9 @@ const onState = state => {
     </p>
     <CalendarInvitationSettings
       v-else
-      @dirty="emit('dirty', $event)"
+      ref="settings"
+      @dirty="onDirty"
+      @discard="emit('discard')"
       @state="onState"
     />
   </CitasSettingsSection>

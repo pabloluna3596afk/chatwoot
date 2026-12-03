@@ -13,6 +13,12 @@
     "PREVIEW_NOTE": "With sample data. Lines whose variables are empty are left out.",
     "RESTORE": "Use the default text",
     "SAVE": "Save",
+    "UNSAVED": {
+      "TITLE": "Unsaved changes",
+      "DISCARD": "Discard changes",
+      "KEEP_EDITING": "Keep editing",
+      "LEAVE_HELP": "The invitation text settings have unsaved changes. Discard them to leave, or keep editing to save them."
+    },
     "SAVED": "Invitation text saved.",
     "SAVE_ERROR": "The invitation text could not be saved.",
     "LOAD_ERROR": "The invitation text could not be loaded.",
