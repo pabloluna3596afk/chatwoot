@@ -533,6 +533,8 @@ onMounted(() => {
                   :conversation-id="conversationId"
                   :contact-id="contactId"
                   :contact-name="contact.name"
+                  :contact-email="contact.email || ''"
+                  :contact-phone-number="contact.phone_number"
                   :notify-by-default="notifyAppointmentByDefault"
                   @saved="refreshAppointments"
                   @count-change="value => (calendarEventsCount = value)"

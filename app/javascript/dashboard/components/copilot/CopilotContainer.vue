@@ -528,7 +528,7 @@ onBeforeUnmount(() => {
     :class="
       isFullScreen
         ? 'relative h-full min-w-0 flex-1'
-        : 'h-full fixed top-0 end-0 z-40 w-full max-w-sm md:static md:w-80 md:min-w-80 2xl:w-[22.5rem] 2xl:min-w-[22.5rem] border-s border-n-weak shadow-lg md:shadow-none'
+        : 'h-full fixed top-0 end-0 z-40 w-full max-w-sm xl:static xl:w-80 xl:min-w-80 2xl:w-[22.5rem] 2xl:min-w-[22.5rem] border-s border-n-weak shadow-lg xl:shadow-none'
     "
   >
     <Copilot

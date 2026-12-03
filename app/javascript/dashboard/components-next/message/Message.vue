@@ -669,8 +669,8 @@ provideMessageContext({
       <div
         class="[grid-area:bubble] flex min-w-0"
         :class="{
-          'ms-8 justify-end': orientation === ORIENTATION.RIGHT,
-          'me-8': orientation === ORIENTATION.LEFT,
+          'ms-11 justify-end': orientation === ORIENTATION.RIGHT,
+          'me-11': orientation === ORIENTATION.LEFT,
         }"
         @contextmenu="openContextMenu($event)"
       >

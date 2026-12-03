@@ -1,3 +1,23 @@
+### B-NEW-330 - Nueva cita: datos del contacto desde el primer fotograma (2026-12-03)
+
+- **Problema:** el panel omit?a correo y tel?fono al abrir la cita. Aparec?a el formulario sin correo hasta la respuesta de WhatsApp, con un salto de altura y scroll transitorio.
+- **Archivos:** `conversation/ContactPanel.vue`, `conversation/CalendarEventsList.vue` y su spec.
+- **Cambio:** pasar los datos del contacto ya cargado en los defaults existentes de EventModal; el modal compartido con Calendarios conoce el correo desde su primer render.
+- **C?mo probar:** abrir Nueva cita desde una conversaci?n con correo y capturar los primeros fotogramas a 1440?700; no debe mostrarse el bloque sin correo ni el scroll temporal. Verificar adem?s un contacto sin correo y calendario ? Nueva cita.
+
+### B-NEW-331 - Flecha Responder: espacio para la acci?n lateral (2026-12-03)
+
+- **Problema:** overflow-x-clip recortaba los botones con posici?n negativa junto a las burbujas.
+- **Cambio:** cherry-pick de 6163282045, ajuste posterior: reservar 2.75rem (el mismo desplazamiento de la flecha) en el lado opuesto de la burbuja. Mantiene el ancho y la alineaci?n originales de la fila; el padding con w-full del commit inicial estrechaba el contenido 88 px.
+- **C?mo probar:** MessageReply.spec.js, temas claro/oscuro, entrantes/salientes, hilo con y sin scroll y ancho de 390 px; comprobar bot?n completo y ausencia de scroll horizontal.
+
+### B-NEW-329 - Conversaci?n: paneles exclusivos y ancho del hilo (2026-12-03)
+
+- **Problema:** Copilot y contacto pod?an abrirse juntos y comprimir el hilo hasta 140 px.
+- **Archivos:** `composables/useUISettings.js`, `conversation/ConversationView.vue`, `ConversationBox.vue`, `ConversationSidebar.vue` y `copilot/CopilotContainer.vue`.
+- **Cambio:** exclusi?n en el estado compartido, normalizaci?n de preferencias anteriores, lista expandida seg?n el espacio disponible y paneles superpuestos en tablet; los di?logos abiertos no disparan el cierre exterior del panel. Reutiliza las preferencias y el dise?o expandido existentes.
+- **C?mo probar:** abrir contacto ? Copilot ? contacto, bot?n flotante y Alt+O; redimensionar a 390/768/1024/1280/1440 px. Vitest de useUISettings y SidepanelSwitch en UTC y America/Guayaquil.
+
 ### B-NEW-328 - Citas: identidad por WABA y vínculo de las copias enviadas (2026-12-01)
 
 - **Problema:** la preparación sin WhatsApp guardaba fuentes y recursos sin WABA; el envío creaba copias por WABA sin recurso de destino, por lo que su aprobación no producía el vínculo automático.

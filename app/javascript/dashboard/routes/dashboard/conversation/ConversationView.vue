@@ -1,5 +1,7 @@
 <script>
 import { mapGetters } from 'vuex';
+import { computed, ref } from 'vue';
+import { useElementSize } from '@vueuse/core';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAccount } from 'dashboard/composables/useAccount';
 import ChatList from '../../../components/ChatList.vue';
@@ -54,14 +56,30 @@ export default {
     },
   },
   setup() {
-    const { uiSettings, updateUISettings, isOnExpandedLayout } =
-      useUISettings();
+    const {
+      uiSettings,
+      updateUISettings,
+      isOnExpandedLayout: prefersExpandedLayout,
+    } = useUISettings();
+    const conversationView = ref(null);
+    const { width } = useElementSize(conversationView);
+    // Reserve 24rem for the thread and room for the list and contact panel.
+    const CONDENSED_MIN_WIDTH = 768;
+    const CONTACT_PANEL_WIDTH = 360;
+    const isOnExpandedLayout = computed(
+      () =>
+        prefersExpandedLayout.value ||
+        width.value <
+          CONDENSED_MIN_WIDTH +
+            (uiSettings.value.is_contact_sidebar_open ? CONTACT_PANEL_WIDTH : 0)
+    );
     const { accountId } = useAccount();
 
     return {
       uiSettings,
       updateUISettings,
       isOnExpandedLayout,
+      conversationView,
       accountId,
     };
   },
@@ -188,7 +206,7 @@ export default {
 </script>
 
 <template>
-  <section class="flex w-full h-full min-w-0">
+  <section ref="conversationView" class="flex flex-1 w-full h-full min-w-0">
     <ChatList
       :show-conversation-list="showConversationList"
       :conversation-inbox="inboxId"

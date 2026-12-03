@@ -34,6 +34,8 @@ const props = defineProps({
     type: [Number, String],
     default: null,
   },
+  contactEmail: { type: String, default: '' },
+  contactPhoneNumber: { type: String, default: null },
   contactName: {
     type: String,
     default: '',
@@ -111,6 +113,8 @@ const openCreate = async () => {
       conversationId: props.conversationId,
       contactId: props.contactId,
       contactName: props.contactName,
+      contactEmail: props.contactEmail,
+      contactPhoneNumber: props.contactPhoneNumber,
       sendToContact: props.notifyByDefault,
     },
   });
@@ -123,6 +127,8 @@ const openEvent = event => {
       conversationId: props.conversationId,
       contactId: props.contactId,
       contactName: props.contactName,
+      contactEmail: props.contactEmail,
+      contactPhoneNumber: props.contactPhoneNumber,
     },
   });
 };

@@ -6,25 +6,20 @@ const testState = vi.hoisted(() => ({
   uiSettings: null,
 }));
 
-vi.mock('dashboard/composables/useUISettings', async () => {
+vi.mock('dashboard/composables/store', async () => {
   const { ref: createRef } = await import('vue');
   const uiSettings = createRef({
     is_contact_sidebar_open: false,
     is_copilot_panel_open: false,
   });
   testState.uiSettings = uiSettings;
-
   return {
-    useUISettings: () => ({
-      uiSettings,
-      updateUISettings: settings => Object.assign(uiSettings.value, settings),
+    useStoreGetters: () => ({ getUISettings: uiSettings }),
+    useStore: () => ({
+      dispatch: (_action, payload) => {
+        uiSettings.value = payload.uiSettings;
+      },
     }),
-  };
-});
-
-vi.mock('dashboard/composables/store', async () => {
-  const { ref: createRef } = await import('vue');
-  return {
     useMapGetter: key =>
       createRef(key === 'accounts/isFeatureEnabledonAccount' ? () => true : 1),
   };
@@ -79,7 +74,14 @@ describe('SidepanelSwitch', () => {
     await wrapper
       .get('button[aria-label="CONVERSATION.SIDEBAR.CONTACT"]')
       .trigger('click');
-    expect(testState.uiSettings.value.is_copilot_panel_open).toBe(true);
+    expect(testState.uiSettings.value.is_copilot_panel_open).toBe(false);
     expect(testState.uiSettings.value.is_contact_sidebar_open).toBe(true);
+
+    await wrapper
+      .get('button[aria-label="CONVERSATION.SIDEBAR.COPILOT"]')
+      .trigger('click');
+    expect(testState.uiSettings.value.is_contact_sidebar_open).toBe(false);
+    expect(testState.uiSettings.value.is_copilot_panel_open).toBe(true);
+    wrapper.unmount();
   });
 });
