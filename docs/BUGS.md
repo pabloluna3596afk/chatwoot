@@ -1,3 +1,16 @@
+### B-NEW-330 - Nueva cita: datos del contacto desde el primer fotograma (2026-12-03)
+
+- **Problema:** el panel omit?a correo y tel?fono al abrir la cita. Aparec?a el formulario sin correo hasta la respuesta de WhatsApp, con un salto de altura y scroll transitorio.
+- **Archivos:** `conversation/ContactPanel.vue`, `conversation/CalendarEventsList.vue` y su spec.
+- **Cambio:** pasar los datos del contacto ya cargado en los defaults existentes de EventModal; el modal compartido con Calendarios conoce el correo desde su primer render.
+- **C?mo probar:** abrir Nueva cita desde una conversaci?n con correo y capturar los primeros fotogramas a 1440?700; no debe mostrarse el bloque sin correo ni el scroll temporal. Verificar adem?s un contacto sin correo y calendario ? Nueva cita.
+
+### B-NEW-331 - Flecha Responder: espacio para la acci?n lateral (2026-12-03)
+
+- **Problema:** overflow-x-clip recortaba los botones con posici?n negativa junto a las burbujas.
+- **Cambio:** cherry-pick de 6163282045, conserva margen negativo y padding lateral sim?tricos en Message.vue.
+- **C?mo probar:** MessageReply.spec.js, temas claro/oscuro, entrantes/salientes, hilo con y sin scroll y ancho de 390 px; comprobar bot?n completo y ausencia de scroll horizontal.
+
 ### B-NEW-329 - Conversaci?n: paneles exclusivos y ancho del hilo (2026-12-03)
 
 - **Problema:** Copilot y contacto pod?an abrirse juntos y comprimir el hilo hasta 140 px.

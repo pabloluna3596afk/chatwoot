@@ -132,6 +132,8 @@ it.each([true, false])(
         conversationId: 9,
         contactId: 7,
         contactName: 'Ana',
+        contactEmail: 'ana@lumbreandina.com',
+        contactPhoneNumber: '+593999888777',
         notifyByDefault,
       },
       global: {
@@ -150,13 +152,21 @@ it.each([true, false])(
         conversationId: 9,
         contactId: 7,
         contactName: 'Ana',
+        contactEmail: 'ana@lumbreandina.com',
+        contactPhoneNumber: '+593999888777',
         sendToContact: notifyByDefault,
       },
     });
     await wrapper.vm.openEvent(events[0]);
     expect(open).toHaveBeenLastCalledWith({
       event: events[0],
-      defaults: { conversationId: 9, contactId: 7, contactName: 'Ana' },
+      defaults: {
+        conversationId: 9,
+        contactId: 7,
+        contactName: 'Ana',
+        contactEmail: 'ana@lumbreandina.com',
+        contactPhoneNumber: '+593999888777',
+      },
     });
     getConversationEvents.mockResolvedValue({ data: { payload: events } });
     await wrapper.vm.refresh();
