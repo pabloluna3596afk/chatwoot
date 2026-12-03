@@ -122,7 +122,7 @@ onMounted(async () => {
   loadTemplateState();
 });
 const refreshTemplates = () => loadTemplateState();
-const description = t('CITAS_SCREEN.DESCRIPTION');
+const description = computed(() => t('CITAS_SCREEN.DESCRIPTION'));
 </script>
 
 <template>
