@@ -1,4 +1,5 @@
 import { initializeCommandBar } from '../superadmin/commandBar';
+import { initializeTabs } from '../superadmin/tabs';
 
 const THEME_STORAGE_KEY = 'super-admin-theme';
 const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -155,43 +156,6 @@ document.addEventListener('formdata', event => {
   const text = event.formData.get('search') || '';
   event.formData.set('search', `${filter}: ${text}`.trim());
 });
-
-const showTab = name => {
-  document.querySelectorAll('[data-tab]').forEach(tab => {
-    tab.setAttribute('aria-selected', String(tab.dataset.tab === name));
-  });
-  document.querySelectorAll('[data-tab-panel]').forEach(panel => {
-    panel.hidden = panel.dataset.tabPanel !== name;
-  });
-  // The page reads this cookie to render with the same tab open, so a reload,
-  // a page change or a form submit does not start on the first tab.
-  const value = encodeURIComponent(`${window.location.pathname}#${name}`);
-  document.cookie = `super_admin_tab=${value}; path=/super_admin; SameSite=Lax`;
-};
-
-const initializeTabs = () => {
-  document
-    .querySelectorAll('[data-tab]')
-    .forEach(tab =>
-      tab.addEventListener('click', () => showTab(tab.dataset.tab))
-    );
-
-  // The browser cannot focus an invalid control on a hidden tab, so it would drop
-  // the submit without a word. Bring that tab forward before it tries.
-  document.addEventListener(
-    'invalid',
-    event => {
-      const control = event.target;
-      const firstInvalid = control.form?.querySelector(
-        'input:invalid, select:invalid, textarea:invalid'
-      );
-      if (control !== firstInvalid) return;
-      const panel = control.closest('[data-tab-panel]');
-      if (panel?.hidden) showTab(panel.dataset.tabPanel);
-    },
-    true
-  );
-};
 
 const initializeFilters = () => {
   document.querySelectorAll('[data-filter-scope]').forEach(scope => {
