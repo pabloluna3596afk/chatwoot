@@ -154,9 +154,10 @@ RSpec.describe 'Calendar Integration API', type: :request do
     end
   end
 
+  malformed_switch_values = ['true', 1, {}, nil]
   %i[send_whatsapp_template send_google_invitation].each do |option|
     it "rejects malformed #{option} switches before writing or contacting Google" do
-      ['true', 1, {}, nil].each do |value|
+      malformed_switch_values.each do |value|
         post "#{base_url}/events", params: event_params(option => value), headers: admin.create_new_auth_token, as: :json
         expect(response).to have_http_status(:unprocessable_entity)
       end

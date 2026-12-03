@@ -13,7 +13,8 @@ RSpec.describe Calendar::CustomerReminders::Dispatcher do
   let(:conversation) { create(:conversation, account: account, inbox: channel.inbox) }
   let(:event) do
     create(:calendar_event, account: account, calendar_connection: create(:calendar_connection, account: account),
-                            conversation: conversation, appointment_status: 'pending_confirmation', start_at: now + 24.hours, created_at: now - 2.days)
+                            conversation: conversation, appointment_status: 'pending_confirmation',
+                            start_at: now + 24.hours, created_at: now - 2.days)
   end
   let(:outgoing) { conversation.messages.outgoing.reorder(:id) }
 

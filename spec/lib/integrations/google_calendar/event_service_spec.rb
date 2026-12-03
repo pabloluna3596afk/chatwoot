@@ -909,10 +909,11 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
       expect(record.reload.appointment_status).to eq('pending_confirmation')
 
       record.update!(start_at: Time.iso8601(slot_start), end_at: Time.iso8601(slot_end))
-      allow(client).to receive(:get_event).and_return(google_event([
+      attendees = [
         { 'email' => 'agenda@example.com', 'organizer' => true, 'responseStatus' => 'accepted' },
         { 'email' => 'ana@example.com', 'responseStatus' => 'needsAction' }
-      ]))
+      ]
+      allow(client).to receive(:get_event).and_return(google_event(attendees))
       service.refresh_invitation_status!(record)
       expect(record.reload.appointment_status).to eq('pending_confirmation')
       expect(record.activities).to be_empty
@@ -932,10 +933,11 @@ RSpec.describe Integrations::GoogleCalendar::EventService do
     it 'does not confirm from another guest when the customer has not accepted' do
       record = local_event(contact: contact, appointment_status: 'pending_confirmation')
       contact.update!(email: 'ana@example.com')
-      allow(client).to receive(:get_event).and_return(google_event([
+      attendees = [
         { 'email' => 'other@example.com', 'responseStatus' => 'accepted' },
         { 'email' => contact.email, 'responseStatus' => 'needsAction' }
-      ]))
+      ]
+      allow(client).to receive(:get_event).and_return(google_event(attendees))
 
       service.refresh_invitation_status!(record)
 
