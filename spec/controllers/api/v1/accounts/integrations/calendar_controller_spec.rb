@@ -173,7 +173,7 @@ RSpec.describe 'Calendar Integration API', type: :request do
                                  headers: admin.create_new_auth_token, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['appointment_status']).to eq(invite ? 'pending_confirmation' : 'confirmed')
+      expect(response.parsed_body.dig('payload', 'appointment_status')).to eq(invite ? 'pending_confirmation' : 'confirmed')
       expect(client).to have_received(:create_event).with(hash_including(attendee_email: invite ? contact.email : nil))
     end
   end
