@@ -1,51 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" overflow="hidden" role="img" aria-labelledby="titulo">
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" overflow="hidden" role="img" aria-labelledby="titulo" data-motifs="40" data-marks="14">
   <title id="titulo">Tienda de ropa · oscuro</title>
   <metadata>Diseño vectorial original. CC0-1.0. Tesela repetible.</metadata>
+  <defs>
+    <path id="percha" d="M17 11a3 3 0 1 1 5 2l-2 2v2L6 26q-3 3 1 3h26q4 0 1-3l-14-9" vector-effect="non-scaling-stroke"/>
+    <path id="camisa" d="M14 10 6 13l-4 8 7 3 3-4v13h16V20l3 4 7-3-4-8-8-3q0 6-6 6t-6-6Z" vector-effect="non-scaling-stroke"/>
+    <path id="bolso" d="M10 15h20l3 16H7l3-16Z m5 4v-7a5 5 0 0 1 10 0v7" vector-effect="non-scaling-stroke"/>
+    <path id="etiqueta" d="M8 12 19 7l15 14-12 12L7 19l1-7Z m8 1a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z m-4 1Q5 17 4 9" vector-effect="non-scaling-stroke"/>
+    <path id="boton" d="M31 20a11 11 0 1 1-22 0 11 11 0 0 1 22 0Z M17 17h.4m5.6 0h.4m-6.4 6h.4m5.6 0h.4" vector-effect="non-scaling-stroke"/>
+    <path id="carrete" d="M12 11h16v3H12v-3Zm0 15h16v3H12v-3Zm3-12v12m10-12v12m-9-8 8-2m-8 6 8-2m3 2q7 0 7 5t-3 5" vector-effect="non-scaling-stroke"/>
+    <path id="mark-plus" d="M20 12v16m-8-8h16" vector-effect="non-scaling-stroke"/>
+    <path id="mark-arc" d="M12 25q6-9 16-9" vector-effect="non-scaling-stroke"/>
+    <path id="mark-ring" d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" vector-effect="non-scaling-stroke"/>
+  </defs>
   <g fill="none" stroke="#c9aedc" opacity="0.16" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M8 12 19 7l15 14-12 12L7 19l1-7Z m8 1a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z m-4 1Q5 17 4 9" transform="translate(4 12) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 12 19 7l15 14-12 12L7 19l1-7Z m8 1a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z m-4 1Q5 17 4 9" transform="translate(4 332) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 12 19 7l15 14-12 12L7 19l1-7Z m8 1a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z m-4 1Q5 17 4 9" transform="translate(388 12) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 12 19 7l15 14-12 12L7 19l1-7Z m8 1a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z m-4 1Q5 17 4 9" transform="translate(388 332) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M31 20a11 11 0 1 1-22 0 11 11 0 0 1 22 0Z M17 17h.4m5.6 0h.4m-6.4 6h.4m5.6 0h.4" transform="translate(88 45) rotate(11) scale(0.775) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M17 11a3 3 0 1 1 5 2l-2 2v2L6 26q-3 3 1 3h26q4 0 1-3l-14-9" transform="translate(168 21) rotate(-6) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M17 11a3 3 0 1 1 5 2l-2 2v2L6 26q-3 3 1 3h26q4 0 1-3l-14-9" transform="translate(168 341) rotate(-6) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M10 15h20l3 16H7l3-16Z m5 4v-7a5 5 0 0 1 10 0v7" transform="translate(271 41) rotate(13) scale(0.825) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M14 10 6 13l-4 8 7 3 3-4v13h16V20l3 4 7-3-4-8-8-3q0 6-6 6t-6-6Z" transform="translate(343 86) rotate(-11) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 11h16v3H12v-3Zm0 15h16v3H12v-3Zm3-12v12m10-12v12m-9-8 8-2m-8 6 8-2m3 2q7 0 7 5t-3 5" transform="translate(42 123) rotate(11) scale(0.875) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 12 19 7l15 14-12 12L7 19l1-7Z m8 1a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z m-4 1Q5 17 4 9" transform="translate(131 111) rotate(-12) scale(1.05) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M14 10 6 13l-4 8 7 3 3-4v13h16V20l3 4 7-3-4-8-8-3q0 6-6 6t-6-6Z" transform="translate(223 95) rotate(8) scale(0.9) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M17 11a3 3 0 1 1 5 2l-2 2v2L6 26q-3 3 1 3h26q4 0 1-3l-14-9" transform="translate(284 153) rotate(-8) scale(1.025) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M31 20a11 11 0 1 1-22 0 11 11 0 0 1 22 0Z M17 17h.4m5.6 0h.4m-6.4 6h.4m5.6 0h.4" transform="translate(12 213) rotate(9) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M31 20a11 11 0 1 1-22 0 11 11 0 0 1 22 0Z M17 17h.4m5.6 0h.4m-6.4 6h.4m5.6 0h.4" transform="translate(396 213) rotate(9) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M10 15h20l3 16H7l3-16Z m5 4v-7a5 5 0 0 1 10 0v7" transform="translate(89 188) rotate(-12) scale(0.9) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 11h16v3H12v-3Zm0 15h16v3H12v-3Zm3-12v12m10-12v12m-9-8 8-2m-8 6 8-2m3 2q7 0 7 5t-3 5" transform="translate(187 175) rotate(7) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M31 20a11 11 0 1 1-22 0 11 11 0 0 1 22 0Z M17 17h.4m5.6 0h.4m-6.4 6h.4m5.6 0h.4" transform="translate(348 233) rotate(-10) scale(0.8) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 12 19 7l15 14-12 12L7 19l1-7Z m8 1a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z m-4 1Q5 17 4 9" transform="translate(47 278) rotate(10) scale(0.925) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M14 10 6 13l-4 8 7 3 3-4v13h16V20l3 4 7-3-4-8-8-3q0 6-6 6t-6-6Z" transform="translate(145 260) rotate(-8) scale(1.025) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M10 15h20l3 16H7l3-16Z m5 4v-7a5 5 0 0 1 10 0v7" transform="translate(229 234) rotate(13) scale(0.825) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 11h16v3H12v-3Zm0 15h16v3H12v-3Zm3-12v12m10-12v12m-9-8 8-2m-8 6 8-2m3 2q7 0 7 5t-3 5" transform="translate(300 284) rotate(-9) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M17 11a3 3 0 1 1 5 2l-2 2v2L6 26q-3 3 1 3h26q4 0 1-3l-14-9" transform="translate(197 316) rotate(8) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M17 11a3 3 0 1 1 5 2l-2 2v2L6 26q-3 3 1 3h26q4 0 1-3l-14-9" transform="translate(197 -4) rotate(8) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(38 62) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(124 48) rotate(0) scale(0.225) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(219 50) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(323 27) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(88 100) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(179 78) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(256 126) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(366 145) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(51 165) rotate(0) scale(0.225) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(142 165) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(236 163) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(322 186) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(50 232) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(114 225) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(185 224) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(272 217) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(96 291) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(249 287) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(356 283) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(126 7) rotate(0) scale(0.15) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <use href="#bolso" transform="translate(151 175) rotate(13) scale(1.1) translate(-20 -20)"/>
+    <use href="#percha" transform="translate(341 26) rotate(13) scale(1.1) translate(-20 -20)"/>
+    <use href="#percha" transform="translate(341 346) rotate(13) scale(1.1) translate(-20 -20)"/>
+    <use href="#camisa" transform="translate(150 23) rotate(-7) scale(1.075) translate(-20 -20)"/>
+    <use href="#camisa" transform="translate(150 343) rotate(-7) scale(1.075) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(301 178) rotate(-15) scale(1) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(52 240) rotate(7) scale(1) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(223 270) rotate(10) scale(1.075) translate(-20 -20)"/>
+    <use href="#camisa" transform="translate(235 97) rotate(-1) scale(1.05) translate(-20 -20)"/>
+    <use href="#percha" transform="translate(65 93) rotate(-6) scale(1.025) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(0 143) rotate(2) scale(1.05) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(384 143) rotate(2) scale(1.05) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(302 269) rotate(6) scale(1.075) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(66 15) rotate(17) scale(0.825) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(66 335) rotate(17) scale(0.825) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(10 292) rotate(-5) scale(0.85) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(394 292) rotate(-5) scale(0.85) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(231 197) rotate(13) scale(0.875) translate(-20 -20)"/>
+    <use href="#camisa" transform="translate(126 272) rotate(0) scale(0.85) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(363 224) rotate(13) scale(0.875) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(-21 224) rotate(13) scale(0.875) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(162 98) rotate(-12) scale(0.95) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(314 88) rotate(10) scale(0.925) translate(-20 -20)"/>
+    <use href="#percha" transform="translate(71 157) rotate(-12) scale(0.875) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(237 23) rotate(6) scale(0.8) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(237 343) rotate(6) scale(0.8) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(374 78) rotate(8) scale(0.85) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(-10 78) rotate(8) scale(0.85) translate(-20 -20)"/>
+    <use href="#percha" transform="translate(198 150) rotate(-9) scale(0.9) translate(-20 -20)"/>
+    <use href="#camisa" transform="translate(105 223) rotate(-3) scale(0.95) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(167 228) rotate(-3) scale(0.8) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(24 196) rotate(-14) scale(0.85) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(408 196) rotate(-14) scale(0.85) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(107 112) rotate(-7) scale(0.825) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(12 21) rotate(15) scale(0.825) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(12 341) rotate(15) scale(0.825) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(396 21) rotate(15) scale(0.825) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(396 341) rotate(15) scale(0.825) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(109 56) rotate(-6) scale(0.95) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(281 18) rotate(8) scale(0.85) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(281 338) rotate(8) scale(0.85) translate(-20 -20)"/>
+    <use href="#camisa" transform="translate(172 289) rotate(1) scale(0.85) translate(-20 -20)"/>
+    <use href="#percha" transform="translate(339 160) rotate(-9) scale(0.9) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(197 52) rotate(12) scale(0.775) translate(-20 -20)"/>
+    <use href="#percha" transform="translate(248 148) rotate(11) scale(0.775) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(48 285) rotate(-5) scale(0.625) translate(-20 -20)"/>
+    <use href="#camisa" transform="translate(262 227) rotate(15) scale(0.75) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(334 243) rotate(-8) scale(0.625) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(361 269) rotate(2) scale(0.65) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(346 303) rotate(1) scale(0.7) translate(-20 -20)"/>
+    <use href="#bolso" transform="translate(346 -17) rotate(1) scale(0.7) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(100 301) rotate(11) scale(0.775) translate(-20 -20)"/>
+    <use href="#etiqueta" transform="translate(100 -19) rotate(11) scale(0.775) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(253 305) rotate(-12) scale(0.75) translate(-20 -20)"/>
+    <use href="#boton" transform="translate(253 -15) rotate(-12) scale(0.75) translate(-20 -20)"/>
+    <use href="#carrete" transform="translate(54 50) rotate(12) scale(0.625) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(85 262) rotate(10) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(196 5) rotate(-15) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(196 325) rotate(-15) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(22 95) rotate(-17) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(284 114) rotate(2) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(340 119) rotate(-9) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(266 55) rotate(6) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(289 54) rotate(6) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(361 107) rotate(-9) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(44 130) rotate(-11) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(284 141) rotate(5) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(12 254) rotate(-6) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(63 191) rotate(9) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(200 219) rotate(10) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(315 134) rotate(3) scale(0.175) translate(-20 -20)"/>
   </g>
 </svg>

@@ -1,12 +1,4 @@
 import catalog from 'dashboard/assets/images/chat/catalog/themes.json';
-import comunicacionLight from 'dashboard/assets/images/chat/tiles/comunicacion-light.svg';
-import comunicacionDark from 'dashboard/assets/images/chat/tiles/comunicacion-dark.svg';
-import corazonesLight from 'dashboard/assets/images/chat/tiles/corazones-light.svg';
-import corazonesDark from 'dashboard/assets/images/chat/tiles/corazones-dark.svg';
-import estudioLight from 'dashboard/assets/images/chat/tiles/estudio-light.svg';
-import estudioDark from 'dashboard/assets/images/chat/tiles/estudio-dark.svg';
-import doodlesLight from 'dashboard/assets/images/chat/tiles/doodles-light.svg';
-import doodlesDark from 'dashboard/assets/images/chat/tiles/doodles-dark.svg';
 
 const DEFAULT_CHAT_CANVAS = 'comunicacion';
 const DEFAULT_CHAT_CANVAS_COLOR = 'original';
@@ -16,9 +8,6 @@ const LEGACY_CHAT_CANVAS = {
   shapes: 'corazones',
   arrows: 'estudio',
 };
-
-const LEGACY_BACKGROUND = { light: '#EAE3D8', dark: '#0B141A' };
-const LEGACY_TILE_SIZE = { width: 340, height: 340 };
 
 // Each palette has a base color and a second stop for the gradient canvas.
 const CHAT_CANVAS_COLORS = {
@@ -51,7 +40,7 @@ const catalogAssets = import.meta.glob('../assets/images/chat/catalog/*.svg', {
   import: 'default',
 });
 
-const catalogThemes = Object.fromEntries(
+const CHAT_CANVAS_THEMES = Object.fromEntries(
   catalog.themes.map(({ id, kind, bg, gradientEnd }) => [
     id,
     {
@@ -70,31 +59,6 @@ const catalogThemes = Object.fromEntries(
     },
   ])
 );
-
-const CHAT_CANVAS_THEMES = {
-  plain: { bg: LEGACY_BACKGROUND },
-  comunicacion: {
-    bg: LEGACY_BACKGROUND,
-    tileSize: LEGACY_TILE_SIZE,
-    tiles: { light: comunicacionLight, dark: comunicacionDark },
-  },
-  ...catalogThemes,
-  corazones: {
-    bg: LEGACY_BACKGROUND,
-    tileSize: LEGACY_TILE_SIZE,
-    tiles: { light: corazonesLight, dark: corazonesDark },
-  },
-  estudio: {
-    bg: LEGACY_BACKGROUND,
-    tileSize: LEGACY_TILE_SIZE,
-    tiles: { light: estudioLight, dark: estudioDark },
-  },
-  doodles: {
-    bg: LEGACY_BACKGROUND,
-    tileSize: LEGACY_TILE_SIZE,
-    tiles: { light: doodlesLight, dark: doodlesDark },
-  },
-};
 
 export const CHAT_CANVAS_IDS = Object.keys(CHAT_CANVAS_THEMES);
 export const CHAT_CANVAS_COLOR_IDS = Object.keys(CHAT_CANVAS_COLORS);

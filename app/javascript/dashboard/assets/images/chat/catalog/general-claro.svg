@@ -1,51 +1,84 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" overflow="hidden" role="img" aria-labelledby="titulo">
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" overflow="hidden" role="img" aria-labelledby="titulo" data-motifs="40" data-marks="14">
   <title id="titulo">General · claro</title>
   <metadata>Diseño vectorial original. CC0-1.0. Tesela repetible.</metadata>
+  <defs>
+    <path id="dialogo" d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" vector-effect="non-scaling-stroke"/>
+    <path id="sobre" d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" vector-effect="non-scaling-stroke"/>
+    <path id="papel" d="M5 19 35 7 27 34l-8-11-14-4Z M19 23 32 10" vector-effect="non-scaling-stroke"/>
+    <path id="faro" d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" vector-effect="non-scaling-stroke"/>
+    <path id="pin" d="M31 17c0 8-11 17-11 17S9 25 9 17a11 11 0 0 1 22 0Z M24 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" vector-effect="non-scaling-stroke"/>
+    <path id="sol" d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z M20 7v3m0 20v3M7 20h3m20 0h3M11 11l2 2m14 14 2 2m0-18-2 2M13 27l-2 2" vector-effect="non-scaling-stroke"/>
+    <path id="mark-plus" d="M20 12v16m-8-8h16" vector-effect="non-scaling-stroke"/>
+    <path id="mark-arc" d="M12 25q6-9 16-9" vector-effect="non-scaling-stroke"/>
+    <path id="mark-ring" d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" vector-effect="non-scaling-stroke"/>
+  </defs>
   <g fill="none" stroke="#47687a" opacity="0.17" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(4 12) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(4 332) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(388 12) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(388 332) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" transform="translate(88 45) rotate(11) scale(0.775) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(168 21) rotate(-6) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(168 341) rotate(-6) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z M20 7v3m0 20v3M7 20h3m20 0h3M11 11l2 2m14 14 2 2m0-18-2 2M13 27l-2 2" transform="translate(271 41) rotate(13) scale(0.825) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M31 17c0 8-11 17-11 17S9 25 9 17a11 11 0 0 1 22 0Z M24 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" transform="translate(343 86) rotate(-11) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M5 19 35 7 27 34l-8-11-14-4Z M19 23 32 10" transform="translate(42 123) rotate(11) scale(0.875) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(131 111) rotate(-12) scale(1.05) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M31 17c0 8-11 17-11 17S9 25 9 17a11 11 0 0 1 22 0Z M24 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" transform="translate(223 95) rotate(8) scale(0.9) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(284 153) rotate(-8) scale(1.025) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" transform="translate(12 213) rotate(9) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" transform="translate(396 213) rotate(9) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z M20 7v3m0 20v3M7 20h3m20 0h3M11 11l2 2m14 14 2 2m0-18-2 2M13 27l-2 2" transform="translate(89 188) rotate(-12) scale(0.9) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M5 19 35 7 27 34l-8-11-14-4Z M19 23 32 10" transform="translate(187 175) rotate(7) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" transform="translate(348 233) rotate(-10) scale(0.8) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(47 278) rotate(10) scale(0.925) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M31 17c0 8-11 17-11 17S9 25 9 17a11 11 0 0 1 22 0Z M24 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" transform="translate(145 260) rotate(-8) scale(1.025) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z M20 7v3m0 20v3M7 20h3m20 0h3M11 11l2 2m14 14 2 2m0-18-2 2M13 27l-2 2" transform="translate(229 234) rotate(13) scale(0.825) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M5 19 35 7 27 34l-8-11-14-4Z M19 23 32 10" transform="translate(300 284) rotate(-9) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(197 316) rotate(8) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(197 -4) rotate(8) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(38 62) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(124 48) rotate(0) scale(0.225) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(219 50) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(323 27) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(88 100) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(179 78) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(256 126) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(366 145) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(51 165) rotate(0) scale(0.225) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(142 165) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(236 163) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(322 186) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(50 232) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(114 225) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(185 224) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(272 217) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(96 291) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(249 287) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M20 7v26M7 20h26" transform="translate(356 283) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
-    <path d="M12 25q6-9 16-9" transform="translate(126 7) rotate(0) scale(0.15) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <use href="#faro" transform="translate(294 41) rotate(8) scale(1.05) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(100 164) rotate(3) scale(1.05) translate(-20 -20)"/>
+    <use href="#dialogo" transform="translate(265 207) rotate(-2) scale(1.1) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(111 11) rotate(6) scale(1) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(111 331) rotate(6) scale(1) translate(-20 -20)"/>
+    <use href="#pin" transform="translate(3 278) rotate(-6) scale(1.075) translate(-20 -20)"/>
+    <use href="#pin" transform="translate(387 278) rotate(-6) scale(1.075) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(355 132) rotate(2) scale(1.05) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(-29 132) rotate(2) scale(1.05) translate(-20 -20)"/>
+    <use href="#dialogo" transform="translate(195 139) rotate(-8) scale(1.05) translate(-20 -20)"/>
+    <use href="#faro" transform="translate(204 284) rotate(5) scale(1.025) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(29 68) rotate(10) scale(1.05) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(413 68) rotate(10) scale(1.05) translate(-20 -20)"/>
+    <use href="#pin" transform="translate(74 242) rotate(0) scale(1) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(205 43) rotate(1) scale(0.925) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(251 98) rotate(12) scale(0.925) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(292 291) rotate(4) scale(0.825) translate(-20 -20)"/>
+    <use href="#faro" transform="translate(161 217) rotate(9) scale(0.875) translate(-20 -20)"/>
+    <use href="#dialogo" transform="translate(374 200) rotate(14) scale(0.9) translate(-20 -20)"/>
+    <use href="#dialogo" transform="translate(-10 200) rotate(14) scale(0.9) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(343 9) rotate(-8) scale(0.95) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(343 329) rotate(-8) scale(0.95) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(96 84) rotate(3) scale(0.925) translate(-20 -20)"/>
+    <use href="#pin" transform="translate(33 147) rotate(-2) scale(0.95) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(322 191) rotate(-8) scale(0.8) translate(-20 -20)"/>
+    <use href="#faro" transform="translate(245 1) rotate(13) scale(0.825) translate(-20 -20)"/>
+    <use href="#faro" transform="translate(245 321) rotate(13) scale(0.825) translate(-20 -20)"/>
+    <use href="#dialogo" transform="translate(327 244) rotate(13) scale(0.925) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(45 0) rotate(4) scale(0.825) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(45 320) rotate(4) scale(0.825) translate(-20 -20)"/>
+    <use href="#pin" transform="translate(152 80) rotate(2) scale(0.825) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(209 199) rotate(16) scale(0.825) translate(-20 -20)"/>
+    <use href="#faro" transform="translate(345 64) rotate(-15) scale(0.95) translate(-20 -20)"/>
+    <use href="#pin" transform="translate(279 146) rotate(0) scale(0.95) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(117 282) rotate(6) scale(0.875) translate(-20 -20)"/>
+    <use href="#dialogo" transform="translate(163 5) rotate(-11) scale(0.925) translate(-20 -20)"/>
+    <use href="#dialogo" transform="translate(163 325) rotate(-11) scale(0.925) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(253 257) rotate(4) scale(0.825) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(130 120) rotate(14) scale(0.95) translate(-20 -20)"/>
+    <use href="#dialogo" transform="translate(247 50) rotate(-2) scale(0.675) translate(-20 -20)"/>
+    <use href="#pin" transform="translate(306 102) rotate(-9) scale(0.625) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(64 201) rotate(11) scale(0.725) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(68 287) rotate(-6) scale(0.75) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(162 271) rotate(10) scale(0.75) translate(-20 -20)"/>
+    <use href="#faro" transform="translate(117 230) rotate(11) scale(0.725) translate(-20 -20)"/>
+    <use href="#faro" transform="translate(66 38) rotate(-8) scale(0.65) translate(-20 -20)"/>
+    <use href="#sobre" transform="translate(83 121) rotate(3) scale(0.625) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(13 232) rotate(4) scale(0.675) translate(-20 -20)"/>
+    <use href="#papel" transform="translate(397 232) rotate(4) scale(0.675) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(1 21) rotate(-3) scale(0.675) translate(-20 -20)"/>
+    <use href="#sol" transform="translate(385 21) rotate(-3) scale(0.675) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(148 167) rotate(-4) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(207 99) rotate(-14) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(135 48) rotate(-8) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(290 253) rotate(1) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(346 275) rotate(3) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(378 93) rotate(5) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(-6 93) rotate(5) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(291 78) rotate(1) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(216 242) rotate(0) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(185 71) rotate(-14) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(223 164) rotate(6) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(136 191) rotate(-17) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(28 109) rotate(13) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(25 185) rotate(-7) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(167 46) rotate(-7) scale(0.15) translate(-20 -20)"/>
   </g>
 </svg>

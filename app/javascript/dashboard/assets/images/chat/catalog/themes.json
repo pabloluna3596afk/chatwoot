@@ -5,6 +5,21 @@
   },
   "themes": [
     {
+      "id": "plain",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    },
+    {
+      "id": "comunicacion",
+      "kind": "tile",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    },
+    {
       "id": "general",
       "kind": "tile",
       "bg": {
@@ -76,6 +91,30 @@
       "gradientEnd": {
         "light": "#e9f0eb",
         "dark": "#212b29"
+      }
+    },
+    {
+      "id": "corazones",
+      "kind": "tile",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    },
+    {
+      "id": "estudio",
+      "kind": "tile",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    },
+    {
+      "id": "doodles",
+      "kind": "tile",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
       }
     }
   ]
