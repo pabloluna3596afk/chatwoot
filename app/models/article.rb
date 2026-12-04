@@ -143,6 +143,10 @@ class Article < ApplicationRecord
     category.present? ? category.locale : locale
   end
 
+  def noindex?
+    meta.is_a?(Hash) && meta['noindex'] == true
+  end
+
   def draft!
     update(status: :draft)
   end

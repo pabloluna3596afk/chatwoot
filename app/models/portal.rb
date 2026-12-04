@@ -67,7 +67,7 @@ class Portal < ApplicationRecord
 
   # TODO: 'website_token' is an unused reserved key; remove with a migration that scrubs it from existing portals' config
   CONFIG_JSON_KEYS = %w[allowed_locales default_locale draft_locales website_token social_profiles layout
-                        locale_translations popular_content analytics].freeze
+                        locale_translations popular_content analytics disable_search_indexing].freeze
 
   def analytics
     value = config_value('analytics')
@@ -77,6 +77,43 @@ class Portal < ApplicationRecord
   # Reader per analytics id (e.g. portal.ga4_measurement_id) so the snippet partials stay simple.
   ANALYTICS_CONFIG_FORMATS.each_key do |key|
     define_method(key) { analytics[key].presence }
+  end
+
+  def help_center_url
+    root = help_center_root
+    return if root.blank?
+
+    uri = URI.parse(root)
+    return unless valid_help_center_root?(uri)
+
+    uri.path = ''
+    uri.to_s.chomp('/')
+  rescue URI::InvalidURIError
+    nil
+  end
+
+  def help_center_root
+    return "https://#{custom_domain}" if custom_domain.present? && custom_domain.match?(/\A[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\z/i)
+    return if custom_domain.present?
+
+    ChatwootApp.help_center_root.presence || ENV['FRONTEND_URL'].presence
+  end
+
+  def valid_help_center_root?(uri)
+    uri.is_a?(URI::HTTP) && uri.host.present? && uri.userinfo.nil? && uri.query.nil? && uri.fragment.nil? && uri.path.in?(['', '/'])
+  end
+
+  def search_indexing_disabled?
+    config_value('disable_search_indexing') == true
+  end
+
+  def search_indexable_articles
+    return [] if search_indexing_disabled? || help_center_url.blank?
+
+    published = articles.published.left_joins(:category)
+    public_locale_articles = published.where(categories: { locale: public_locale_codes })
+                                      .or(published.where(category_id: nil, locale: public_locale_codes))
+    public_locale_articles.reject(&:noindex?)
   end
 
   # Max number of recommended categories/articles shown per locale.

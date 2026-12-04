@@ -7,6 +7,7 @@ class Public::Api::V1::Portals::SearchController < Public::Api::V1::Portals::Bas
   layout 'portal'
 
   def index
+    response.headers['X-Robots-Tag'] = 'noindex'
     @query = params[:query].to_s.strip
     @articles = @portal.articles.published.includes(:category).where(locale: params[:locale])
 
