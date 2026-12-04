@@ -1,0 +1,121 @@
+{
+  "tile": {
+    "width": 384,
+    "height": 320
+  },
+  "themes": [
+    {
+      "id": "plain",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    },
+    {
+      "id": "comunicacion",
+      "kind": "tile",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    },
+    {
+      "id": "general",
+      "kind": "tile",
+      "bg": {
+        "light": "#edf3f6",
+        "dark": "#1b242d"
+      }
+    },
+    {
+      "id": "salud-dental",
+      "kind": "tile",
+      "bg": {
+        "light": "#edf5f3",
+        "dark": "#1a2929"
+      }
+    },
+    {
+      "id": "restaurante",
+      "kind": "tile",
+      "bg": {
+        "light": "#f8f0e7",
+        "dark": "#2a231f"
+      }
+    },
+    {
+      "id": "tienda-ropa",
+      "kind": "tile",
+      "bg": {
+        "light": "#f4eff8",
+        "dark": "#282231"
+      }
+    },
+    {
+      "id": "servicios-oficina",
+      "kind": "tile",
+      "bg": {
+        "light": "#edf1f7",
+        "dark": "#1d2633"
+      }
+    },
+    {
+      "id": "belleza",
+      "kind": "tile",
+      "bg": {
+        "light": "#f8eef1",
+        "dark": "#2c222a"
+      }
+    },
+    {
+      "id": "educacion",
+      "kind": "tile",
+      "bg": {
+        "light": "#f1f4e9",
+        "dark": "#252921"
+      }
+    },
+    {
+      "id": "liso",
+      "bg": {
+        "light": "#edf1f4",
+        "dark": "#222831"
+      }
+    },
+    {
+      "id": "degradado",
+      "bg": {
+        "light": "#eff4f7",
+        "dark": "#202a34"
+      },
+      "gradientEnd": {
+        "light": "#e9f0eb",
+        "dark": "#212b29"
+      }
+    },
+    {
+      "id": "corazones",
+      "kind": "tile",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    },
+    {
+      "id": "estudio",
+      "kind": "tile",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    },
+    {
+      "id": "doodles",
+      "kind": "tile",
+      "bg": {
+        "light": "#EAE3D8",
+        "dark": "#0B141A"
+      }
+    }
+  ]
+}

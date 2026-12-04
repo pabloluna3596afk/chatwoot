@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" overflow="hidden" role="img" aria-labelledby="titulo" data-motifs="40" data-marks="14">
+  <title id="titulo">Belleza · oscuro</title>
+  <metadata>Diseño vectorial original. CC0-1.0. Tesela repetible.</metadata>
+  <defs>
+    <path id="ramo" d="M17 34c3-8 6-15 12-23m-8 12c-7 2-11-2-12-8 6-1 11 2 12 8Zm5-7c-4-6-1-10 3-13 4 5 2 9-3 13Zm-6 12c5 3 11 2 14-3-6-3-11 0-14 3Z" vector-effect="non-scaling-stroke"/>
+    <path id="esmalte" d="M16 8h8v9h-8Z m-1 9h10l5 7v7q0 2-2 2H12q-2 0-2-2v-7l5-7Z m1 9h8" vector-effect="non-scaling-stroke"/>
+    <path id="peine" d="M8 11h24q2 0 2 2v3q0 2-2 2H8q-2 0-2-2v-3q0-2 2-2Z m1 7v10m4-10v8m4-8v10m4-10v8m4-8v10m4-10v8m4-8v10" vector-effect="non-scaling-stroke"/>
+    <path id="gota" d="M20 7c3 6 10 12 10 18a10 10 0 0 1-20 0c0-6 7-12 10-18Zm-5 19q1 4 5 4" vector-effect="non-scaling-stroke"/>
+    <path id="espejo" d="M28 15a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-6 8v9q0 2-2 2t-2-2v-9m5-13-6 6m8-2-3 3" vector-effect="non-scaling-stroke"/>
+    <path id="lazo" d="M18 19c-6-7-12-8-12-2v6c0 6 6 5 12-2m4-2c6-7 12-8 12-2v6c0 6-6 5-12-2m-4-3h4v4h-4Zm1 4-5 10m7-10 5 10" vector-effect="non-scaling-stroke"/>
+    <path id="mark-plus" d="M20 12v16m-8-8h16" vector-effect="non-scaling-stroke"/>
+    <path id="mark-arc" d="M12 25q6-9 16-9" vector-effect="non-scaling-stroke"/>
+    <path id="mark-ring" d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" vector-effect="non-scaling-stroke"/>
+  </defs>
+  <g fill="none" stroke="#d3a5ba" opacity="0.16" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#esmalte" transform="translate(281 271) rotate(-5) scale(1.025) translate(-20 -20)"/>
+    <use href="#lazo" transform="translate(96 76) rotate(-4) scale(1) translate(-20 -20)"/>
+    <use href="#espejo" transform="translate(260 114) rotate(-6) scale(1.1) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(121 238) rotate(11) scale(1.025) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(362 45) rotate(5) scale(1) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(-22 45) rotate(5) scale(1) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(381 197) rotate(10) scale(1.075) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(-3 197) rotate(10) scale(1.075) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(190 182) rotate(8) scale(1) translate(-20 -20)"/>
+    <use href="#esmalte" transform="translate(192 299) rotate(14) scale(1) translate(-20 -20)"/>
+    <use href="#esmalte" transform="translate(192 -21) rotate(14) scale(1) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(9 284) rotate(6) scale(1.025) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(393 284) rotate(6) scale(1.025) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(81 308) rotate(16) scale(1) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(81 -12) rotate(16) scale(1) translate(-20 -20)"/>
+    <use href="#lazo" transform="translate(74 153) rotate(-7) scale(0.8) translate(-20 -20)"/>
+    <use href="#espejo" transform="translate(224 47) rotate(-6) scale(0.825) translate(-20 -20)"/>
+    <use href="#lazo" transform="translate(287 192) rotate(-8) scale(0.875) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(171 101) rotate(-3) scale(0.95) translate(-20 -20)"/>
+    <use href="#espejo" transform="translate(364 121) rotate(17) scale(0.925) translate(-20 -20)"/>
+    <use href="#espejo" transform="translate(-20 121) rotate(17) scale(0.925) translate(-20 -20)"/>
+    <use href="#esmalte" transform="translate(155 40) rotate(-1) scale(0.875) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(33 77) rotate(3) scale(0.95) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(288 22) rotate(-17) scale(0.825) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(288 342) rotate(-17) scale(0.825) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(132 161) rotate(-7) scale(0.8) translate(-20 -20)"/>
+    <use href="#espejo" transform="translate(206 236) rotate(-5) scale(0.85) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(335 253) rotate(-9) scale(0.9) translate(-20 -20)"/>
+    <use href="#lazo" transform="translate(323 154) rotate(-3) scale(0.875) translate(-20 -20)"/>
+    <use href="#esmalte" transform="translate(314 96) rotate(-16) scale(0.925) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(49 227) rotate(-10) scale(0.95) translate(-20 -20)"/>
+    <use href="#esmalte" transform="translate(133 293) rotate(-11) scale(0.925) translate(-20 -20)"/>
+    <use href="#esmalte" transform="translate(133 -27) rotate(-11) scale(0.925) translate(-20 -20)"/>
+    <use href="#espejo" transform="translate(352 312) rotate(-11) scale(0.825) translate(-20 -20)"/>
+    <use href="#espejo" transform="translate(352 -8) rotate(-11) scale(0.825) translate(-20 -20)"/>
+    <use href="#lazo" transform="translate(56 30) rotate(11) scale(0.9) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(245 316) rotate(-9) scale(0.9) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(245 -4) rotate(-9) scale(0.9) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(238 166) rotate(-5) scale(0.875) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(274 63) rotate(11) scale(0.95) translate(-20 -20)"/>
+    <use href="#lazo" transform="translate(28 125) rotate(-4) scale(0.725) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(380 242) rotate(7) scale(0.65) translate(-20 -20)"/>
+    <use href="#ramo" transform="translate(-4 242) rotate(7) scale(0.65) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(75 263) rotate(-8) scale(0.75) translate(-20 -20)"/>
+    <use href="#esmalte" transform="translate(34 171) rotate(-7) scale(0.775) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(205 140) rotate(15) scale(0.675) translate(-20 -20)"/>
+    <use href="#espejo" transform="translate(95 27) rotate(-3) scale(0.625) translate(-20 -20)"/>
+    <use href="#peine" transform="translate(253 213) rotate(-7) scale(0.725) translate(-20 -20)"/>
+    <use href="#lazo" transform="translate(236 274) rotate(-16) scale(0.675) translate(-20 -20)"/>
+    <use href="#gota" transform="translate(86 203) rotate(13) scale(0.625) translate(-20 -20)"/>
+    <use href="#esmalte" transform="translate(146 196) rotate(0) scale(0.625) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(336 200) rotate(10) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(167 262) rotate(16) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(23 14) rotate(11) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(373 157) rotate(-4) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(116 119) rotate(-17) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(155 3) rotate(15) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(155 323) rotate(15) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(319 291) rotate(-17) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(209 109) rotate(-12) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(166 234) rotate(17) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(323 46) rotate(3) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(87 118) rotate(15) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(374 81) rotate(-6) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(1 2) rotate(17) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(1 322) rotate(17) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(385 2) rotate(17) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(385 322) rotate(17) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(188 59) rotate(-4) scale(0.15) translate(-20 -20)"/>
+  </g>
+</svg>

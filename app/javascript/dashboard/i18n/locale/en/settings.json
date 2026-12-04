@@ -54,9 +54,19 @@
         },
         "CHAT_CANVAS": {
           "TITLE": "Chat background",
-          "NOTE": "Choose a subtle background pattern for the conversation panel. This applies to all inboxes.",
+          "NOTE": "Choose a chat background for your conversations across all inboxes. Only you can see it.",
           "UPDATE_SUCCESS": "Your chat background has been updated successfully",
           "UPDATE_ERROR": "There is an error while updating the chat background, please try again",
+          "COLOR_TITLE": "Background color",
+          "PATTERN_TITLE": "Pattern",
+          "COLORS": {
+            "ORIGINAL": "Original",
+            "SAND": "Sand",
+            "MINT": "Mint",
+            "SOFT_BLUE": "Soft blue",
+            "LAVENDER": "Lavender",
+            "GRAY": "Gray"
+          },
           "OPTIONS": {
             "COMUNICACION": {
               "LABEL": "Communication",
@@ -75,8 +85,44 @@
               "DESCRIPTION": "Cloud, moon, bolt, coffee."
             },
             "PLAIN": {
-              "LABEL": "Plain",
-              "DESCRIPTION": "Solid color, no pattern."
+              "LABEL": "No background",
+              "DESCRIPTION": "The standard chat surface without a pattern."
+            },
+            "GENERAL": {
+              "LABEL": "General",
+              "DESCRIPTION": "Messages, landmarks, and small everyday details."
+            },
+            "SALUD_DENTAL": {
+              "LABEL": "Dental care",
+              "DESCRIPTION": "Teeth, dental tools, and appointment reminders."
+            },
+            "RESTAURANTE": {
+              "LABEL": "Restaurant",
+              "DESCRIPTION": "Coffee, bread, and kitchen utensils."
+            },
+            "TIENDA_ROPA": {
+              "LABEL": "Clothing store",
+              "DESCRIPTION": "Clothes, hangers, and accessories."
+            },
+            "SERVICIOS_OFICINA": {
+              "LABEL": "Office services",
+              "DESCRIPTION": "Notebooks, folders, and office supplies."
+            },
+            "BELLEZA": {
+              "LABEL": "Beauty",
+              "DESCRIPTION": "Personal care and styling details."
+            },
+            "EDUCACION": {
+              "LABEL": "Education",
+              "DESCRIPTION": "Books, pencils, and school supplies."
+            },
+            "LISO": {
+              "LABEL": "Solid color",
+              "DESCRIPTION": "A soft, even color."
+            },
+            "DEGRADADO": {
+              "LABEL": "Gradient",
+              "DESCRIPTION": "A gradual blend of two soft colors."
             }
           }
         },

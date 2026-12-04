@@ -1,89 +1,67 @@
-import comunicacionLight from 'dashboard/assets/images/chat/tiles/comunicacion-light.svg';
-import comunicacionDark from 'dashboard/assets/images/chat/tiles/comunicacion-dark.svg';
-import corazonesLight from 'dashboard/assets/images/chat/tiles/corazones-light.svg';
-import corazonesDark from 'dashboard/assets/images/chat/tiles/corazones-dark.svg';
-import estudioLight from 'dashboard/assets/images/chat/tiles/estudio-light.svg';
-import estudioDark from 'dashboard/assets/images/chat/tiles/estudio-dark.svg';
-import doodlesLight from 'dashboard/assets/images/chat/tiles/doodles-light.svg';
-import doodlesDark from 'dashboard/assets/images/chat/tiles/doodles-dark.svg';
+import catalog from 'dashboard/assets/images/chat/catalog/themes.json';
 
-import previewComunicacion from 'dashboard/assets/images/chat/previews/comunicacion-light.svg';
-import previewComunicacionDark from 'dashboard/assets/images/chat/previews/comunicacion-dark.svg';
-import previewCorazones from 'dashboard/assets/images/chat/previews/corazones-light.svg';
-import previewCorazonesDark from 'dashboard/assets/images/chat/previews/corazones-dark.svg';
-import previewEstudio from 'dashboard/assets/images/chat/previews/estudio-light.svg';
-import previewEstudioDark from 'dashboard/assets/images/chat/previews/estudio-dark.svg';
-import previewDoodles from 'dashboard/assets/images/chat/previews/doodles-light.svg';
-import previewDoodlesDark from 'dashboard/assets/images/chat/previews/doodles-dark.svg';
-import previewPlain from 'dashboard/assets/images/chat/previews/plain-light.svg';
-import previewPlainDark from 'dashboard/assets/images/chat/previews/plain-dark.svg';
+const DEFAULT_CHAT_CANVAS = 'comunicacion';
+const DEFAULT_CHAT_CANVAS_COLOR = 'original';
 
-export const DEFAULT_CHAT_CANVAS = 'comunicacion';
-
-export const CHAT_CANVAS_IDS = [
-  'comunicacion',
-  'corazones',
-  'estudio',
-  'doodles',
-  'plain',
-];
-
-/** Map previous ui_settings.chat_canvas values → new ids */
 const LEGACY_CHAT_CANVAS = {
   classic: 'comunicacion',
   shapes: 'corazones',
   arrows: 'estudio',
 };
 
-const WA_BG = {
-  light: '#EAE3D8',
-  dark: '#0B141A',
-};
-
-const TILE_SIZE = '340px';
-
-export const CHAT_CANVAS_THEMES = {
-  comunicacion: {
-    id: 'comunicacion',
-    bg: WA_BG,
-    tiles: { light: comunicacionLight, dark: comunicacionDark },
-    preview: previewComunicacion,
-    previewDark: previewComunicacionDark,
-    tileSize: TILE_SIZE,
+// Each palette has a base color and a second stop for the gradient canvas.
+const CHAT_CANVAS_COLORS = {
+  original: null,
+  sand: {
+    light: ['#f4eee4', '#f0e3ce'],
+    dark: ['#29241f', '#33291f'],
   },
-  corazones: {
-    id: 'corazones',
-    bg: WA_BG,
-    tiles: { light: corazonesLight, dark: corazonesDark },
-    preview: previewCorazones,
-    previewDark: previewCorazonesDark,
-    tileSize: TILE_SIZE,
+  mint: {
+    light: ['#e8f3ed', '#dceee4'],
+    dark: ['#1a2a26', '#20362e'],
   },
-  estudio: {
-    id: 'estudio',
-    bg: WA_BG,
-    tiles: { light: estudioLight, dark: estudioDark },
-    preview: previewEstudio,
-    previewDark: previewEstudioDark,
-    tileSize: TILE_SIZE,
+  'soft-blue': {
+    light: ['#eaf1f8', '#dfeaf6'],
+    dark: ['#1b2837', '#243549'],
   },
-  doodles: {
-    id: 'doodles',
-    bg: WA_BG,
-    tiles: { light: doodlesLight, dark: doodlesDark },
-    preview: previewDoodles,
-    previewDark: previewDoodlesDark,
-    tileSize: TILE_SIZE,
+  lavender: {
+    light: ['#f1edf8', '#e9e0f3'],
+    dark: ['#2a2434', '#342940'],
   },
-  plain: {
-    id: 'plain',
-    bg: WA_BG,
-    tiles: null,
-    preview: previewPlain,
-    previewDark: previewPlainDark,
-    tileSize: TILE_SIZE,
+  gray: {
+    light: ['#edf0f2', '#e2e7eb'],
+    dark: ['#24282d', '#2e353d'],
   },
 };
+
+const catalogAssets = import.meta.glob('../assets/images/chat/catalog/*.svg', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
+const CHAT_CANVAS_THEMES = Object.fromEntries(
+  catalog.themes.map(({ id, kind, bg, gradientEnd }) => [
+    id,
+    {
+      bg,
+      gradientEnd,
+      ...(kind === 'tile' && {
+        tileSize: catalog.tile,
+        tiles: {
+          light:
+            catalogAssets['../assets/images/chat/catalog/' + id + '-claro.svg'],
+          dark: catalogAssets[
+            '../assets/images/chat/catalog/' + id + '-oscuro.svg'
+          ],
+        },
+      }),
+    },
+  ])
+);
+
+export const CHAT_CANVAS_IDS = Object.keys(CHAT_CANVAS_THEMES);
+export const CHAT_CANVAS_COLOR_IDS = Object.keys(CHAT_CANVAS_COLORS);
 
 /** Bubble colors shared across all canvases (WhatsApp-style). */
 export const CHAT_SKIN = {
@@ -99,27 +77,50 @@ export function resolveChatCanvasId(canvasId) {
   return DEFAULT_CHAT_CANVAS;
 }
 
-export function chatPanelStyle(isDark, canvasId = DEFAULT_CHAT_CANVAS) {
-  const theme =
-    CHAT_CANVAS_THEMES[resolveChatCanvasId(canvasId)] ||
-    CHAT_CANVAS_THEMES[DEFAULT_CHAT_CANVAS];
-  const bg = isDark ? theme.bg.dark : theme.bg.light;
+export function resolveChatCanvasColorId(colorId) {
+  return CHAT_CANVAS_COLOR_IDS.includes(colorId)
+    ? colorId
+    : DEFAULT_CHAT_CANVAS_COLOR;
+}
 
-  if (!theme.tiles) {
-    return { backgroundColor: bg };
+export function getChatCanvasAppearance(isDark, canvasId, colorId) {
+  const theme = CHAT_CANVAS_THEMES[resolveChatCanvasId(canvasId)];
+  const mode = isDark ? 'dark' : 'light';
+  const colors = CHAT_CANVAS_COLORS[resolveChatCanvasColorId(colorId)]?.[mode];
+  return {
+    color: colors?.[0] ?? theme.bg[mode],
+    tile: theme.tiles?.[mode],
+    tileSize: theme.tileSize,
+    gradientEnd: theme.gradientEnd && (colors?.[1] ?? theme.gradientEnd[mode]),
+  };
+}
+
+export function chatPanelStyle(isDark, canvasId, colorId) {
+  const { color, tile, tileSize, gradientEnd } = getChatCanvasAppearance(
+    isDark,
+    canvasId,
+    colorId
+  );
+  const backgroundColor = color;
+
+  if (gradientEnd) {
+    return {
+      backgroundColor,
+      backgroundImage:
+        'linear-gradient(to bottom right, ' + color + ', ' + gradientEnd + ')',
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: '100% 100%',
+    };
   }
 
-  const tile = isDark ? theme.tiles.dark : theme.tiles.light;
-  // Guard if a build still inlines SVGs as data-URLs (Vite # truncation).
-  const safeTile =
-    typeof tile === 'string' && tile.startsWith('data:')
-      ? tile.replace(/#/g, '%23')
-      : tile;
+  if (!tile) return { backgroundColor };
+  // Keep CSS URLs valid if a build inlines SVGs as data URLs.
+  const safeTile = tile.startsWith('data:') ? tile.replace(/#/g, '%23') : tile;
 
   return {
-    backgroundColor: bg,
-    backgroundImage: `url("${safeTile}")`,
+    backgroundColor,
+    backgroundImage: 'url("' + safeTile + '")',
     backgroundRepeat: 'repeat',
-    backgroundSize: theme.tileSize,
+    backgroundSize: tileSize.width + 'px ' + tileSize.height + 'px',
   };
 }

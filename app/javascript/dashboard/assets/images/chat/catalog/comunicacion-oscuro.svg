@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" overflow="hidden" role="img" aria-labelledby="titulo" data-motifs="40" data-marks="14">
+  <title id="titulo">Comunicación · oscuro</title>
+  <metadata>Diseño vectorial original. CC0-1.0. Tesela repetible.</metadata>
+  <defs>
+    <path id="globos" d="M12 11h16a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6l-5 5v-5h-5a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5Z M13 18h1m5 0h1m5 0h1M4 19v6a5 5 0 0 0 5 5h2" vector-effect="non-scaling-stroke"/>
+    <path id="telefono" d="M15 6h11q4 0 4 4v20q0 4-4 4H15q-4 0-4-4V10q0-4 4-4Z M12 11h17m-17 16h17m-10 4h3M16 18l3 3 5-5" vector-effect="non-scaling-stroke"/>
+    <path id="avion" d="M5 17 34 8 28 31 20 24l-5 5v-8L5 17Zm10 4 18-12M20 24l-5-3" vector-effect="non-scaling-stroke"/>
+    <path id="microfono" d="M20 6a5 5 0 0 1 5 5v9a5 5 0 0 1-10 0v-9a5 5 0 0 1 5-5Zm-10 12v2a10 10 0 0 0 20 0v-2M20 30v4m-5 0h10M16 14h3m-3 4h3" vector-effect="non-scaling-stroke"/>
+    <path id="auriculares" d="M8 21v-3a12 12 0 0 1 24 0v3M8 20h3q3 0 3 3v4q0 3-3 3H9q-3 0-3-3v-4q0-3 2-3Zm24 0h-3q-3 0-3 3v4q0 3 3 3h2q3 0 3-3v-4q0-3-2-3Zm0 10q-2 5-8 5h-3" vector-effect="non-scaling-stroke"/>
+    <path id="enviado" d="M7 18l7 8 16-17M14 31l4 3 16-18M8 11h8" vector-effect="non-scaling-stroke"/>
+    <path id="notificacion" d="M9 28h22l-3-5v-5a8 8 0 0 0-16 0v5l-3 5Zm7 3q4 5 8 0M20 7v3M9 11 7 8m24 3 2-3" vector-effect="non-scaling-stroke"/>
+    <path id="onda" d="M6 20h2m4-5v10m5-14v18m6-21v24m6-17v10m4-5h2 M13 7h.5m13 26h.5" vector-effect="non-scaling-stroke"/>
+    <path id="mark-plus" d="M20 12v16m-8-8h16" vector-effect="non-scaling-stroke"/>
+    <path id="mark-arc" d="M12 25q6-9 16-9" vector-effect="non-scaling-stroke"/>
+    <path id="mark-ring" d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" vector-effect="non-scaling-stroke"/>
+  </defs>
+  <g fill="none" stroke="#9aa9b5" opacity="0.16" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#onda" transform="translate(269 62) rotate(11) scale(1.025) translate(-20 -20)"/>
+    <use href="#globos" transform="translate(66 182) rotate(-1) scale(1) translate(-20 -20)"/>
+    <use href="#telefono" transform="translate(109 31) rotate(-17) scale(1.075) translate(-20 -20)"/>
+    <use href="#telefono" transform="translate(109 351) rotate(-17) scale(1.075) translate(-20 -20)"/>
+    <use href="#notificacion" transform="translate(214 222) rotate(-10) scale(1.025) translate(-20 -20)"/>
+    <use href="#microfono" transform="translate(332 226) rotate(-5) scale(1.025) translate(-20 -20)"/>
+    <use href="#enviado" transform="translate(382 61) rotate(16) scale(1.05) translate(-20 -20)"/>
+    <use href="#enviado" transform="translate(-2 61) rotate(16) scale(1.05) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(164 104) rotate(-5) scale(1.05) translate(-20 -20)"/>
+    <use href="#auriculares" transform="translate(126 254) rotate(-16) scale(1) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(24 294) rotate(1) scale(1.025) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(24 -26) rotate(1) scale(1.025) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(408 294) rotate(1) scale(1.025) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(408 -26) rotate(1) scale(1.025) translate(-20 -20)"/>
+    <use href="#onda" transform="translate(295 145) rotate(13) scale(1.1) translate(-20 -20)"/>
+    <use href="#enviado" transform="translate(181 309) rotate(-3) scale(0.85) translate(-20 -20)"/>
+    <use href="#enviado" transform="translate(181 -11) rotate(-3) scale(0.85) translate(-20 -20)"/>
+    <use href="#telefono" transform="translate(73 106) rotate(8) scale(0.875) translate(-20 -20)"/>
+    <use href="#microfono" transform="translate(271 295) rotate(-17) scale(0.9) translate(-20 -20)"/>
+    <use href="#microfono" transform="translate(271 -25) rotate(-17) scale(0.9) translate(-20 -20)"/>
+    <use href="#globos" transform="translate(341 303) rotate(13) scale(0.85) translate(-20 -20)"/>
+    <use href="#globos" transform="translate(341 -17) rotate(13) scale(0.85) translate(-20 -20)"/>
+    <use href="#notificacion" transform="translate(210 146) rotate(7) scale(0.8) translate(-20 -20)"/>
+    <use href="#auriculares" transform="translate(376 131) rotate(-5) scale(0.95) translate(-20 -20)"/>
+    <use href="#auriculares" transform="translate(-8 131) rotate(-5) scale(0.95) translate(-20 -20)"/>
+    <use href="#onda" transform="translate(116 146) rotate(16) scale(0.925) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(8 203) rotate(4) scale(0.8) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(392 203) rotate(4) scale(0.8) translate(-20 -20)"/>
+    <use href="#microfono" transform="translate(324 37) rotate(-9) scale(0.85) translate(-20 -20)"/>
+    <use href="#telefono" transform="translate(58 243) rotate(11) scale(0.95) translate(-20 -20)"/>
+    <use href="#globos" transform="translate(162 189) rotate(-15) scale(0.8) translate(-20 -20)"/>
+    <use href="#notificacion" transform="translate(304 94) rotate(4) scale(0.9) translate(-20 -20)"/>
+    <use href="#enviado" transform="translate(217 92) rotate(8) scale(0.9) translate(-20 -20)"/>
+    <use href="#auriculares" transform="translate(264 196) rotate(5) scale(0.875) translate(-20 -20)"/>
+    <use href="#auriculares" transform="translate(169 44) rotate(14) scale(0.825) translate(-20 -20)"/>
+    <use href="#telefono" transform="translate(77 304) rotate(12) scale(0.85) translate(-20 -20)"/>
+    <use href="#telefono" transform="translate(77 -16) rotate(12) scale(0.85) translate(-20 -20)"/>
+    <use href="#microfono" transform="translate(225 4) rotate(-4) scale(0.825) translate(-20 -20)"/>
+    <use href="#microfono" transform="translate(225 324) rotate(-4) scale(0.825) translate(-20 -20)"/>
+    <use href="#notificacion" transform="translate(42 39) rotate(8) scale(0.95) translate(-20 -20)"/>
+    <use href="#onda" transform="translate(43 143) rotate(-14) scale(0.925) translate(-20 -20)"/>
+    <use href="#enviado" transform="translate(248 126) rotate(12) scale(0.8) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(122 88) rotate(-17) scale(0.75) translate(-20 -20)"/>
+    <use href="#globos" transform="translate(342 165) rotate(-6) scale(0.725) translate(-20 -20)"/>
+    <use href="#telefono" transform="translate(257 243) rotate(5) scale(0.675) translate(-20 -20)"/>
+    <use href="#onda" transform="translate(215 273) rotate(-8) scale(0.775) translate(-20 -20)"/>
+    <use href="#globos" transform="translate(361 20) rotate(-13) scale(0.7) translate(-20 -20)"/>
+    <use href="#globos" transform="translate(361 340) rotate(-13) scale(0.7) translate(-20 -20)"/>
+    <use href="#avion" transform="translate(108 203) rotate(13) scale(0.775) translate(-20 -20)"/>
+    <use href="#auriculares" transform="translate(120 305) rotate(-6) scale(0.625) translate(-20 -20)"/>
+    <use href="#auriculares" transform="translate(120 -15) rotate(-6) scale(0.625) translate(-20 -20)"/>
+    <use href="#notificacion" transform="translate(284 16) rotate(-9) scale(0.625) translate(-20 -20)"/>
+    <use href="#notificacion" transform="translate(284 336) rotate(-9) scale(0.625) translate(-20 -20)"/>
+    <use href="#microfono" transform="translate(196 187) rotate(-12) scale(0.775) translate(-20 -20)"/>
+    <use href="#enviado" transform="translate(232 49) rotate(-15) scale(0.675) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(232 187) rotate(-10) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(310 187) rotate(-13) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(5 250) rotate(5) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(389 250) rotate(5) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(294 232) rotate(15) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(300 262) rotate(-12) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(142 221) rotate(9) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(36 78) rotate(0) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(360 270) rotate(13) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(158 278) rotate(-9) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(172 147) rotate(-2) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(172 229) rotate(1) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(92 238) rotate(14) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(179 256) rotate(6) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(4 98) rotate(-2) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(388 98) rotate(-2) scale(0.175) translate(-20 -20)"/>
+  </g>
+</svg>

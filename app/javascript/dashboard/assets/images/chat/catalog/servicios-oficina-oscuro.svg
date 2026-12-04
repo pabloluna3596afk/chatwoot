@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" overflow="hidden" role="img" aria-labelledby="titulo" data-motifs="40" data-marks="14">
+  <title id="titulo">Servicios de oficina · oscuro</title>
+  <metadata>Diseño vectorial original. CC0-1.0. Tesela repetible.</metadata>
+  <defs>
+    <path id="libreta" d="M11 10h18q2 0 2 2v18q0 2-2 2H11q-2 0-2-2V12q0-2 2-2Z M7 16h5m-5 5h5m-5 5h5m5-8h8m-8 5h6" vector-effect="non-scaling-stroke"/>
+    <path id="maletin" d="M8 14h24q2 0 2 2v13q0 2-2 2H8q-2 0-2-2V16q0-2 2-2Z M16 14v-3q0-2 2-2h4q2 0 2 2v3M6 21q14 5 28 0m-15 1h2v4h-2Z" vector-effect="non-scaling-stroke"/>
+    <path id="bombilla" d="M16 29c0-3-6-6-6-12a10 10 0 0 1 20 0c0 6-6 9-6 12H16Zm1 4h6m-3-6v-7m-3-3 3 3 3-3" vector-effect="non-scaling-stroke"/>
+    <path id="grafica" d="M8 10v21h25m-20-6 6-6 5 3 8-11m-5 0h5v5" vector-effect="non-scaling-stroke"/>
+    <path id="clip" d="M25 12 12 25q-3 3 0 6t6 0l14-14q4-4 0-8t-8 0L12 21m13-5-11 11q-1 1 0 2t2 0l12-12" vector-effect="non-scaling-stroke"/>
+    <path id="carpeta" d="M7 11h9l4 4h12q2 0 2 2v12q0 2-2 2H7q-2 0-2-2V13q0-2 2-2Zm3 11h19" vector-effect="non-scaling-stroke"/>
+    <path id="mark-plus" d="M20 12v16m-8-8h16" vector-effect="non-scaling-stroke"/>
+    <path id="mark-arc" d="M12 25q6-9 16-9" vector-effect="non-scaling-stroke"/>
+    <path id="mark-ring" d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" vector-effect="non-scaling-stroke"/>
+  </defs>
+  <g fill="none" stroke="#a6bbdb" opacity="0.16" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#libreta" transform="translate(39 71) rotate(-5) scale(1) translate(-20 -20)"/>
+    <use href="#maletin" transform="translate(238 241) rotate(17) scale(1.025) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(259 88) rotate(-16) scale(1.1) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(29 236) rotate(-10) scale(1.075) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(413 236) rotate(-10) scale(1.075) translate(-20 -20)"/>
+    <use href="#carpeta" transform="translate(139 187) rotate(2) scale(1) translate(-20 -20)"/>
+    <use href="#grafica" transform="translate(134 290) rotate(16) scale(1.05) translate(-20 -20)"/>
+    <use href="#grafica" transform="translate(134 -30) rotate(16) scale(1.05) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(315 4) rotate(6) scale(1.1) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(315 324) rotate(6) scale(1.1) translate(-20 -20)"/>
+    <use href="#grafica" transform="translate(337 166) rotate(7) scale(1) translate(-20 -20)"/>
+    <use href="#maletin" transform="translate(135 90) rotate(8) scale(1.1) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(220 9) rotate(-17) scale(1.075) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(220 329) rotate(-17) scale(1.075) translate(-20 -20)"/>
+    <use href="#carpeta" transform="translate(40 158) rotate(-13) scale(0.95) translate(-20 -20)"/>
+    <use href="#libreta" transform="translate(232 149) rotate(-7) scale(0.9) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(327 81) rotate(3) scale(0.9) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(12 316) rotate(9) scale(0.925) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(12 -4) rotate(9) scale(0.925) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(396 316) rotate(9) scale(0.925) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(396 -4) rotate(9) scale(0.925) translate(-20 -20)"/>
+    <use href="#libreta" transform="translate(309 248) rotate(-15) scale(0.825) translate(-20 -20)"/>
+    <use href="#carpeta" transform="translate(197 98) rotate(-15) scale(0.875) translate(-20 -20)"/>
+    <use href="#grafica" transform="translate(292 194) rotate(10) scale(0.825) translate(-20 -20)"/>
+    <use href="#maletin" transform="translate(199 197) rotate(-7) scale(0.925) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(89 21) rotate(-16) scale(0.875) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(89 341) rotate(-16) scale(0.875) translate(-20 -20)"/>
+    <use href="#libreta" transform="translate(77 199) rotate(-2) scale(0.825) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(62 293) rotate(10) scale(0.95) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(62 -27) rotate(10) scale(0.95) translate(-20 -20)"/>
+    <use href="#carpeta" transform="translate(86 121) rotate(-17) scale(0.95) translate(-20 -20)"/>
+    <use href="#maletin" transform="translate(356 220) rotate(4) scale(0.95) translate(-20 -20)"/>
+    <use href="#maletin" transform="translate(-28 220) rotate(4) scale(0.95) translate(-20 -20)"/>
+    <use href="#grafica" transform="translate(274 32) rotate(7) scale(0.925) translate(-20 -20)"/>
+    <use href="#libreta" transform="translate(374 110) rotate(-5) scale(0.925) translate(-20 -20)"/>
+    <use href="#libreta" transform="translate(-10 110) rotate(-5) scale(0.925) translate(-20 -20)"/>
+    <use href="#grafica" transform="translate(177 37) rotate(8) scale(0.95) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(363 276) rotate(16) scale(0.9) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(-21 276) rotate(16) scale(0.9) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(359 40) rotate(-13) scale(0.85) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(-25 40) rotate(-13) scale(0.85) translate(-20 -20)"/>
+    <use href="#maletin" transform="translate(163 240) rotate(-16) scale(0.9) translate(-20 -20)"/>
+    <use href="#carpeta" transform="translate(256 290) rotate(-15) scale(0.825) translate(-20 -20)"/>
+    <use href="#maletin" transform="translate(115 243) rotate(3) scale(0.65) translate(-20 -20)"/>
+    <use href="#clip" transform="translate(299 135) rotate(-10) scale(0.65) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(168 143) rotate(-10) scale(0.625) translate(-20 -20)"/>
+    <use href="#carpeta" transform="translate(214 59) rotate(-11) scale(0.775) translate(-20 -20)"/>
+    <use href="#grafica" transform="translate(198 276) rotate(-4) scale(0.775) translate(-20 -20)"/>
+    <use href="#libreta" transform="translate(127 47) rotate(-7) scale(0.775) translate(-20 -20)"/>
+    <use href="#bombilla" transform="translate(85 77) rotate(-9) scale(0.775) translate(-20 -20)"/>
+    <use href="#libreta" transform="translate(335 122) rotate(8) scale(0.675) translate(-20 -20)"/>
+    <use href="#maletin" transform="translate(23 33) rotate(-10) scale(0.65) translate(-20 -20)"/>
+    <use href="#grafica" transform="translate(264 130) rotate(3) scale(0.65) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(140 149) rotate(-10) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(3 190) rotate(-9) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(387 190) rotate(-9) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(245 190) rotate(-4) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(327 280) rotate(-9) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(1 148) rotate(4) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(385 148) rotate(4) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(376 173) rotate(11) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(38 113) rotate(-17) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(295 284) rotate(-15) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(47 12) rotate(9) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(122 133) rotate(-17) scale(0.225) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(79 235) rotate(-16) scale(0.175) translate(-20 -20)"/>
+    <use href="#mark-ring" transform="translate(96 270) rotate(-6) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-plus" transform="translate(90 162) rotate(-17) scale(0.2) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(162 4) rotate(-10) scale(0.15) translate(-20 -20)"/>
+    <use href="#mark-arc" transform="translate(162 324) rotate(-10) scale(0.15) translate(-20 -20)"/>
+  </g>
+</svg>
