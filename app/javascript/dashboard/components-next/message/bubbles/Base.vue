@@ -39,7 +39,7 @@ const showCaptain = computed(() =>
 );
 const isSticker = computed(() => contentType?.value === 'sticker');
 
-const varaintBaseMap = {
+const variantBaseMap = {
   [MESSAGE_VARIANTS.AGENT]: CHAT_SKIN.bubble.outgoing,
   [MESSAGE_VARIANTS.PRIVATE]:
     'bg-n-solid-amber text-n-amber-12 [&_.prosemirror-mention-node]:font-semibold',
@@ -62,7 +62,7 @@ const orientationMap = {
 
 const messageClass = computed(() => {
   if (isSticker.value) return ['bg-transparent shadow-none', 'rounded-md'];
-  const classToApply = [varaintBaseMap[variant.value]];
+  const classToApply = [variantBaseMap[variant.value]];
 
   if (variant.value !== MESSAGE_VARIANTS.ACTIVITY) {
     classToApply.push(orientationMap[orientation.value], 'shadow-sm');
@@ -85,6 +85,11 @@ const metaClass = computed(() => [
     ? 'mt-1 ms-auto w-fit rounded-full bg-n-alpha-black2 px-2 py-1 text-n-slate-1 dark:text-n-slate-12'
     : MESSAGE_META_SPACING,
   isSticker.value ? 'justify-end' : 'justify-end text-n-slate-11',
+  {
+    'dark:[&_time]:text-n-slate-12':
+      !isSticker.value &&
+      variantBaseMap[variant.value] === CHAT_SKIN.bubble.outgoing,
+  },
 ]);
 </script>
 

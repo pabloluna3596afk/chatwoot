@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" preserveAspectRatio="none" overflow="hidden" role="img" aria-labelledby="titulo">
+  <title id="titulo">Degradado · oscuro</title>
+  <metadata>Diseño vectorial original. CC0-1.0. Superficie sin dibujo.</metadata>
+  <defs><linearGradient id="color" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#202a34"/><stop offset="1" stop-color="#212b29"/></linearGradient></defs>
+  <rect width="384" height="320" fill="url(#color)"/>
+</svg>

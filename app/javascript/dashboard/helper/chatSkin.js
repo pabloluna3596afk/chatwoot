@@ -1,3 +1,4 @@
+import catalog from 'dashboard/assets/images/chat/catalog/themes.json';
 import comunicacionLight from 'dashboard/assets/images/chat/tiles/comunicacion-light.svg';
 import comunicacionDark from 'dashboard/assets/images/chat/tiles/comunicacion-dark.svg';
 import corazonesLight from 'dashboard/assets/images/chat/tiles/corazones-light.svg';
@@ -20,14 +21,6 @@ import previewPlainDark from 'dashboard/assets/images/chat/previews/plain-dark.s
 
 export const DEFAULT_CHAT_CANVAS = 'comunicacion';
 
-export const CHAT_CANVAS_IDS = [
-  'comunicacion',
-  'corazones',
-  'estudio',
-  'doodles',
-  'plain',
-];
-
 /** Map previous ui_settings.chat_canvas values → new ids */
 const LEGACY_CHAT_CANVAS = {
   classic: 'comunicacion',
@@ -42,7 +35,46 @@ const WA_BG = {
 
 const TILE_SIZE = '340px';
 
+const catalogAssets = import.meta.glob('../assets/images/chat/catalog/*.svg', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
+const catalogThemes = Object.fromEntries(
+  catalog.themes.map(({ id, kind, bg }) => {
+    const preview =
+      catalogAssets[`../assets/images/chat/catalog/${id}-claro.svg`];
+    const previewDark =
+      catalogAssets[`../assets/images/chat/catalog/${id}-oscuro.svg`];
+    const sources = { light: preview, dark: previewDark };
+
+    return [
+      id,
+      {
+        bg,
+        preview,
+        previewDark,
+        ...(kind === 'tile' && {
+          tiles: sources,
+          previewTile: catalog.tile,
+          tileSize: `${catalog.tile.width}px ${catalog.tile.height}px`,
+        }),
+        ...(kind === 'gradient' && { gradient: sources }),
+      },
+    ];
+  })
+);
+
 export const CHAT_CANVAS_THEMES = {
+  plain: {
+    id: 'plain',
+    bg: WA_BG,
+    tiles: null,
+    preview: previewPlain,
+    previewDark: previewPlainDark,
+    tileSize: TILE_SIZE,
+  },
   comunicacion: {
     id: 'comunicacion',
     bg: WA_BG,
@@ -51,6 +83,7 @@ export const CHAT_CANVAS_THEMES = {
     previewDark: previewComunicacionDark,
     tileSize: TILE_SIZE,
   },
+  ...catalogThemes,
   corazones: {
     id: 'corazones',
     bg: WA_BG,
@@ -75,15 +108,9 @@ export const CHAT_CANVAS_THEMES = {
     previewDark: previewDoodlesDark,
     tileSize: TILE_SIZE,
   },
-  plain: {
-    id: 'plain',
-    bg: WA_BG,
-    tiles: null,
-    preview: previewPlain,
-    previewDark: previewPlainDark,
-    tileSize: TILE_SIZE,
-  },
 };
+
+export const CHAT_CANVAS_IDS = Object.keys(CHAT_CANVAS_THEMES);
 
 /** Bubble colors shared across all canvases (WhatsApp-style). */
 export const CHAT_SKIN = {
@@ -100,26 +127,21 @@ export function resolveChatCanvasId(canvasId) {
 }
 
 export function chatPanelStyle(isDark, canvasId = DEFAULT_CHAT_CANVAS) {
-  const theme =
-    CHAT_CANVAS_THEMES[resolveChatCanvasId(canvasId)] ||
-    CHAT_CANVAS_THEMES[DEFAULT_CHAT_CANVAS];
-  const bg = isDark ? theme.bg.dark : theme.bg.light;
+  const theme = CHAT_CANVAS_THEMES[resolveChatCanvasId(canvasId)];
+  const mode = isDark ? 'dark' : 'light';
+  const backgroundColor = theme.bg[mode];
+  const image = (theme.tiles || theme.gradient)?.[mode];
 
-  if (!theme.tiles) {
-    return { backgroundColor: bg };
-  }
-
-  const tile = isDark ? theme.tiles.dark : theme.tiles.light;
+  if (!image) return { backgroundColor };
   // Guard if a build still inlines SVGs as data-URLs (Vite # truncation).
-  const safeTile =
-    typeof tile === 'string' && tile.startsWith('data:')
-      ? tile.replace(/#/g, '%23')
-      : tile;
+  const safeImage = image.startsWith('data:')
+    ? image.replace(/#/g, '%23')
+    : image;
 
   return {
-    backgroundColor: bg,
-    backgroundImage: `url("${safeTile}")`,
-    backgroundRepeat: 'repeat',
-    backgroundSize: theme.tileSize,
+    backgroundColor,
+    backgroundImage: `url("${safeImage}")`,
+    backgroundRepeat: theme.tiles ? 'repeat' : 'no-repeat',
+    backgroundSize: theme.tiles ? theme.tileSize : '100% 100%',
   };
 }

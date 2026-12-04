@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="320" viewBox="0 0 384 320" overflow="hidden" role="img" aria-labelledby="titulo">
+  <title id="titulo">General · claro</title>
+  <metadata>Diseño vectorial original. CC0-1.0. Tesela repetible.</metadata>
+  <rect width="384" height="320" fill="#edf3f6"/>
+  <g fill="none" stroke="#47687a" opacity="0.17" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(4 12) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(4 332) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(388 12) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(388 332) rotate(-12) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" transform="translate(88 45) rotate(11) scale(0.775) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(168 21) rotate(-6) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(168 341) rotate(-6) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z M20 7v3m0 20v3M7 20h3m20 0h3M11 11l2 2m14 14 2 2m0-18-2 2M13 27l-2 2" transform="translate(271 41) rotate(13) scale(0.825) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M31 17c0 8-11 17-11 17S9 25 9 17a11 11 0 0 1 22 0Z M24 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" transform="translate(343 86) rotate(-11) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M5 19 35 7 27 34l-8-11-14-4Z M19 23 32 10" transform="translate(42 123) rotate(11) scale(0.875) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(131 111) rotate(-12) scale(1.05) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M31 17c0 8-11 17-11 17S9 25 9 17a11 11 0 0 1 22 0Z M24 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" transform="translate(223 95) rotate(8) scale(0.9) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(284 153) rotate(-8) scale(1.025) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" transform="translate(12 213) rotate(9) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" transform="translate(396 213) rotate(9) scale(1) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z M20 7v3m0 20v3M7 20h3m20 0h3M11 11l2 2m14 14 2 2m0-18-2 2M13 27l-2 2" transform="translate(89 188) rotate(-12) scale(0.9) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M5 19 35 7 27 34l-8-11-14-4Z M19 23 32 10" transform="translate(187 175) rotate(7) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M7 12h25q3 0 3 3v13q0 3-3 3H7q-3 0-3-3V15q0-3 3-3Z M5 14l13 9q2 1 4 0l12-9" transform="translate(348 233) rotate(-10) scale(0.8) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M8 11h18q5 0 5 5v7q0 5-5 5h-8l-6 5v-5H8q-5 0-5-5v-7q0-5 5-5Z M11 19h1m5 0h1m5 0h1" transform="translate(47 278) rotate(10) scale(0.925) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M31 17c0 8-11 17-11 17S9 25 9 17a11 11 0 0 1 22 0Z M24 17a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" transform="translate(145 260) rotate(-8) scale(1.025) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M27 20a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z M20 7v3m0 20v3M7 20h3m20 0h3M11 11l2 2m14 14 2 2m0-18-2 2M13 27l-2 2" transform="translate(229 234) rotate(13) scale(0.825) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M5 19 35 7 27 34l-8-11-14-4Z M19 23 32 10" transform="translate(300 284) rotate(-9) scale(0.975) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(197 316) rotate(8) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M14 32h12m-11-1 2-15h6l2 15M14 16h12m-11 0v-5l5-4 5 4v5M6 13l5 1m18 0 5-1M9 8l3 2m16 0 3-2" transform="translate(197 -4) rotate(8) scale(0.95) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 7v26M7 20h26" transform="translate(38 62) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M12 25q6-9 16-9" transform="translate(124 48) rotate(0) scale(0.225) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(219 50) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 7v26M7 20h26" transform="translate(323 27) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M12 25q6-9 16-9" transform="translate(88 100) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(179 78) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 7v26M7 20h26" transform="translate(256 126) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M12 25q6-9 16-9" transform="translate(366 145) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(51 165) rotate(0) scale(0.225) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 7v26M7 20h26" transform="translate(142 165) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M12 25q6-9 16-9" transform="translate(236 163) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(322 186) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 7v26M7 20h26" transform="translate(50 232) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M12 25q6-9 16-9" transform="translate(114 225) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(185 224) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 7v26M7 20h26" transform="translate(272 217) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M12 25q6-9 16-9" transform="translate(96 291) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 12a8 8 0 1 1 0 16 8 8 0 1 1 0-16Z" transform="translate(249 287) rotate(0) scale(0.175) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M20 7v26M7 20h26" transform="translate(356 283) rotate(0) scale(0.2) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+    <path d="M12 25q6-9 16-9" transform="translate(126 7) rotate(0) scale(0.15) translate(-20 -20)" vector-effect="non-scaling-stroke"/>
+  </g>
+</svg>

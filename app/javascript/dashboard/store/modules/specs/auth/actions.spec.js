@@ -141,6 +141,8 @@ describe('#actions', () => {
   });
 
   describe('#updateUISettings', () => {
+    const getters = { getUISettings: {} };
+
     it('sends correct actions if API is success', async () => {
       axios.put.mockResolvedValue({
         data: {
@@ -152,7 +154,7 @@ describe('#actions', () => {
         headers: { expiry: 581842904 },
       });
       await actions.updateUISettings(
-        { commit, dispatch },
+        { commit, dispatch, getters },
         { uiSettings: { is_contact_sidebar_open: false } }
       );
       expect(commit.mock.calls).toEqual([
@@ -190,11 +192,11 @@ describe('#actions', () => {
         );
 
       const openRequest = actions.updateUISettings(
-        { commit },
+        { commit, getters },
         { uiSettings: { is_copilot_panel_open: true } }
       );
       const closeRequest = actions.updateUISettings(
-        { commit },
+        { commit, getters },
         { uiSettings: { is_copilot_panel_open: false } }
       );
 

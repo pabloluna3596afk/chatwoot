@@ -156,22 +156,44 @@ export const actions = {
     }
   },
 
-  updateUISettings: async ({ commit }, params) => {
-    commit(types.SET_CURRENT_USER_UI_SETTINGS, params);
+  updateUISettings: async (
+    { commit, getters: authGetters },
+    { uiSettings, waitForServer = false }
+  ) => {
+    if (!waitForServer) {
+      commit(types.SET_CURRENT_USER_UI_SETTINGS, { uiSettings });
+    }
 
     const isImpersonating = SessionStorage.get(
       SESSION_STORAGE_KEYS.IMPERSONATION_USER
     );
+    if (isImpersonating) return !waitForServer;
 
-    if (!isImpersonating) {
-      const request = uiSettingsUpdateQueue
-        .catch(() => {})
-        .then(async () => {
-          const response = await authAPI.updateUISettings(params);
-          commit(types.SET_CURRENT_USER, response.data);
+    const request = uiSettingsUpdateQueue
+      .catch(() => {})
+      .then(async () => {
+        const currentSettings = authGetters.getUISettings;
+        const nextSettings = waitForServer
+          ? { ...currentSettings, ...uiSettings }
+          : { ...uiSettings };
+
+        // Profile updates replace the entire JSON. Refresh the saved canvas so a
+        // queued snapshot for another preference cannot undo a confirmed choice.
+        if (!waitForServer && currentSettings.chat_canvas !== undefined) {
+          nextSettings.chat_canvas = currentSettings.chat_canvas;
+        }
+
+        const response = await authAPI.updateUISettings({
+          uiSettings: nextSettings,
         });
-      uiSettingsUpdateQueue = request;
-      await request.catch(() => {});
+        commit(types.SET_CURRENT_USER, response.data);
+      });
+    uiSettingsUpdateQueue = request;
+    try {
+      await request;
+      return true;
+    } catch {
+      return false;
     }
   },
 

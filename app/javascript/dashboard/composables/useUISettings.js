@@ -322,7 +322,14 @@ export function useUISettings() {
       : settings;
   });
 
-  const updateUISettings = (settings = {}) => {
+  const updateUISettings = (settings = {}, { waitForServer = false } = {}) => {
+    if (waitForServer) {
+      return store.dispatch('updateUISettings', {
+        uiSettings: settings,
+        waitForServer,
+      });
+    }
+
     const nextSettings = { ...uiSettings.value, ...settings };
     if (settings.is_contact_sidebar_open) {
       nextSettings.is_copilot_panel_open = false;
@@ -330,6 +337,7 @@ export function useUISettings() {
       nextSettings.is_contact_sidebar_open = false;
     }
     store.dispatch('updateUISettings', { uiSettings: nextSettings });
+    return undefined;
   };
 
   const isOnExpandedLayout = computed(() => {

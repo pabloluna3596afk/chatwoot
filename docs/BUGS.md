@@ -1,3 +1,10 @@
+### B-NEW-332 — Fondo personal confirmado y hora saliente legible (2026-12-03)
+
+- **Problema:** el selector daba por guardado el fondo incluso cuando fallaba el perfil. Una preferencia posterior encolada con el valor anterior podía deshacer un fondo ya confirmado. En oscuro, la hora de salida sobre verde tenía contraste de 3.83:1.
+- **Cambio:** guardar el fondo mediante confirmación del perfil en la cola existente. Reutilizar el fondo confirmado en las siguientes escrituras del JSON de preferencias. Aclarar solo la hora de las burbujas verdes oscuras. El catálogo suma nueve fondos de origen propio.
+- **Archivos:** `useChatCanvas.js`, `useUISettings.js`, `store/modules/auth.js`, `ChatCanvas.vue`, `message/bubbles/Base.vue` y `helper/chatSkin.js`.
+- **Cómo probar:** elegir un fondo y recargar. Repetir con error de guardado y confirmar que se conserva la selección anterior. Intercalar otra preferencia mientras se guarda y comprobar que ambas persisten. Comparar la hora de salida en claro y oscuro.
+
 ### B-NEW-330 - Nueva cita: datos del contacto desde el primer fotograma (2026-12-03)
 
 - **Problema:** el panel omit?a correo y tel?fono al abrir la cita. Aparec?a el formulario sin correo hasta la respuesta de WhatsApp, con un salto de altura y scroll transitorio.
