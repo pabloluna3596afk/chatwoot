@@ -6,10 +6,35 @@ class Public::Api::V1::Portals::BaseController < PublicController
   before_action :set_global_config
   around_action :set_locale
   after_action :allow_iframe_requests
+  after_action :disallow_search_indexing
 
   PORTAL_LAYOUTS = %w[classic documentation].freeze
 
   private
+
+  def canonical_url_for(path)
+    return unless canonical_page?
+
+    "#{@portal.help_center_url}#{path}"
+  end
+
+  def canonical_page?
+    return false if @is_plain_layout_enabled || @is_internal_preview || @portal.search_indexing_disabled?
+    return false if @article&.noindex?
+
+    @portal.public_locale_codes.include?(public_page_locale) && @portal.help_center_url.present?
+  end
+
+  def disallow_search_indexing
+    return unless @portal
+    return unless @portal.search_indexing_disabled? || @article&.noindex? || @portal.public_locale_codes.exclude?(public_page_locale)
+
+    response.headers['X-Robots-Tag'] = 'noindex'
+  end
+
+  def public_page_locale
+    @article ? @article.public_locale : @locale
+  end
 
   def show_plain_layout
     @is_plain_layout_enabled = params[:show_plain_layout] == 'true'
