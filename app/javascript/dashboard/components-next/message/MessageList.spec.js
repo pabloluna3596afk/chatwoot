@@ -39,7 +39,10 @@ vi.mock('dashboard/composables/useDarkMode', () => ({
 }));
 
 vi.mock('dashboard/composables/useChatCanvas', () => ({
-  useChatCanvas: () => ({ currentCanvasId: computed(() => null) }),
+  useChatCanvas: () => ({
+    currentCanvasId: computed(() => null),
+    currentCanvasColorId: computed(() => 'original'),
+  }),
 }));
 
 vi.mock('dashboard/helper/chatSkin', () => ({ chatPanelStyle: () => ({}) }));

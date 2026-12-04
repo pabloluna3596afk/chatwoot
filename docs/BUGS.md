@@ -1,3 +1,10 @@
+### B-NEW-333 — Color del fondo independiente y confirmado (2026-12-03)
+
+- **Problema:** el color venía unido al patrón. Al guardar nuevas preferencias de apariencia, una escritura encolada con el perfil anterior podía deshacer el color recién confirmado.
+- **Cambio:** guardar `chat_canvas_color` junto al patrón existente en preferencias del usuario y preservar ambos valores confirmados en las escrituras posteriores. Los dos grupos conservan la selección anterior si falla el guardado.
+- **Archivos:** `ChatCanvas.vue`, `ChatCanvasPreview.vue`, `useChatCanvas.js`, `chatSkin.js`, `MessageList.vue` y `store/modules/auth.js`.
+- **Cómo probar:** elegir Menta y Salud dental. Cambiar a otro patrón y volver, alternar claro y oscuro y recargar. Ambos ajustes persisten. Forzar un error de guardado y verificar que se conserva la opción anterior y que el foco vuelve al grupo de origen.
+
 ### B-NEW-332 — Fondo personal confirmado y hora saliente legible (2026-12-03)
 
 - **Problema:** el selector daba por guardado el fondo incluso cuando fallaba el perfil. Una preferencia posterior encolada con el valor anterior podía deshacer un fondo ya confirmado. En oscuro, la hora de salida sobre verde tenía contraste de 3.83:1.

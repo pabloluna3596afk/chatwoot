@@ -227,8 +227,7 @@ function wrapPath(path, [x, y, size, angle = 0]) {
 }
 
 function renderSvg({ id, name, mode, palette }, familyIndex, positions, order) {
-  const [base, accent, opacity] = palette;
-  const aspectRatio = id === 'degradado' ? ' preserveAspectRatio="none"' : '';
+  const [, accent, opacity] = palette;
   const parts = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +
@@ -239,59 +238,35 @@ function renderSvg({ id, name, mode, palette }, familyIndex, positions, order) {
       width +
       ' ' +
       height +
-      '"' +
-      aspectRatio +
-      ' overflow="hidden" role="img" aria-labelledby="titulo">',
+      '" overflow="hidden" role="img" aria-labelledby="titulo">',
     '  <title id="titulo">' + name + ' · ' + mode + '</title>',
-    '  <metadata>Diseño vectorial original. CC0-1.0. ' +
-      (motifs[id] ? 'Tesela repetible.' : 'Superficie sin dibujo.') +
-      '</metadata>',
+    '  <metadata>Diseño vectorial original. CC0-1.0. Tesela repetible.</metadata>',
   ];
-  if (id === 'degradado') {
-    parts.push(
-      '  <defs><linearGradient id="color" x1="0%" y1="0%" x2="100%" y2="100%">' +
-        '<stop stop-color="' +
-        base +
-        '"/><stop offset="1" stop-color="' +
-        accent +
-        '"/></linearGradient></defs>'
-    );
-  }
+  const originalPaths = Object.values(motifs[id]);
   parts.push(
-    '  <rect width="' +
-      width +
-      '" height="' +
-      height +
-      '" fill="' +
-      (id === 'degradado' ? 'url(#color)' : base) +
-      '"/>'
+    '  <g fill="none" stroke="' +
+      accent +
+      '" opacity="' +
+      opacity +
+      '" stroke-width="' +
+      strokeWidth +
+      '" stroke-linecap="round" stroke-linejoin="round">'
   );
-  if (motifs[id]) {
-    const originalPaths = Object.values(motifs[id]);
+  positions.forEach((placement, index) => {
     parts.push(
-      '  <g fill="none" stroke="' +
-        accent +
-        '" opacity="' +
-        opacity +
-        '" stroke-width="' +
-        strokeWidth +
-        '" stroke-linecap="round" stroke-linejoin="round">'
+      wrapPath(
+        originalPaths[(order[index] + familyIndex) % originalPaths.length],
+        placement
+      )
     );
-    positions.forEach((placement, index) => {
-      parts.push(
-        wrapPath(
-          originalPaths[(order[index] + familyIndex) % originalPaths.length],
-          placement
-        )
-      );
-    });
-    spacingMarks.forEach((placement, index) => {
-      parts.push(
-        wrapPath(markPaths[(index + familyIndex) % markPaths.length], placement)
-      );
-    });
-    parts.push('  </g>');
-  }
+  });
+  spacingMarks.forEach((placement, index) => {
+    parts.push(
+      wrapPath(markPaths[(index + familyIndex) % markPaths.length], placement)
+    );
+  });
+  parts.push('  </g>');
+
   return [...parts, '</svg>', ''].join('\n');
 }
 
@@ -312,6 +287,13 @@ const themes = await Promise.all(
     const positions = dense ? [...placements, ...densePlacements] : placements;
     const order = dense ? [...motifOrder, ...denseMotifOrder] : motifOrder;
 
+    const bg = { light: light[0], dark: dark[0] };
+    if (!motifs[id]) {
+      const gradientEnd =
+        id === 'degradado' ? { light: light[1], dark: dark[1] } : undefined;
+      return { id, bg, ...(gradientEnd && { gradientEnd }) };
+    }
+
     await Promise.all(
       [
         ['claro', light],
@@ -327,12 +309,7 @@ const themes = await Promise.all(
       })
     );
 
-    const surface = id === 'degradado' ? 'gradient' : 'solid';
-    return {
-      id,
-      kind: motifs[id] ? 'tile' : surface,
-      bg: { light: light[0], dark: dark[0] },
-    };
+    return { id, kind: 'tile', bg };
   })
 );
 
@@ -340,4 +317,5 @@ await writeFile(
   join(outputRoot, 'themes.json'),
   JSON.stringify({ tile: { width, height }, themes }, null, 2) + '\n'
 );
-process.stdout.write(`Generated ${themes.length * 2} chat background SVGs.\n`);
+const tileCount = themes.filter(theme => theme.kind === 'tile').length;
+process.stdout.write(`Generated ${tileCount * 2} chat background SVGs.\n`);

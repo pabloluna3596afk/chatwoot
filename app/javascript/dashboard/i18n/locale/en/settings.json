@@ -57,6 +57,16 @@
           "NOTE": "Choose a chat background for your conversations across all inboxes. Only you can see it.",
           "UPDATE_SUCCESS": "Your chat background has been updated successfully",
           "UPDATE_ERROR": "There is an error while updating the chat background, please try again",
+          "COLOR_TITLE": "Background color",
+          "PATTERN_TITLE": "Pattern",
+          "COLORS": {
+            "ORIGINAL": "Original",
+            "SAND": "Sand",
+            "MINT": "Mint",
+            "SOFT_BLUE": "Soft blue",
+            "LAVENDER": "Lavender",
+            "GRAY": "Gray"
+          },
           "OPTIONS": {
             "COMUNICACION": {
               "LABEL": "Communication",

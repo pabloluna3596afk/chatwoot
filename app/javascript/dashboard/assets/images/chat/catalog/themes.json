@@ -62,7 +62,6 @@
     },
     {
       "id": "liso",
-      "kind": "solid",
       "bg": {
         "light": "#edf1f4",
         "dark": "#222831"
@@ -70,10 +69,13 @@
     },
     {
       "id": "degradado",
-      "kind": "gradient",
       "bg": {
         "light": "#eff4f7",
         "dark": "#202a34"
+      },
+      "gradientEnd": {
+        "light": "#e9f0eb",
+        "dark": "#212b29"
       }
     }
   ]

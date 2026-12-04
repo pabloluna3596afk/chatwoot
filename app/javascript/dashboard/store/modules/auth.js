@@ -177,10 +177,13 @@ export const actions = {
           ? { ...currentSettings, ...uiSettings }
           : { ...uiSettings };
 
-        // Profile updates replace the entire JSON. Refresh the saved canvas so a
-        // queued snapshot for another preference cannot undo a confirmed choice.
-        if (!waitForServer && currentSettings.chat_canvas !== undefined) {
-          nextSettings.chat_canvas = currentSettings.chat_canvas;
+        // A queued snapshot for another preference must keep the confirmed canvas and color.
+        if (!waitForServer) {
+          ['chat_canvas', 'chat_canvas_color'].forEach(key => {
+            if (currentSettings[key] !== undefined) {
+              nextSettings[key] = currentSettings[key];
+            }
+          });
         }
 
         const response = await authAPI.updateUISettings({

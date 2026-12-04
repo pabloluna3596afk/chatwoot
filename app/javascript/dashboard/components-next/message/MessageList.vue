@@ -107,9 +107,13 @@ const allMessages = computed(() => {
 });
 
 const { isDark } = useDarkMode();
-const { currentCanvasId } = useChatCanvas();
+const { currentCanvasId, currentCanvasColorId } = useChatCanvas();
 const panelStyle = computed(() =>
-  chatPanelStyle(isDark.value, currentCanvasId.value)
+  chatPanelStyle(
+    isDark.value,
+    currentCanvasId.value,
+    currentCanvasColorId.value
+  )
 );
 
 // Cache for fetched reply messages to avoid duplicate API calls
