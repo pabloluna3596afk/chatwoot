@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onUnmounted } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 import { useToggle } from '@vueuse/core';
 import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
@@ -21,11 +21,26 @@ import {
   CMD_UNMUTE_CONVERSATION,
 } from 'dashboard/helper/commandbar/events';
 
+const props = defineProps({
+  mobile: {
+    type: Boolean,
+    default: false,
+  },
+  compactAssignee: {
+    type: Boolean,
+    default: false,
+  },
+  hideResolveButton: {
+    type: Boolean,
+    default: false,
+  },
+});
 const store = useStore();
 const { t } = useI18n();
 
 const [showEmailActionsModal, toggleEmailModal] = useToggle(false);
 const [showActionsDropdown, toggleDropdown] = useToggle(false);
+const resolveActionRef = ref(null);
 
 const {
   showAdditionalActions,
@@ -41,6 +56,16 @@ const { canToggle, disabled: translationDisabled } =
 
 const actionMenuItems = computed(() => {
   const items = [];
+
+  if (props.hideResolveButton && resolveActionRef.value?.isOpen) {
+    items.push({
+      icon: 'i-lucide-check',
+      label: t('CONVERSATION.HEADER.RESOLVE_ACTION'),
+      action: 'resolve',
+      value: 'resolve',
+      disabled: resolveActionRef.value?.isLoading,
+    });
+  }
 
   if (showAdditionalActions.value) {
     items.push(
@@ -116,7 +141,11 @@ const toggleAutoTranslate = async () => {
 const handleActionClick = ({ action }) => {
   toggleDropdown(false);
 
-  if (action === 'snooze') {
+  if (action === 'resolve') {
+    if (!resolveActionRef.value?.isLoading) {
+      resolveActionRef.value?.resolve();
+    }
+  } else if (action === 'snooze') {
     openSnoozeModal();
   } else if (action === 'pending') {
     attemptStatusChange(wootConstants.STATUS_TYPE.PENDING);
@@ -159,11 +188,15 @@ onUnmounted(() => {
     <ConversationAssigneeSelector
       v-if="currentChat?.id"
       show-self-assign-button
-      class="hidden md:flex shrink-0"
+      :mobile="props.mobile"
+      :compact="props.compactAssignee"
+      class="flex shrink-0"
     />
     <ResolveAction
+      ref="resolveActionRef"
       :conversation-id="currentChat.id"
       :status="currentChat.status"
+      :hide-resolve-button="props.hideResolveButton"
     />
     <div
       v-on-clickaway="() => toggleDropdown(false)"

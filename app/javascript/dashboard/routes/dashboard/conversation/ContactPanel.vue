@@ -319,6 +319,7 @@ onMounted(() => {
   <div class="flex flex-col w-full h-full min-h-0">
     <SidebarActionsHeader
       :title="$t('CONVERSATION.SIDEBAR.CONTACT')"
+      class="!h-12"
       @close="closeContactPanel"
     >
       <template #actions>

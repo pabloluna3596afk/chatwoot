@@ -13,8 +13,16 @@ import { useConversationAssignee } from 'dashboard/composables/useConversationAs
 import { useCaptainState } from 'dashboard/composables/useCaptainState';
 import { useI18n } from 'vue-i18n';
 
-defineProps({
+const props = defineProps({
+  mobile: {
+    type: Boolean,
+    default: false,
+  },
   showSelfAssignButton: {
+    type: Boolean,
+    default: false,
+  },
+  compact: {
     type: Boolean,
     default: false,
   },
@@ -121,34 +129,65 @@ const onClickSelfAssign = () => {
     <template #trigger>
       <div
         v-tooltip="t('CONVERSATION.HEADER.ASSIGNEE')"
-        class="relative flex items-center h-8 min-w-0 max-w-[10rem] rounded-lg outline outline-1 outline-n-weak bg-n-background shrink-0"
+        data-testid="assignee-selector-root"
+        :class="
+          props.compact
+            ? 'relative flex items-center justify-center size-8 shrink-0 rounded-lg'
+            : props.mobile
+              ? 'relative flex items-center h-8 min-w-0 max-w-none shrink-0 rounded-lg outline outline-1 outline-n-weak bg-n-background'
+              : 'relative flex items-center h-8 min-w-0 max-w-[10rem] rounded-lg outline outline-1 outline-n-weak bg-n-background shrink-0'
+        "
       >
         <button
           type="button"
-          class="flex flex-1 min-w-0 items-center gap-1.5 h-full px-2.5 text-left border-0 bg-transparent hover:bg-n-alpha-2 rounded-lg"
+          class="flex min-w-0 items-center gap-1.5 h-full text-left border-0 bg-transparent hover:bg-n-alpha-2 rounded-lg"
+          :class="props.compact ? 'size-8 justify-center p-0' : 'flex-1 px-2.5'"
+          :aria-label="
+            assignedAgent?.name || t('AGENT_MGMT.MULTI_SELECTOR.PLACEHOLDER')
+          "
           :disabled="isAssigning"
           @click="onTriggerClick"
         >
           <span
-            v-if="assignedAgent"
+            v-if="assignedAgent || props.mobile || props.compact"
             class="inline-flex shrink-0 rounded-full"
-            :class="showAssistantAvatar ? ['ring-2', captainRingClass] : ''"
+            :class="[
+              showAssistantAvatar ? ['ring-2', captainRingClass] : '',
+              props.compact && assignedAgent
+                ? 'outline outline-1 outline-n-blue-9'
+                : '',
+            ]"
             data-testid="assignee-chip-avatar"
           >
             <Avatar
-              :name="assignedAgent.name"
-              :src="chipThumbnail"
-              :status="assignedAgent.availability_status"
+              :name="assignedAgent?.name || ''"
+              :src="assignedAgent ? chipThumbnail : ''"
+              :status="assignedAgent?.availability_status"
               :size="18"
               hide-offline-status
               rounded-full
             />
           </span>
           <span
-            class="min-w-0 text-sm text-n-slate-12 truncate"
+            v-if="!props.compact && (!props.mobile || assignedAgent)"
+            :class="
+              props.mobile
+                ? 'shrink-0 whitespace-nowrap text-sm text-n-slate-12'
+                : 'min-w-0 text-sm text-n-slate-12 truncate'
+            "
             :title="displayName"
           >
             {{ displayName }}
+          </span>
+          <span
+            aria-hidden="true"
+            class="assignee-expanded-measure absolute -left-[10000px] invisible inline-flex h-8 items-center gap-1.5 px-2.5 pointer-events-none whitespace-nowrap"
+          >
+            <span
+              v-if="assignedAgent || props.mobile"
+              class="size-[18px] shrink-0"
+            />
+            <span class="assignee-name-measure text-sm">{{ displayName }}</span>
           </span>
         </button>
       </div>

@@ -14,6 +14,13 @@ import {
 import Button from 'dashboard/components-next/button/Button.vue';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 
+const props = defineProps({
+  hideResolveButton: {
+    type: Boolean,
+    default: false,
+  },
+});
+
 const { t } = useI18n();
 const {
   currentChat,
@@ -94,17 +101,25 @@ useKeyboardEvents(keyboardEvents);
 
 useEmitter(CMD_REOPEN_CONVERSATION, onCmdOpenConversation);
 useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
+
+defineExpose({ isOpen, isLoading, resolve: onCmdResolveConversation });
 </script>
 
 <template>
   <div class="flex relative justify-end items-center resolve-actions">
     <Button
       v-if="isOpen"
+      data-resolve-button-measure
       :label="t('CONVERSATION.HEADER.RESOLVE_ACTION')"
       size="sm"
       color="slate"
       no-animation
-      class="rounded-lg shadow outline outline-1 outline-n-container !outline-offset-0"
+      class="shrink-0 whitespace-nowrap rounded-lg shadow outline outline-1 outline-n-container !outline-offset-0"
+      :class="{
+        'absolute invisible pointer-events-none': props.hideResolveButton,
+      }"
+      :aria-hidden="props.hideResolveButton || undefined"
+      :tabindex="props.hideResolveButton ? -1 : undefined"
       :is-loading="isLoading"
       @click="onCmdResolveConversation"
     />
