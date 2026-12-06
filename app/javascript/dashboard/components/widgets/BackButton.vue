@@ -13,6 +13,18 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  icon: {
+    type: String,
+    default: 'i-lucide-chevron-left',
+  },
+  hideLabel: {
+    type: Boolean,
+    default: false,
+  },
+  measureLabel: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const goBack = () => {
@@ -32,7 +44,18 @@ const buttonStyleClass = props.compact ? 'text-sm' : 'text-base';
     :class="buttonStyleClass"
     @click.capture="goBack"
   >
-    <i class="i-lucide-chevron-left -ml-1 text-lg" />
-    {{ buttonLabel || $t('GENERAL_SETTINGS.BACK') }}
+    <i class="-ml-1 text-lg" :class="[icon]" />
+    <span v-if="!hideLabel">{{
+      buttonLabel || $t('GENERAL_SETTINGS.BACK')
+    }}</span>
+    <span
+      v-if="measureLabel"
+      aria-hidden="true"
+      class="absolute -left-[10000px] invisible whitespace-nowrap pointer-events-none"
+      :class="buttonStyleClass"
+      data-back-label-measure
+    >
+      {{ buttonLabel || $t('GENERAL_SETTINGS.BACK') }}
+    </span>
   </button>
 </template>
