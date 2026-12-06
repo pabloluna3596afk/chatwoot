@@ -219,8 +219,11 @@ const scheduleHeaderMeasure = () => {
     const backIcon = back?.querySelector('i');
     const backIconRect = backIcon?.getBoundingClientRect();
     const backArrowWidth = backIconRect
-      ? backIconRect.width +
-        (parseFloat(getComputedStyle(backIcon).marginInlineStart) || 0)
+      ? Math.max(
+          2 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+          backIconRect.width +
+            (parseFloat(getComputedStyle(backIcon).marginInlineStart) || 0)
+        )
       : visibleWidth(back);
     const labelWidth = backMeasure?.getBoundingClientRect().width || 0;
     const backFullWidth = backArrowWidth + labelWidth;
@@ -356,6 +359,7 @@ onBeforeUnmount(() => {
         :back-url="backButtonUrl"
         icon="i-lucide-arrow-left"
         measure-label
+        large-icon
         :hide-label="hideBackLabel"
         :aria-label="t('GENERAL_SETTINGS.BACK')"
         class="me-2 shrink-0"
@@ -371,7 +375,7 @@ onBeforeUnmount(() => {
           :src="currentContact.thumbnail"
           :size="32"
           :status="currentContact.availability_status"
-          class="me-2 shrink-0"
+          class="shrink-0"
           rounded-full
           hide-offline-status
         />
