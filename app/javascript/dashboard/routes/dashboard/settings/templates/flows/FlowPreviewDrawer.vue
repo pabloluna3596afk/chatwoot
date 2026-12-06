@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useMapGetter } from 'dashboard/composables/store';
 import WhatsappFlowsAPI from 'dashboard/api/whatsappFlows';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidePanel from 'dashboard/components-next/side-panel/SidePanel.vue';
@@ -16,7 +15,6 @@ const props = defineProps({
 });
 const emit = defineEmits(['edit']);
 const { t } = useI18n();
-const attributes = useMapGetter('attributes/getAttributes');
 const panelRef = ref(null);
 const summary = ref(null);
 const flow = ref(null);
@@ -81,11 +79,8 @@ defineExpose({ open, close });
     >
       <FlowPhoneSimulator
         :key="simulatorKey"
-        :readonly="readonly"
         :definition="flow.definition"
-        :flow-name="flow.name"
-        :attributes="attributes"
-        v-on="readonly ? {} : { edit }"
+        @complete="close"
       />
     </div>
     <template v-if="!readonly" #footer>

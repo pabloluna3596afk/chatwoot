@@ -6,8 +6,6 @@ import { createStore } from 'vuex';
 import { createI18n } from 'vue-i18n';
 import FlowPhoneSimulator from '../FlowPhoneSimulator.vue';
 import FlowPhoneCanvas from '../FlowPhoneCanvas.vue';
-import FlowPreviewResult from '../FlowPreviewResult.vue';
-import FlowPreviewMessage from '../FlowPreviewMessage.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
@@ -68,6 +66,21 @@ describe('FlowPhoneSimulator', () => {
       ],
     };
     global = {
+      stubs: {
+        Dialog: {
+          data: () => ({ isOpen: false }),
+          methods: {
+            open() {
+              this.isOpen = true;
+            },
+            close() {
+              this.isOpen = false;
+            },
+          },
+          template:
+            '<div v-if="isOpen"><slot /><button data-testid="file-confirm" @click="$emit(\'confirm\')" /></div>',
+        },
+      },
       plugins: [
         createStore({ getters: { getSelectedChatAttachments: () => [] } }),
         createI18n({
@@ -89,7 +102,7 @@ describe('FlowPhoneSimulator', () => {
       .mockRejectedValue(new Error('No network in preview'));
     wrapper = mount(FlowPhoneSimulator, {
       attachTo: document.body,
-      props: { definition, flowName: 'Contacto' },
+      props: { definition },
       global,
     });
   });
@@ -140,57 +153,37 @@ describe('FlowPhoneSimulator', () => {
     const next = wrapper.get('[data-testid="flow-preview-next"]');
     expect(next.attributes('disabled')).toBeDefined();
     await wrapper.get('form').trigger('submit');
-    expect(wrapper.findComponent(FlowPreviewResult).exists()).toBe(false);
+    expect(wrapper.emitted('complete')).toBeUndefined();
   });
 
-  it('navigates screens, renders the real answer card and sent bubble, omits empties, and makes no requests', async () => {
+  it('navigates screens and completes locally without a result chat or requests', async () => {
     const before = JSON.stringify(definition);
     await wrapper.get('#flow-preview-name').setValue('Ana');
     await wrapper.get('form').trigger('submit');
     expect(wrapper.get('[data-testid="flow-phone-frame"]').text()).toContain(
       '2 / 2'
     );
+    expect(wrapper.emitted('complete')).toBeUndefined();
     await wrapper.get('input[type="checkbox"]').setValue(true);
     await wrapper.get('form').trigger('submit');
-    const sentBubble = wrapper.find('[data-bubble-name="whatsapp-flow-sent"]');
-    expect(sentBubble.exists()).toBe(true);
-    expect(sentBubble.find('.font-semibold').exists()).toBe(false);
-    expect(sentBubble.find('.font-medium').text()).toContain('Contacto');
-    expect(sentBubble.find('.prose-bubble').text()).toMatch(
-      /^(<p>)?Contacto(<\/p>)?$/
+    expect(wrapper.emitted('complete')).toHaveLength(1);
+    expect(wrapper.find('[data-testid="flow-preview-result"]').exists()).toBe(
+      false
     );
-    expect(
-      wrapper.find('[data-bubble-name="whatsapp-flow-response"]').exists()
-    ).toBe(true);
-    expect(wrapper.findAll('dt').map(item => item.text())).toEqual([
-      'Nombre',
-      'Acepto',
-    ]);
-    expect(wrapper.findAll('dd').map(item => item.text())).toEqual([
-      'Ana',
-      'Sí',
-    ]);
-    expect(wrapper.find('[data-testid="flow-response-copy"]').exists()).toBe(
-      true
-    );
-    await wrapper
-      .get('[data-testid="flow-preview-destinations-toggle"]')
-      .trigger('click');
-    expect(wrapper.get('#flow-preview-destinations').text()).toContain(
-      'Nombre → Nombre'
-    );
+    expect(wrapper.find('[data-bubble-name]').exists()).toBe(false);
     expect(JSON.stringify(definition)).toBe(before);
     expect(requests).not.toHaveBeenCalled();
   });
 
-  it('keeps the same responsive phone frame as Editar and contains scrolling inside it', () => {
+  it('keeps the responsive phone frame for simulation while editing uses a screen canvas', () => {
     const canvas = mount(FlowPhoneCanvas, {
       props: { definition, screenIndex: 0 },
       global,
     });
-    const edit = canvas.get('[data-testid="flow-phone-frame"]');
+    expect(canvas.find('[data-testid="flow-phone-frame"]').exists()).toBe(
+      false
+    );
     const trying = wrapper.get('[data-testid="flow-phone-frame"]');
-    expect(trying.attributes('class')).toBe(edit.attributes('class'));
     expect(trying.classes()).toContain('w-[var(--phone-preview-width)]');
     expect(trying.classes()).toContain('max-w-full');
     expect(trying.classes()).toContain(
@@ -202,16 +195,16 @@ describe('FlowPhoneSimulator', () => {
     canvas.unmount();
   });
 
-  it('resets responses and navigation, and offers returning to Editar after completion', async () => {
+  it('resets responses and navigation before completing', async () => {
     await wrapper.get('#flow-preview-name').setValue('Ana');
     await wrapper.get('form').trigger('submit');
     await wrapper.get('input[type="checkbox"]').setValue(true);
-    await wrapper.get('form').trigger('submit');
-    await wrapper.get('[data-testid="flow-result-edit"]').trigger('click');
-    expect(wrapper.emitted('edit')).toHaveLength(1);
-    await wrapper.get('[data-testid="flow-result-reset"]').trigger('click');
+    await wrapper.get('[data-testid="flow-preview-reset"]').trigger('click');
     expect(wrapper.get('#flow-preview-name').element.value).toBe('');
-    expect(wrapper.findComponent(FlowPreviewResult).exists()).toBe(false);
+    expect(wrapper.get('[data-testid="flow-phone-frame"]').text()).toContain(
+      '1 / 2'
+    );
+    expect(wrapper.emitted('complete')).toBeUndefined();
   });
 
   it('uses app controls for number/date/text, choices and simulated files', async () => {
@@ -251,20 +244,22 @@ describe('FlowPhoneSimulator', () => {
     await flushPromises();
     expect(wrapper.get('input[type="radio"]').element.checked).toBe(true);
     await wrapper.get('[data-field="photo"] button').trigger('click');
+    expect(wrapper.get('[data-field="photo"]').text()).not.toContain(
+      'Archivo de prueba'
+    );
+    await wrapper.get('[data-testid="file-confirm"]').trigger('click');
     expect(wrapper.get('[data-field="photo"]').text()).toContain(
       'Archivo de prueba'
     );
   });
 
-  it('passes the original field keys and metadata into reused message components', async () => {
+  it('waits for valid final answers before emitting completion', async () => {
     await wrapper.get('#flow-preview-name').setValue('Ana');
     await wrapper.get('form').trigger('submit');
+    await wrapper.get('form').trigger('submit');
+    expect(wrapper.emitted('complete')).toBeUndefined();
     await wrapper.get('input[type="checkbox"]').setValue(true);
     await wrapper.get('form').trigger('submit');
-    const response = wrapper
-      .findAllComponents(FlowPreviewMessage)
-      .find(item => item.props('kind') === 'response');
-    expect(response.props('answers')).toEqual({ name: 'Ana', consent: true });
-    expect(response.props('flowName')).toBe('Contacto');
+    expect(wrapper.emitted('complete')).toHaveLength(1);
   });
 });

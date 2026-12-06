@@ -9,6 +9,9 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import FilterSelect from 'dashboard/components-next/filter/inputs/FilterSelect.vue';
+import { provideDropdownTeleport } from 'dashboard/components-next/dropdown-menu/base/provider';
 import Switch from 'dashboard/components-next/switch/Switch.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import VariablePicker from 'dashboard/components-next/variable-picker/VariablePicker.vue';
@@ -39,6 +42,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:modelValue']);
+provideDropdownTeleport();
 
 const { t, te } = useI18n();
 const isText = computed(() => TEXT_TYPES.includes(props.modelValue.type));
@@ -107,10 +111,26 @@ const onOptionTitle = (index, title) => {
   patch({ options });
 };
 
-const addOption = () =>
+const optionDialog = ref(null);
+const optionTitle = ref('');
+const openOptionDialog = () => {
+  optionTitle.value = '';
+  optionDialog.value.open();
+};
+const addOption = () => {
+  if (
+    !optionTitle.value.trim() ||
+    optionTitle.value.trim().length > LIMITS.optionTitle
+  )
+    return;
   patch({
-    options: [...props.modelValue.options, newOption(props.modelValue)],
+    options: [
+      ...props.modelValue.options,
+      { ...newOption(props.modelValue), title: optionTitle.value.trim() },
+    ],
   });
+  optionDialog.value.close();
+};
 const removeOption = index =>
   patch({
     options: props.modelValue.options.filter(
@@ -186,13 +206,11 @@ const errorText = error => {
   return te(key) ? t(key, error.details || {}) : error.code;
 };
 
-const hasAdvancedErrors = computed(() =>
-  props.errors.some(error =>
-    ['condition_', 'key_', 'save_to_'].some(prefix =>
-      error.code.startsWith(prefix)
-    )
-  )
-);
+const sectionErrors = computed(() => ({
+  condition: props.errors.some(error => error.code.startsWith('condition_')),
+  destination: props.errors.some(error => error.code.startsWith('save_to_')),
+  key: props.errors.some(error => error.code.startsWith('key_')),
+}));
 
 const keepValue = (apply, value) => {
   if (value) apply(value);
@@ -200,7 +218,46 @@ const keepValue = (apply, value) => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3" data-testid="flow-block">
+  <div class="flex min-w-0 flex-col gap-3" data-testid="flow-block">
+    <Dialog
+      ref="optionDialog"
+      width="sm"
+      :title="$t('WHATSAPP_FLOWS.EDITOR.ADD_OPTION')"
+      :confirm-button-label="$t('WHATSAPP_FLOWS.EDITOR.ADD_OPTION')"
+      :disable-confirm-button="
+        !optionTitle.trim() || optionTitle.trim().length > LIMITS.optionTitle
+      "
+      data-testid="flow-option-dialog"
+      @confirm="addOption"
+    >
+      <Input
+        v-model="optionTitle"
+        autofocus
+        :label="$t('WHATSAPP_FLOWS.EDITOR.OPTION_PLACEHOLDER')"
+        :maxlength="LIMITS.optionTitle"
+        data-testid="flow-new-option-title"
+      />
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <Button
+            type="button"
+            intent="secondary"
+            :label="$t('DIALOG.BUTTONS.CANCEL')"
+            @click="optionDialog.close()"
+          />
+          <Button
+            type="button"
+            intent="primary"
+            :label="$t('WHATSAPP_FLOWS.EDITOR.ADD_OPTION')"
+            :disabled="
+              !optionTitle.trim() ||
+              optionTitle.trim().length > LIMITS.optionTitle
+            "
+            @click="addOption"
+          />
+        </div>
+      </template>
+    </Dialog>
     <details
       open
       class="group border-b border-n-weak pb-3"
@@ -242,36 +299,40 @@ const keepValue = (apply, value) => {
             />
           </div>
 
-          <div v-if="modelValue.type === 'short_text'" class="grid gap-1">
-            <span class="text-xs text-n-slate-11">
-              {{ $t('WHATSAPP_FLOWS.EDITOR.INPUT_KIND') }}
-            </span>
-            <ComboBox
-              :model-value="modelValue.input || 'text'"
-              :options="kindOptions"
-              @update:model-value="
-                keepValue(value => patch({ input: value }), $event)
-              "
-            />
-          </div>
+          <div
+            class="grid gap-3 min-[1200px]:grid-cols-[minmax(0,1fr)_auto] min-[1200px]:items-end"
+          >
+            <div v-if="modelValue.type === 'short_text'" class="grid gap-1">
+              <span class="text-xs text-n-slate-11">
+                {{ $t('WHATSAPP_FLOWS.EDITOR.INPUT_KIND') }}
+              </span>
+              <ComboBox
+                :model-value="modelValue.input || 'text'"
+                :options="kindOptions"
+                @update:model-value="
+                  keepValue(value => patch({ input: value }), $event)
+                "
+              />
+            </div>
 
-          <Input
-            v-if="isFile"
-            size="sm"
-            type="number"
-            :label="$t('WHATSAPP_FLOWS.EDITOR.MAX_FILES')"
-            :model-value="String(modelValue.max_files || 1)"
-            @update:model-value="patch({ max_files: Number($event) || 1 })"
-          />
-
-          <div class="flex items-center gap-2">
-            <Switch
-              :model-value="modelValue.required === true"
-              @update:model-value="patch({ required: $event })"
+            <Input
+              v-if="isFile"
+              size="sm"
+              type="number"
+              :label="$t('WHATSAPP_FLOWS.EDITOR.MAX_FILES')"
+              :model-value="String(modelValue.max_files || 1)"
+              @update:model-value="patch({ max_files: Number($event) || 1 })"
             />
-            <span class="text-sm text-n-slate-12">
-              {{ $t('WHATSAPP_FLOWS.EDITOR.REQUIRED') }}
-            </span>
+
+            <div class="flex min-h-10 items-center gap-2">
+              <Switch
+                :model-value="modelValue.required === true"
+                @update:model-value="patch({ required: $event })"
+              />
+              <span class="text-sm text-n-slate-12">
+                {{ $t('WHATSAPP_FLOWS.EDITOR.REQUIRED') }}
+              </span>
+            </div>
           </div>
         </template>
       </div>
@@ -322,7 +383,7 @@ const keepValue = (apply, value) => {
               icon="i-lucide-plus"
               :label="$t('WHATSAPP_FLOWS.EDITOR.ADD_OPTION')"
               data-testid="flow-option-add"
-              @click="addOption"
+              @click="openOptionDialog"
             />
           </div>
           <div
@@ -348,63 +409,53 @@ const keepValue = (apply, value) => {
       </div>
     </details>
     <details
-      :open="
-        hasCondition ||
-        Boolean(modelValue.save_to) ||
-        Boolean(keyError) ||
-        hasAdvancedErrors
-      "
+      v-if="!isText && !isFile"
+      :open="Boolean(modelValue.save_to) || sectionErrors.destination"
       class="group border-b border-n-weak pb-3"
-      data-testid="flow-advanced-settings"
+      data-testid="flow-destination-settings"
     >
       <summary
         class="flex flex-wrap items-center justify-between gap-2 text-sm font-medium cursor-pointer list-none text-n-slate-12"
       >
-        <span>{{ $t('WHATSAPP_FLOWS.EDITOR.ADVANCED') }}</span>
+        <span>{{ $t('WHATSAPP_FLOWS.EDITOR.SAVE_CRM') }}</span>
         <span class="flex items-center gap-1">
-          <InfoChip v-if="hasCondition">{{
-            $t('WHATSAPP_FLOWS.EDITOR.HAS_CONDITION')
-          }}</InfoChip>
           <InfoChip v-if="modelValue.save_to">{{
             $t('WHATSAPP_FLOWS.EDITOR.HAS_DESTINATION')
           }}</InfoChip>
           <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
         </span>
       </summary>
-      <div class="grid gap-3 pt-3">
-        <template v-if="!isText">
-          <div v-if="!isFile" class="grid gap-1.5 text-sm text-n-slate-12">
-            <span>{{ $t('WHATSAPP_FLOWS.EDITOR.SAVE_TO') }}</span>
-            <VariablePicker
-              value-format="path"
-              mode="write"
-              :model-value="modelValue.save_to?.target || ''"
-              :scopes="['system', 'contact']"
-              :filter="binding => writableFor(binding, modelValue)"
-              :aria-label="$t('WHATSAPP_FLOWS.EDITOR.SAVE_TO')"
-              allow-none
-              data-testid="flow-save-to"
-              @update:model-value="setSaveTo"
-            />
-          </div>
-          <Input
-            size="sm"
-            :model-value="draftKey"
-            :label="$t('WHATSAPP_FLOWS.EDITOR.KEY')"
-            :message="keyError ? $t(`WHATSAPP_FLOWS.ERRORS.${keyError}`) : ''"
-            :message-type="keyError ? 'error' : 'info'"
-            data-testid="flow-block-key"
-            @update:model-value="editKey"
-            @blur="commitKey"
-            @enter="commitKey"
-          />
-          <p
-            class="m-0 -mt-2 text-xs text-n-slate-11"
-            data-testid="flow-key-help"
-          >
-            {{ $t('WHATSAPP_FLOWS.EDITOR.KEY_HELP') }}
-          </p>
-        </template>
+      <div class="min-w-0 pt-3">
+        <VariablePicker
+          value-format="path"
+          mode="write"
+          :model-value="modelValue.save_to?.target || ''"
+          :scopes="['system', 'contact']"
+          :filter="binding => writableFor(binding, modelValue)"
+          :aria-label="$t('WHATSAPP_FLOWS.EDITOR.SAVE_TO')"
+          allow-none
+          data-testid="flow-save-to"
+          @update:model-value="setSaveTo"
+        />
+      </div>
+    </details>
+    <details
+      :open="hasCondition || sectionErrors.condition"
+      class="group border-b border-n-weak pb-3"
+      data-testid="flow-condition-settings"
+    >
+      <summary
+        class="flex flex-wrap items-center justify-between gap-2 text-sm font-medium cursor-pointer list-none text-n-slate-12"
+      >
+        <span>{{ $t('WHATSAPP_FLOWS.EDITOR.CONDITIONS') }}</span>
+        <span class="flex items-center gap-1">
+          <InfoChip v-if="hasCondition">{{
+            $t('WHATSAPP_FLOWS.EDITOR.HAS_CONDITION')
+          }}</InfoChip>
+          <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
+        </span>
+      </summary>
+      <div class="pt-3">
         <div class="grid gap-2" data-testid="flow-condition">
           <span class="text-sm font-medium text-n-slate-12">
             {{ $t('WHATSAPP_FLOWS.EDITOR.SHOW_FIELD') }}
@@ -423,10 +474,14 @@ const keepValue = (apply, value) => {
             {{ $t('WHATSAPP_FLOWS.EDITOR.SHOW_NEEDS_QUESTION') }}
           </p>
           <template v-if="hasCondition">
-            <div class="grid grid-cols-2 gap-2">
-              <ComboBox
+            <div
+              class="flex flex-wrap items-center gap-2 rounded-lg border border-n-weak p-2"
+            >
+              <FilterSelect
                 :model-value="condition.op"
                 :options="operatorOptions"
+                variant="ghost"
+                data-testid="flow-condition-operator"
                 @update:model-value="
                   keepValue(value => setCondition({ op: value }), $event)
                 "
@@ -435,6 +490,7 @@ const keepValue = (apply, value) => {
                 :model-value="condition.value"
                 :options="valueOptions"
                 data-testid="flow-show-value"
+                class="min-w-0 flex-1"
                 @update:model-value="
                   keepValue(value => setCondition({ value }), $event)
                 "
@@ -444,9 +500,41 @@ const keepValue = (apply, value) => {
         </div>
       </div>
     </details>
+    <details
+      v-if="!isText"
+      :open="Boolean(keyError) || sectionErrors.key"
+      class="group border-b border-n-weak pb-3"
+      data-testid="flow-advanced-settings"
+    >
+      <summary
+        class="flex items-center justify-between gap-2 text-sm font-medium cursor-pointer list-none text-n-slate-12"
+      >
+        {{ $t('WHATSAPP_FLOWS.EDITOR.ADVANCED') }}
+        <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
+      </summary>
+      <div class="grid gap-3 pt-3">
+        <Input
+          size="sm"
+          :model-value="draftKey"
+          :label="$t('WHATSAPP_FLOWS.EDITOR.KEY')"
+          :message="keyError ? $t(`WHATSAPP_FLOWS.ERRORS.${keyError}`) : ''"
+          :message-type="keyError ? 'error' : 'info'"
+          data-testid="flow-block-key"
+          @update:model-value="editKey"
+          @blur="commitKey"
+          @enter="commitKey"
+        />
+        <p
+          class="m-0 -mt-2 text-xs text-n-slate-11"
+          data-testid="flow-key-help"
+        >
+          {{ $t('WHATSAPP_FLOWS.EDITOR.KEY_HELP') }}
+        </p>
+      </div>
+    </details>
     <ul
       v-if="errors.length"
-      class="grid gap-1 text-xs text-n-ruby-11"
+      class="grid gap-1 m-0 px-3 py-2 text-xs list-none text-n-ruby-11"
       data-testid="flow-block-errors"
     >
       <li v-for="error in errors" :key="`${error.code}-${error.path}`">

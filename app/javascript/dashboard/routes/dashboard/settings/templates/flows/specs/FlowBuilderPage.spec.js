@@ -10,6 +10,11 @@ import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.v
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import { createStore } from 'vuex';
 
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal()),
+  useMediaQuery: () => ({ value: true }),
+}));
+
 vi.mock('dashboard/api/variables', () => ({
   default: { catalog: vi.fn(async () => ({ data: { variables: [] } })) },
 }));
@@ -110,6 +115,7 @@ const mountPage = async (flow = sampleFlow(), api = makeApi()) => {
         }),
       ],
       mocks: { $t: key => key },
+      directives: { tooltip: {} },
       stubs: { Dialog: DialogStub },
     },
   });
@@ -149,6 +155,91 @@ const addField = async (wrapper, kind) => {
 };
 
 describe('FlowBuilderPage', () => {
+  it('collapses screen children without edits and reorders a child with the keyboard without moving its screen', async () => {
+    const { wrapper } = await mountPage();
+    const definition = wrapper
+      .findComponent(FlowPhoneCanvas)
+      .props('definition');
+    const before = JSON.stringify(definition);
+    await wrapper
+      .findAll('[data-testid="flow-screen-expand"]')[0]
+      .trigger('click');
+    expect(
+      wrapper.get('[data-testid="flow-screen-children"]').isVisible()
+    ).toBe(false);
+    expect(JSON.stringify(definition)).toBe(before);
+    await wrapper
+      .findAll('[data-testid="flow-screen-expand"]')[0]
+      .trigger('click');
+    await wrapper
+      .findAll('[data-testid="flow-field-select"]')[0]
+      .trigger('keydown', { key: 'ArrowDown', altKey: true });
+    expect(definition.screens.map(screen => screen.title)).toEqual([
+      'Tus datos',
+      'Tu cita',
+    ]);
+    expect(definition.screens[0].blocks.map(block => block.key)).toEqual([
+      'correo',
+      'nombre',
+    ]);
+    wrapper.unmount();
+  });
+  it('duplicates a screen with independent answers and keeps the new screen selected', async () => {
+    const { wrapper } = await mountPage();
+    await menuAction(wrapper, 'screen', 1, 'duplicate');
+    const definition = wrapper
+      .findComponent(FlowPhoneCanvas)
+      .props('definition');
+    expect(definition.screens).toHaveLength(3);
+    expect(tabs(wrapper)[2].attributes('aria-pressed')).toBe('true');
+    expect(definition.screens[2].blocks[0].key).toBe('necesitas_2');
+    expect(definition.screens[2].blocks[1].visible_when.key).toBe(
+      'necesitas_2'
+    );
+    expect(definition.screens[1].blocks[1].visible_when.key).toBe('necesitas');
+    wrapper.unmount();
+  });
+
+  it('duplicates and moves a selected block between screens without losing its selection', async () => {
+    const { wrapper } = await mountPage();
+    await menuAction(wrapper, 'field', 0, 'duplicate');
+    expect(canvasBlocks(wrapper)[1].attributes('data-selected')).toBe('true');
+    await menuAction(wrapper, 'field', 1, 'move');
+    await wrapper.get('[data-testid="flow-move-to-1"]').trigger('click');
+    const definition = wrapper
+      .findComponent(FlowPhoneCanvas)
+      .props('definition');
+    expect(definition.screens[0].blocks).toHaveLength(2);
+    expect(definition.screens[1].blocks.at(-1).key).toBe('nombre_2');
+    expect(canvasBlocks(wrapper).at(-1).attributes('data-selected')).toBe(
+      'true'
+    );
+    wrapper.unmount();
+  });
+
+  it('discards stale JSON immediately and reports validation request failures', async () => {
+    const { wrapper, api } = await mountPage();
+    api.validate.mockRejectedValueOnce(new Error('offline'));
+    await canvasBlocks(wrapper)[0].trigger('click');
+    await wrapper
+      .get('[data-testid="flow-block-label"] input')
+      .setValue('Updated');
+    await wrapper.get('[data-testid="flow-actions"]').trigger('click');
+    expect(
+      popover(wrapper)
+        .get('[data-testid="flow-json-toggle"]')
+        .attributes('disabled')
+    ).toBeDefined();
+    await new Promise(resolve => {
+      setTimeout(resolve, 550);
+    });
+    await flushPromises();
+    expect(
+      wrapper.get('[data-testid="flow-validation-state"]').text()
+    ).toContain('WHATSAPP_FLOWS.EDITOR.VALIDATION.failed');
+    wrapper.unmount();
+  });
+
   it('renders Guardar as the primary blue action', async () => {
     const { wrapper } = await mountPage();
 
@@ -169,29 +260,50 @@ describe('FlowBuilderPage', () => {
     ).toBe(false);
   });
 
-  it('dims the existing panels in Try, resets on mode exit and never sends simulator answers to the API', async () => {
+  it('opens Try in its own dialog without remounting the canvas or losing selection and dirty state', async () => {
     const { wrapper, api } = await mountPage();
+    await canvasBlocks(wrapper)[0].trigger('click');
+    await wrapper
+      .get('[data-testid="flow-editor-name"] input')
+      .setValue('Edited name');
+    const canvasUid = wrapper.findComponent(FlowPhoneCanvas).vm.$.uid;
+    const editorUid = wrapper.findComponent(FlowBlockEditor).vm.$.uid;
     const original = JSON.stringify(
       wrapper.findComponent(FlowPhoneCanvas).props('definition')
     );
     const calls = api.validate.mock.calls.length;
     await toggleTry(wrapper);
     expect(
-      wrapper.get('[data-testid="flow-structure"]').attributes()
-    ).toHaveProperty('inert');
-    expect(
-      wrapper.get('[data-testid="flow-properties"]').attributes()
-    ).toHaveProperty('inert');
-    expect(
-      wrapper.get('[data-testid="flow-editor-save"]').attributes()
-    ).toHaveProperty('disabled');
+      wrapper
+        .find('[data-testid="flow-try-dialog"] [data-testid="flow-simulator"]')
+        .exists()
+    ).toBe(true);
+    expect(wrapper.findComponent(FlowPhoneCanvas).vm.$.uid).toBe(canvasUid);
     await wrapper.get('#flow-preview-nombre').setValue('Local only');
-    await toggleTry(wrapper);
+    await wrapper.get('[data-testid="flow-try-reset"]').trigger('click');
+    expect(wrapper.get('#flow-preview-nombre').element.value).toBe('');
+    await wrapper.get('#flow-preview-nombre').setValue('Local only');
+    await wrapper.get('[data-testid="flow-try-close"]').trigger('click');
+    expect(wrapper.find('[data-testid="flow-simulator"]').exists()).toBe(false);
+    expect(wrapper.findComponent(FlowPhoneCanvas).vm.$.uid).toBe(canvasUid);
+    expect(wrapper.findComponent(FlowBlockEditor).vm.$.uid).toBe(editorUid);
+    expect(canvasBlocks(wrapper)[0].attributes('data-selected')).toBe('true');
+    expect(wrapper.get('[data-testid="flow-save-state"]').text()).toBe(
+      'WHATSAPP_FLOWS.EDITOR.UNSAVED'
+    );
     expect(
       JSON.stringify(wrapper.findComponent(FlowPhoneCanvas).props('definition'))
     ).toBe(original);
     await toggleTry(wrapper);
     expect(wrapper.get('#flow-preview-nombre').element.value).toBe('');
+    await wrapper.get('#flow-preview-nombre').setValue('Local only');
+    await wrapper.get('form').trigger('submit');
+    await wrapper.get('form').trigger('submit');
+    expect(wrapper.find('[data-testid="flow-simulator"]').exists()).toBe(false);
+    expect(wrapper.findComponent(FlowPhoneCanvas).vm.$.uid).toBe(canvasUid);
+    expect(wrapper.get('[data-testid="flow-save-state"]').text()).toBe(
+      'WHATSAPP_FLOWS.EDITOR.UNSAVED'
+    );
     expect(api.validate).toHaveBeenCalledTimes(calls);
     expect(api.create).not.toHaveBeenCalled();
     expect(api.update).not.toHaveBeenCalled();
@@ -325,7 +437,7 @@ describe('FlowBuilderPage', () => {
         false
       );
       expect(canvas.findAll('button')).toHaveLength(0);
-      expect(canvas.findAll('h3')).toHaveLength(1);
+      expect(canvas.findAll('h2')).toHaveLength(1);
     });
     it('selects a screen from the list and adds a new screen there', async () => {
       const { wrapper } = await mountPage();
@@ -333,7 +445,17 @@ describe('FlowBuilderPage', () => {
       expect(tabs(wrapper)[1].attributes('aria-pressed')).toBe('true');
       expect(canvasBlocks(wrapper)[0].text()).toContain('¿Qué necesitas?');
       await wrapper.get('[data-testid="flow-screen-add"]').trigger('click');
+      expect(tabs(wrapper)).toHaveLength(2);
+      await wrapper
+        .get('[data-testid="flow-new-screen-title"] input')
+        .setValue('New screen');
+      await wrapper
+        .get(
+          '[data-testid="flow-screen-add-dialog"] [data-testid="stub-confirm"]'
+        )
+        .trigger('click');
       expect(tabs(wrapper)).toHaveLength(3);
+      expect(tabs(wrapper)[2].text()).toContain('New screen');
       expect(tabs(wrapper)[2].attributes('aria-pressed')).toBe('true');
     });
     it('confirms screen removal, preserves the active screen by identity and keeps at least one', async () => {
@@ -399,7 +521,9 @@ describe('FlowBuilderPage', () => {
         altKey: true,
       });
       expect(tabs(wrapper)[0].text()).toContain('Tus datos');
-      expect(wrapper.get('[role="status"]').text()).toContain('ITEM_MOVED');
+      expect(
+        wrapper.get('[data-testid="flow-structure"] [role="status"]').text()
+      ).toContain('ITEM_MOVED');
       await menuAction(wrapper, 'screen', 0, 'down');
       expect(tabs(wrapper)[1].attributes('aria-pressed')).toBe('true');
       await menuAction(wrapper, 'screen', 0, 'rename');
@@ -455,6 +579,14 @@ describe('FlowBuilderPage', () => {
         expect(buttons()).toEqual([expectedNext, 'Book now', '', expectedLast]);
 
         await wrapper.get('[data-testid="flow-screen-add"]').trigger('click');
+        await wrapper
+          .get('[data-testid="flow-new-screen-title"] input')
+          .setValue('Next screen');
+        await wrapper
+          .get(
+            '[data-testid="flow-screen-add-dialog"] [data-testid="stub-confirm"]'
+          )
+          .trigger('click');
         expect(buttons()).toEqual([
           expectedNext,
           'Book now',
@@ -492,7 +624,7 @@ describe('FlowBuilderPage', () => {
       const { wrapper } = await mountPage();
 
       expect(wrapper.find('[data-testid="flow-block"]').exists()).toBe(false);
-      expect(wrapper.find('[data-testid="flow-form-props"]').exists()).toBe(
+      expect(wrapper.find('[data-testid="flow-screen-title"]').exists()).toBe(
         true
       );
 
@@ -517,13 +649,19 @@ describe('FlowBuilderPage', () => {
         .setValue('Nombre completo');
 
       expect(canvasBlocks(wrapper)[0].text()).toContain('Nombre completo');
+      await tabs(wrapper)[0].trigger('click');
+      expect(wrapper.findComponent(FlowBlockEditor).exists()).toBe(false);
+      expect(tabs(wrapper)[0].attributes('aria-pressed')).toBe('true');
+      expect(
+        wrapper.get('[data-testid="flow-screen-title"] input').element.value
+      ).toBe('Tus datos');
     });
 
     it('adds a block from the left column to the current screen and selects it', async () => {
       const { wrapper } = await mountPage();
       await tabs(wrapper)[1].trigger('click');
 
-      await addField(wrapper, 'email');
+      await addField(wrapper, 'short_text');
 
       expect(canvasBlocks(wrapper)).toHaveLength(3);
       expect(canvasBlocks(wrapper)[2].attributes('data-selected')).toBe('true');
@@ -532,10 +670,11 @@ describe('FlowBuilderPage', () => {
       );
     });
 
-    it('opens the grouped catalog from Add field', async () => {
+    it('shows the searchable grouped catalog with exactly the 13 supported types', async () => {
       const { wrapper } = await mountPage();
-      expect(wrapper.find('[data-testid="flow-palette"]').exists()).toBe(false);
+      expect(wrapper.findAll('[data-testid^="flow-add-"]')).toHaveLength(0);
       await wrapper.get('[data-testid="flow-field-add"]').trigger('click');
+      expect(wrapper.findAll('[data-testid^="flow-add-"]')).toHaveLength(13);
       const groups = wrapper
         .get('[data-testid="flow-palette"]')
         .findAll('h3')
@@ -545,6 +684,15 @@ describe('FlowBuilderPage', () => {
         'WHATSAPP_FLOWS.EDITOR.GROUPS.answer',
         'WHATSAPP_FLOWS.EDITOR.GROUPS.file',
       ]);
+      await wrapper
+        .get('[data-testid="flow-catalog-search"] input')
+        .setValue('photo');
+      expect(wrapper.findAll('[data-testid^="flow-add-"]')).toHaveLength(1);
+      expect(wrapper.find('[data-testid="flow-add-photo"]').exists()).toBe(
+        true
+      );
+      await wrapper.get('[data-testid="flow-catalog-close"]').trigger('click');
+      expect(wrapper.findAll('[data-testid^="flow-add-"]')).toHaveLength(0);
     });
 
     it('removes the selected block from the phone', async () => {
@@ -688,7 +836,9 @@ describe('FlowBuilderPage', () => {
         { timeout: 2000 }
       );
       expect(
-        wrapper.get('[data-testid="flow-advanced-settings"]').attributes('open')
+        wrapper
+          .get('[data-testid="flow-condition-settings"]')
+          .attributes('open')
       ).toBeDefined();
       wrapper.unmount();
     });
@@ -773,17 +923,17 @@ describe('FlowBuilderPage', () => {
       );
     });
 
-    it('edits the name in the header and keeps categories in Flow settings', async () => {
+    it('edits the name beside the category in the header', async () => {
       const { wrapper } = await mountPage();
 
       const ids = [
         'flow-editor-back',
         'flow-editor-name',
+        'flow-category-select',
         'flow-editor-status',
         'flow-actions',
         'flow-preview-try',
         'flow-editor-save',
-        'flow-editor-category',
       ];
       const html = wrapper.html();
       const positions = ids.map(id => html.indexOf(`data-testid="${id}"`));

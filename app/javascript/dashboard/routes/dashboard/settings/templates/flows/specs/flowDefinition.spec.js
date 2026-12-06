@@ -4,6 +4,7 @@ import {
   STARTING_POINTS,
   conditionSources,
   defaultCondition,
+  duplicateBlocks,
   emptyDefinition,
   errorPlace,
   fieldsOf,
@@ -17,6 +18,37 @@ import {
   startingDefinition,
   uniqueKey,
 } from '../flowDefinition';
+
+it('duplicates answer keys and internal conditions without mutating the source, including 40-character keys', () => {
+  const definition = STARTING_POINTS.support();
+  definition.screens[0].blocks[1].save_to = { target: 'contact.name' };
+  definition.screens[0].blocks.push({
+    type: 'short_text',
+    key: 'a'.repeat(40),
+  });
+  const source = JSON.stringify(definition);
+  const copies = duplicateBlocks(definition.screens[0].blocks, definition);
+  expect(copies.every(block => !Object.hasOwn(block, 'save_to'))).toBe(true);
+  expect(
+    duplicateBlocks([definition.screens[0].blocks[1]], definition)[0]
+  ).not.toHaveProperty('save_to');
+  expect(definition.screens[0].blocks[1].save_to).toEqual({
+    target: 'contact.name',
+  });
+  const originalKeys = fieldsOf(definition).map(field => field.key);
+  const copiedKeys = copies.filter(block => block.key).map(block => block.key);
+  expect(new Set([...originalKeys, ...copiedKeys]).size).toBe(
+    originalKeys.length + copiedKeys.length
+  );
+  expect(copiedKeys.every(key => /^[a-z][a-z0-9_]{0,39}$/.test(key))).toBe(
+    true
+  );
+  expect(copies.find(block => block.visible_when).visible_when.key).toBe(
+    copies.find(block => block.key === 'tema_2').key
+  );
+  copies[3].options[0].title = 'Changed';
+  expect(JSON.stringify(definition)).toBe(source);
+});
 
 describe('naming', () => {
   it('turns what is typed into a name Meta accepts', () => {

@@ -119,38 +119,34 @@ defineExpose({ open });
         <span class="text-label">{{ $t('WHATSAPP_FLOWS.NEW.TEMPLATE') }}</span>
         <div
           ref="templateList"
-          class="grid gap-2"
+          class="grid grid-cols-1 sm:grid-cols-2 gap-2"
           role="radiogroup"
           :aria-label="$t('WHATSAPP_FLOWS.NEW.TEMPLATE')"
+          aria-describedby="flow-template-description"
         >
           <Button
             v-for="(id, index) in templates"
             :key="id"
             type="button"
-            ghost
-            slate
+            :intent="template === id ? 'primary' : 'secondary'"
+            variant="outline"
+            justify="start"
+            sm
+            :icon="templateIcons[id]"
             no-animation
             role="radio"
             :aria-checked="template === id"
             :tabindex="template === id ? 0 : -1"
-            class="w-full !justify-start !p-3 !outline-0 !border !border-solid !rounded-lg"
-            :class="
-              template === id
-                ? '!border-n-brand bg-n-brand/10'
-                : '!border-n-weak bg-n-solid-1'
-            "
+            class="min-w-0 min-h-10"
+            :title="$t(`WHATSAPP_FLOWS.START.POINTS.${id}.DESCRIPTION`)"
             :data-testid="`new-flow-template-${id}`"
             @click="template = id"
             @keydown="onTemplateKeydown($event, index)"
           >
-            <span :class="templateIcons[id]" class="size-5 shrink-0" />
-            <span class="flex-1 text-start">
-              <span class="block text-sm font-medium">
-                {{ $t(`WHATSAPP_FLOWS.START.POINTS.${id}.TITLE`) }}
-              </span>
-              <span class="block mt-1 text-xs leading-4 text-n-slate-11">
-                {{ $t(`WHATSAPP_FLOWS.START.POINTS.${id}.DESCRIPTION`) }}
-              </span>
+            <span
+              class="min-w-0 flex-1 text-start truncate text-sm font-medium"
+            >
+              {{ $t(`WHATSAPP_FLOWS.START.POINTS.${id}.TITLE`) }}
             </span>
             <span
               class="size-4 shrink-0"
@@ -162,7 +158,31 @@ defineExpose({ open });
             />
           </Button>
         </div>
+        <p
+          id="flow-template-description"
+          class="m-0 text-xs leading-5 text-n-slate-11"
+          aria-live="polite"
+        >
+          {{ $t(`WHATSAPP_FLOWS.START.POINTS.${template}.DESCRIPTION`) }}
+        </p>
       </div>
     </div>
+    <template #footer>
+      <div class="flex flex-wrap justify-end gap-2">
+        <Button
+          type="button"
+          intent="secondary"
+          variant="outline"
+          :label="$t('WHATSAPP_FLOWS.NEW.CANCEL')"
+          @click="dialog.close()"
+        />
+        <Button
+          type="button"
+          intent="primary"
+          :label="$t('WHATSAPP_FLOWS.NEW.CONFIRM')"
+          @click="create"
+        />
+      </div>
+    </template>
   </Dialog>
 </template>

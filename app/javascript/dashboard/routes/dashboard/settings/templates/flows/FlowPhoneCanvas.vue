@@ -1,11 +1,9 @@
 <script setup>
-// The screen being edited, drawn in a phone. Blocks are compact (no card, no type header) and are edited by clicking
-// them here: the selected one is outlined and its settings open in the right column of the builder.
+// The selected screen on the editing canvas. The phone simulator remains the local customer preview.
 import { computed, toRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { FILE_TYPES, OPTION_TYPES, TEXT_TYPES } from './flowDefinition';
-import FlowPhoneFrame from './FlowPhoneFrame.vue';
 
 const props = defineProps({
   definition: { type: Object, required: true },
@@ -45,15 +43,15 @@ const isFile = block => FILE_TYPES.includes(block.type);
 
 <template>
   <div
-    class="flex flex-col items-center w-full min-w-0 gap-2"
+    class="flex flex-col items-center w-full min-w-0 gap-2 shrink-0"
     data-testid="flow-canvas"
   >
-    <FlowPhoneFrame
-      :title="screen?.title || ''"
-      :screen-index="screenIndex"
-      :screen-count="definition.screens.length"
+    <section
+      class="w-full max-w-[40rem] min-h-[24rem] rounded-xl border border-n-weak bg-n-solid-1 text-n-slate-12"
+      :aria-label="screen?.title || ''"
     >
-      <div class="flex flex-col flex-1 gap-2 p-4">
+      <div class="flex min-h-[24rem] flex-col gap-3 p-4">
+        <h2 class="m-0 px-2 text-heading-1 break-words">{{ screen?.title }}</h2>
         <div
           v-if="!blocks.length"
           class="flex flex-col items-center justify-center flex-1 gap-2 px-4 py-8 text-center"
@@ -71,11 +69,11 @@ const isFile = block => FILE_TYPES.includes(block.type);
         <div
           v-for="(block, index) in blocks"
           :key="blockKey(block)"
-          class="px-2 py-2 border-[1.5px] rounded-xl cursor-pointer"
+          class="px-3 py-3 border rounded-lg cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           :class="
             selected === index
               ? 'border-n-brand'
-              : 'border-transparent hover:border-n-weak'
+              : 'border-transparent hover:border-n-weak hover:bg-n-alpha-1'
           "
           role="button"
           tabindex="0"
@@ -156,10 +154,10 @@ const isFile = block => FILE_TYPES.includes(block.type);
         </div>
 
         <div
-          class="mt-auto py-2.5 text-sm font-bold text-center rounded-full"
+          class="mt-auto self-start px-4 py-2 text-sm font-semibold text-center rounded-lg"
           :class="
             buttonLabel
-              ? 'text-white bg-[#1f9d6a]'
+              ? 'text-white bg-n-brand'
               : 'text-n-ruby-11 bg-n-alpha-2'
           "
           data-testid="flow-canvas-footer"
@@ -167,9 +165,17 @@ const isFile = block => FILE_TYPES.includes(block.type);
           {{ buttonLabel || $t('WHATSAPP_FLOWS.ERRORS.button_required') }}
         </div>
       </div>
-    </FlowPhoneFrame>
-    <p class="text-xs text-center text-n-slate-11">
-      {{ $t('WHATSAPP_FLOWS.EDITOR.CANVAS_HINT') }}
+    </section>
+    <p
+      class="m-0 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-center text-n-slate-11"
+    >
+      <span class="tabular-nums" data-testid="flow-screen-position">{{
+        $t('WHATSAPP_FLOWS.EDITOR.SCREEN_POSITION', {
+          n: screenIndex + 1,
+          total: definition.screens.length,
+        })
+      }}</span>
+      <span> {{ $t('WHATSAPP_FLOWS.EDITOR.CANVAS_HINT') }}</span>
     </p>
   </div>
 </template>

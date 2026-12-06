@@ -1,8 +1,8 @@
 <script setup>
-// The flow builder as a full page: the screens as tabs, the blocks to add on the left, the phone in the middle (blocks
-// are edited by clicking them there) and the settings of the selected screen and block on the right. The mistakes Meta
+// Full-page editor: screens and catalog on the left, one screen on the canvas, contextual properties on the right.
+// Narrow viewports use the same editors in drawers. The mistakes Meta
 // would refuse are shown while typing and the draft is saved on demand. A new flow is built in this same page: its
-// name is editable in the header; categories live in Flow settings. The creation dialog chooses the starting content.
+// name is editable in the header; categories share the header. The creation dialog chooses the starting content.
 import {
   computed,
   nextTick,
@@ -12,7 +12,7 @@ import {
   toRaw,
   watch,
 } from 'vue';
-import { useEventListener } from '@vueuse/core';
+import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 
@@ -23,10 +23,12 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import InfoChip from 'dashboard/components-next/ListCard/InfoChip.vue';
 import Input from 'dashboard/components-next/input/Input.vue';
+import InlineInput from 'dashboard/components-next/inline-input/InlineInput.vue';
 import ComboBox from 'dashboard/components-next/combobox/ComboBox.vue';
 import MenuPopover from 'dashboard/components-next/dropdown-menu/MenuPopover.vue';
 import FlowBlockEditor from './FlowBlockEditor.vue';
 import FlowStructurePanel from './FlowStructurePanel.vue';
+import FlowEditorPanel from './FlowEditorPanel.vue';
 import FlowPhoneCanvas from './FlowPhoneCanvas.vue';
 import FlowPhoneSimulator from './FlowPhoneSimulator.vue';
 import FlowPublicationBadges from './FlowPublicationBadges.vue';
@@ -37,6 +39,7 @@ import {
   CATEGORIES,
   LIMITS,
   groupErrors,
+  duplicateBlocks,
   newBlock,
   newScreen,
 } from './flowDefinition';
@@ -52,13 +55,31 @@ const emit = defineEmits(['back', 'saved']);
 
 const { t, te } = useI18n();
 const store = useStore();
-const attributes = computed(() => store.getters['attributes/getAttributes']);
 store.dispatch('attributes/get');
 
 const VALIDATE_DELAY = 500;
 // The official starting templates store these button labels in their definition.
 const TEMPLATE_BUTTON_LABELS = ['Continuar', 'Enviar'];
 const name = ref(props.flow.name || '');
+const isEditingName = ref(false);
+const nameInput = ref(null);
+const nameEditButton = ref(null);
+let originalName = '';
+const startEditingName = () => {
+  originalName = name.value;
+  isEditingName.value = true;
+  nextTick(() => nameInput.value?.focus());
+};
+const finishEditingName = (restoreFocus = false) => {
+  name.value = name.value.trim();
+  isEditingName.value = false;
+  if (restoreFocus) nextTick(() => nameEditButton.value?.$el?.focus());
+};
+const cancelEditingName = () => {
+  name.value = originalName;
+  isEditingName.value = false;
+  nextTick(() => nameEditButton.value?.$el?.focus());
+};
 const categories = ref([...(props.flow.categories || [])]);
 const definition = reactive(JSON.parse(JSON.stringify(props.flow.definition)));
 const flowId = ref(props.flow.id || null);
@@ -67,13 +88,16 @@ const isSaving = ref(false);
 const triedToSave = ref(false);
 const errors = ref([]);
 const flowJson = ref(null);
+const validationState = ref('checking');
+let validationVersion = 0;
 const jsonDialog = ref(null);
 const jsonCopied = ref(false);
 const currentScreen = ref(0);
 const selected = ref(null);
-const isTrying = ref(false);
+const previewDialog = ref(null);
+const previewSimulator = ref(null);
 let timer = null;
-const { run: runValidation } = useAbortableRequest();
+const { run: runValidation, abort: abortValidation } = useAbortableRequest();
 const touched = ref(new Set());
 const touch = path => touched.value.add(path);
 let copiedTimer = null;
@@ -115,6 +139,13 @@ const removeScreenDialog = ref(null);
 const pendingScreen = ref(null);
 const screenTitleInput = ref(null);
 const structurePanel = ref(null);
+const structureDrawer = ref(null);
+const propertiesDrawer = ref(null);
+const isDesktop = useMediaQuery('(min-width: 1200px)');
+watch(isDesktop, () => {
+  structureDrawer.value?.close();
+  propertiesDrawer.value?.close();
+});
 let resolveLeave = null;
 
 // What was last saved (or loaded); anything different is a change Meta would not see yet.
@@ -154,10 +185,14 @@ const visibleErrors = computed(() =>
 const grouped = computed(() => groupErrors(visibleErrors.value));
 // Publishing and testing send what is saved, so the flow has to be saved and free of mistakes first.
 const metaBlocked = computed(
-  () => !flowId.value || dirty.value || errors.value.length > 0
+  () => !flowId.value || dirty.value || validationState.value !== 'valid'
 );
 const metaHint = computed(() => {
   if (!flowId.value || dirty.value) return t('WHATSAPP_FLOWS.META.SAVE_FIRST');
+  if (validationState.value === 'checking')
+    return t('WHATSAPP_FLOWS.EDITOR.CHECKING');
+  if (validationState.value === 'failed')
+    return t('WHATSAPP_FLOWS.EDITOR.VALIDATION_FAILED');
   if (errors.value.length) return t('WHATSAPP_FLOWS.META.FIX_FIRST');
   return '';
 });
@@ -178,7 +213,7 @@ const actionItems = computed(() => [
     action: 'json',
     label: t('WHATSAPP_FLOWS.EDITOR.SHOW_JSON'),
     icon: 'i-lucide-code',
-    disabled: !flowJson.value,
+    disabled: !flowJson.value || validationState.value !== 'valid',
     testId: 'flow-json-toggle',
   },
 ]);
@@ -189,28 +224,37 @@ const block = computed(() =>
 const screenErrors = computed(() => grouped.value.screen[currentScreen.value]);
 
 const check = async () => {
+  const version = validationVersion;
+  validationState.value = 'checking';
   try {
     await runValidation(async signal => {
       const { data } = await props.api.validate(
         JSON.parse(JSON.stringify(definition)),
         { signal }
       );
-      if (signal.aborted) return;
+      if (signal.aborted || version !== validationVersion) return;
       errors.value = data.errors || [];
       flowJson.value = data.flow_json;
+      validationState.value = errors.value.length ? 'invalid' : 'valid';
     });
   } catch {
-    errors.value = [];
+    if (version !== validationVersion) return;
+    flowJson.value = null;
+    validationState.value = 'failed';
   }
 };
 
 watch(
   definition,
   () => {
+    validationVersion += 1;
+    abortValidation();
+    flowJson.value = null;
+    validationState.value = 'checking';
     clearTimeout(timer);
     timer = setTimeout(check, VALIDATE_DELAY);
   },
-  { deep: true }
+  { deep: true, flush: 'sync' }
 );
 check();
 if (flowId.value) loadMeta();
@@ -237,6 +281,8 @@ const showMissing = key => triedToSave.value && missing.value[key];
 const goToScreen = index => {
   currentScreen.value = index;
   selected.value = null;
+  structureDrawer.value?.close();
+  nextTick(() => propertiesDrawer.value?.open());
 };
 const normalizeScreenButtons = () => {
   const next = t('WHATSAPP_FLOWS.EDITOR.BUTTON_NEXT');
@@ -248,15 +294,27 @@ const normalizeScreenButtons = () => {
     }
   });
 };
-const addScreen = () => {
+const addScreen = title => {
+  if (definition.screens.length >= LIMITS.screens) return;
   definition.screens.push(
     newScreen(
       definition.screens.length + 1,
       t('WHATSAPP_FLOWS.EDITOR.BUTTON_LAST')
     )
   );
+  if (title) definition.screens.at(-1).title = title;
   normalizeScreenButtons();
   goToScreen(definition.screens.length - 1);
+};
+const duplicateScreen = index => {
+  if (definition.screens.length >= LIMITS.screens) return;
+  const source = definition.screens[index];
+  definition.screens.splice(index + 1, 0, {
+    ...source,
+    blocks: duplicateBlocks(source.blocks, definition),
+  });
+  normalizeScreenButtons();
+  goToScreen(index + 1);
 };
 const removeScreen = index => {
   pendingScreen.value = definition.screens[index];
@@ -283,6 +341,7 @@ const restoreScreenFocus = () => {
 };
 const renameScreen = index => {
   goToScreen(index);
+  propertiesDrawer.value?.open();
   nextTick(() => {
     const input = screenTitleInput.value?.$el?.querySelector('input');
     input?.focus();
@@ -314,6 +373,27 @@ const addBlock = item => {
   screen.value.blocks.push(created);
   touch(`screens.${currentScreen.value}.blocks`);
   selected.value = screen.value.blocks.length - 1;
+  structureDrawer.value?.close();
+  nextTick(() => propertiesDrawer.value?.open());
+};
+const selectBlock = index => {
+  selected.value = index;
+  structureDrawer.value?.close();
+  nextTick(() => propertiesDrawer.value?.open());
+};
+const duplicateBlock = index => {
+  const [copy] = duplicateBlocks([screen.value.blocks[index]], definition);
+  screen.value.blocks.splice(index + 1, 0, copy);
+  touch(`screens.${currentScreen.value}.blocks`);
+  selectBlock(index + 1);
+};
+const moveBlock = ({ index, target }) => {
+  touch(`screens.${currentScreen.value}.blocks`);
+  touch(`screens.${target}.blocks`);
+  const [moved] = screen.value.blocks.splice(index, 1);
+  definition.screens[target].blocks.push(moved);
+  currentScreen.value = target;
+  selected.value = definition.screens[target].blocks.length - 1;
 };
 const updateBlock = value => {
   const previous = screen.value.blocks[selected.value];
@@ -359,6 +439,7 @@ const copyJson = async () => {
   try {
     await navigator.clipboard.writeText(flowJsonText.value);
   } catch {
+    useAlert(t('WHATSAPP_FLOWS.EDITOR.JSON_COPY_ERROR'));
     return;
   }
   jsonCopied.value = true;
@@ -414,12 +495,14 @@ const save = async () => {
 };
 
 const openPublish = async () => {
+  if (metaBlocked.value) return;
   triedToSave.value = true;
   await loadMeta();
   publishDialog.value?.open();
 };
 
 const startPublish = async () => {
+  if (metaBlocked.value) return;
   try {
     await publishToMeta();
   } catch (error) {
@@ -434,6 +517,7 @@ const startPublish = async () => {
 };
 
 const retryPublish = async wabaId => {
+  if (metaBlocked.value) return;
   try {
     await retryMeta(wabaId);
   } catch {
@@ -443,27 +527,32 @@ const retryPublish = async wabaId => {
 };
 
 const openTest = async () => {
+  if (metaBlocked.value) return;
   await loadMeta();
   testDialog.value?.open();
 };
 const onMenuAction = item => {
-  if (item.action === 'try') isTrying.value = !isTrying.value;
-  else if (item.action === 'test') openTest();
+  if (item.action === 'test') openTest();
   else openJson();
 };
 
-const sendTest = ({ channelId, phoneNumber }) =>
-  props.api.test(flowId.value, { channelId, phoneNumber });
+const sendTest = ({ channelId, phoneNumber }) => {
+  if (metaBlocked.value) return Promise.reject(new Error(metaHint.value));
+  return props.api.test(flowId.value, { channelId, phoneNumber });
+};
 
 defineExpose({ save, requestLeave });
 </script>
 
 <template>
-  <div class="flex flex-col gap-4" data-testid="flow-builder">
+  <div
+    class="flex min-h-0 flex-col gap-3 min-[1200px]:h-full"
+    data-testid="flow-builder"
+  >
     <header
-      class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-n-weak"
+      class="flex shrink-0 flex-wrap min-[1200px]:flex-nowrap items-center justify-between gap-3 pb-2 border-b border-n-weak"
     >
-      <div class="flex items-center min-w-0 gap-3">
+      <div class="flex flex-1 items-center min-w-0 gap-2">
         <Button
           type="button"
           intent="tertiary"
@@ -473,43 +562,78 @@ defineExpose({ save, requestLeave });
           data-testid="flow-editor-back"
           @click="goBack"
         />
-        <div class="min-w-0">
-          <Input
+        <div
+          class="flex min-w-0 items-center gap-1"
+          :class="{ 'flex-1': isEditingName }"
+          data-testid="flow-editor-name"
+        >
+          <InlineInput
+            v-show="isEditingName"
+            id="flow-name"
+            ref="nameInput"
             v-model="name"
-            size="sm"
             :label="$t('WHATSAPP_FLOWS.EDITOR.NAME')"
-            :placeholder="$t('WHATSAPP_FLOWS.EDITOR.NAME_PLACEHOLDER')"
-            :message="
-              showMissing('name')
-                ? $t('WHATSAPP_FLOWS.EDITOR.NAME_REQUIRED')
-                : ''
-            "
-            :message-type="showMissing('name') ? 'error' : 'info'"
-            :disabled="isTrying"
-            class="w-60 max-w-full"
-            data-testid="flow-editor-name"
+            custom-label-class="sr-only"
+            custom-input-class="!text-sm !font-normal !w-full"
+            class="min-w-0 w-full"
+            @enter-press="finishEditingName(true)"
+            @escape-press="cancelEditingName"
+            @blur="finishEditingName()"
           />
-          <p class="m-0 text-xs text-n-slate-11" data-testid="flow-save-state">
-            {{
-              $t(
-                dirty || !flowId
-                  ? 'WHATSAPP_FLOWS.EDITOR.UNSAVED'
-                  : 'WHATSAPP_FLOWS.EDITOR.SAVE_STATE'
-              )
-            }}
-          </p>
+          <span
+            v-if="!isEditingName"
+            class="truncate text-sm text-n-slate-12"
+            :title="name"
+          >
+            {{ name || $t('WHATSAPP_FLOWS.EDITOR.NAME_PLACEHOLDER') }}
+          </span>
+          <Button
+            v-if="!isEditingName"
+            ref="nameEditButton"
+            type="button"
+            intent="tertiary"
+            sm
+            icon="i-lucide-pencil"
+            class="shrink-0"
+            :aria-label="$t('WHATSAPP_FLOWS.EDITOR.EDIT_NAME')"
+            data-testid="flow-name-edit"
+            @click="startEditingName"
+          />
+          <span
+            v-if="showMissing('name')"
+            role="alert"
+            class="text-xs text-n-ruby-11"
+          >
+            {{ $t('WHATSAPP_FLOWS.EDITOR.NAME_REQUIRED') }}
+          </span>
         </div>
-        <InfoChip>{{ statusLabel }}</InfoChip>
-        <MenuPopover panel-class="w-72 max-w-[calc(100vw-2rem)]">
+        <ComboBox
+          v-if="!isEditingName"
+          v-model="categories"
+          multiple
+          teleport
+          :options="categoryOptions"
+          :aria-label="$t('WHATSAPP_FLOWS.NEW.CATEGORIES')"
+          :placeholder="$t('WHATSAPP_FLOWS.EDITOR.CATEGORY')"
+          trigger-class="!h-8 !px-3 !py-1 text-sm"
+          class="!w-36 shrink-0"
+          data-testid="flow-category-select"
+        />
+        <InfoChip v-if="isDesktop && !isEditingName">
+          {{ statusLabel }}
+        </InfoChip>
+        <MenuPopover
+          v-if="!isEditingName"
+          panel-class="w-72 max-w-[calc(100vw-2rem)]"
+        >
           <template #trigger="{ toggle }">
             <Button
               type="button"
               intent="tertiary"
               sm
               icon="i-lucide-info"
-              :label="$t('WHATSAPP_FLOWS.META.STATUS_TITLE')"
+              :aria-label="$t('WHATSAPP_FLOWS.META.STATUS_TITLE')"
               data-testid="flow-editor-status"
-              :disabled="isTrying"
               @click="toggle"
             />
           </template>
@@ -526,7 +650,7 @@ defineExpose({ save, requestLeave });
                 v-if="hasCloud"
                 :rows="metaRows"
                 detailed
-                can-retry
+                :can-retry="!metaBlocked"
                 :sending="isPublishing"
                 @retry="retryPublish"
               />
@@ -547,7 +671,10 @@ defineExpose({ save, requestLeave });
           }}</span
         >
       </div>
-      <div class="flex items-center gap-2">
+      <div
+        class="flex w-full max-w-full shrink-0 flex-wrap items-center gap-2 min-[1200px]:w-auto"
+        data-testid="flow-header-actions"
+      >
         <MenuPopover
           :menu-items="actionItems"
           :label="$t('WHATSAPP_FLOWS.EDITOR.ADVANCED')"
@@ -556,7 +683,7 @@ defineExpose({ save, requestLeave });
           <template #trigger="{ toggle }">
             <Button
               type="button"
-              intent="tertiary"
+              intent="secondary"
               sm
               trailing-icon
               icon="i-lucide-chevron-down"
@@ -570,14 +697,10 @@ defineExpose({ save, requestLeave });
           type="button"
           intent="secondary"
           sm
-          :icon="isTrying ? 'i-lucide-pencil' : 'i-lucide-play'"
-          :label="
-            isTrying
-              ? $t('WHATSAPP_FLOWS.SIMULATOR.BACK_TO_EDIT')
-              : $t('WHATSAPP_FLOWS.EDITOR.ACTION_TRY')
-          "
+          icon="i-lucide-play"
+          :label="$t('WHATSAPP_FLOWS.EDITOR.ACTION_TRY')"
           data-testid="flow-preview-try"
-          @click="isTrying = !isTrying"
+          @click="previewDialog.open()"
         />
         <Button
           type="button"
@@ -585,10 +708,28 @@ defineExpose({ save, requestLeave });
           sm
           :label="$t('WHATSAPP_FLOWS.EDITOR.SAVE')"
           :is-loading="isSaving"
-          :disabled="isSaving || isTrying"
+          :disabled="isSaving"
           data-testid="flow-editor-save"
+          :title="
+            $t(
+              dirty || !flowId
+                ? 'WHATSAPP_FLOWS.EDITOR.UNSAVED'
+                : 'WHATSAPP_FLOWS.EDITOR.SAVE_STATE'
+            )
+          "
           @click="save"
-        />
+        >
+          {{ $t('WHATSAPP_FLOWS.EDITOR.SAVE') }}
+          <span class="sr-only" data-testid="flow-save-state" role="status">
+            {{
+              $t(
+                dirty || !flowId
+                  ? 'WHATSAPP_FLOWS.EDITOR.UNSAVED'
+                  : 'WHATSAPP_FLOWS.EDITOR.SAVE_STATE'
+              )
+            }}
+          </span>
+        </Button>
         <Button
           v-if="hasCloud"
           type="button"
@@ -596,13 +737,65 @@ defineExpose({ save, requestLeave });
           sm
           icon="i-lucide-send"
           :label="$t('WHATSAPP_FLOWS.META.PUBLISH')"
-          :disabled="metaBlocked || isPublishing || isTrying"
+          :disabled="metaBlocked || isPublishing"
           :title="metaHint"
           data-testid="flow-publish-open"
           @click="openPublish"
         />
       </div>
     </header>
+
+    <div
+      class="flex shrink-0 flex-wrap items-center gap-2 text-xs text-n-slate-11"
+      role="status"
+      data-testid="flow-validation-state"
+    >
+      {{ $t(`WHATSAPP_FLOWS.EDITOR.VALIDATION.${validationState}`) }}
+      <Button
+        v-if="validationState === 'failed'"
+        intent="tertiary"
+        sm
+        :label="$t('WHATSAPP_FLOWS.EDITOR.RETRY_VALIDATION')"
+        @click="check"
+      />
+    </div>
+
+    <div
+      v-if="!isDesktop"
+      class="flex flex-wrap items-center gap-2"
+      data-testid="flow-mobile-toolbar"
+    >
+      <ComboBox
+        :model-value="currentScreen"
+        :options="
+          definition.screens.map((item, index) => ({
+            value: index,
+            label: `${index + 1}. ${item.title}`,
+          }))
+        "
+        :aria-label="$t('WHATSAPP_FLOWS.EDITOR.SCREENS')"
+        :allow-deselect="false"
+        class="flex-1 min-w-0"
+        data-testid="flow-screen-picker"
+        @update:model-value="goToScreen"
+      />
+      <Button
+        intent="secondary"
+        sm
+        icon="i-lucide-layers"
+        :label="$t('WHATSAPP_FLOWS.EDITOR.SCREENS')"
+        data-testid="flow-structure-open"
+        @click="structureDrawer.open()"
+      />
+      <Button
+        intent="secondary"
+        sm
+        icon="i-lucide-settings"
+        :label="$t('WHATSAPP_FLOWS.EDITOR.PROPERTIES')"
+        data-testid="flow-properties-open"
+        @click="propertiesDrawer.open()"
+      />
+    </div>
 
     <Dialog
       ref="leaveDialog"
@@ -633,6 +826,43 @@ defineExpose({ save, requestLeave });
       @retry="retryPublish"
     />
     <FlowTestDialog ref="testDialog" :wabas="metaWabas" :send="sendTest" />
+    <Dialog
+      ref="previewDialog"
+      width="sm"
+      :aria-label="$t('WHATSAPP_FLOWS.EDITOR.ACTION_TRY')"
+      :show-cancel-button="false"
+      :show-confirm-button="false"
+      data-testid="flow-try-dialog"
+    >
+      <div
+        class="flex flex-col gap-2 min-w-0 [dialog:has(&)]:!w-fit [dialog:has(&)]:!max-w-[calc(100vw-3rem)] [dialog:has(&)]:!bg-transparent [dialog:has(&)]:!shadow-none [dialog:has(&)>div>form]:!p-0 [dialog:has(&)>div>form]:!gap-0 [dialog:has(&)>div>form]:!bg-transparent [dialog:has(&)>div>form]:!shadow-none [dialog:has(&)>div>form]:!backdrop-blur-none [dialog:has(&)>div>form>div:last-child]:hidden"
+      >
+        <FlowPhoneSimulator
+          ref="previewSimulator"
+          :definition="definition"
+          phone-only
+          @complete="previewDialog.close()"
+        />
+        <div class="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            intent="secondary"
+            sm
+            :label="$t('WHATSAPP_FLOWS.SIMULATOR.RESET_PREVIEW')"
+            data-testid="flow-try-reset"
+            @click="previewSimulator.reset()"
+          />
+          <Button
+            type="button"
+            intent="secondary"
+            sm
+            :label="$t('WHATSAPP_FLOWS.META.CLOSE')"
+            data-testid="flow-try-close"
+            @click="previewDialog.close()"
+          />
+        </div>
+      </div>
+    </Dialog>
 
     <Dialog
       ref="jsonDialog"
@@ -673,164 +903,138 @@ defineExpose({ save, requestLeave });
       </template>
     </Dialog>
 
+    <!-- Transfer 10% of the previous center track to the inspector; keep tree and both gaps. -->
     <div
-      class="grid items-start gap-4 min-[1200px]:grid-cols-[15rem_minmax(18rem,1fr)_20rem] min-[1440px]:grid-cols-[17rem_minmax(20rem,1fr)_23rem]"
+      class="grid min-h-0 items-start gap-3 [--flow-tree-width:16rem] [--flow-inspector-base:19rem] [--flow-layout-gaps:1.5rem] [--flow-canvas-share:0.9] min-[1200px]:flex-1 min-[1200px]:items-stretch min-[1200px]:grid-cols-[var(--flow-tree-width)_calc((100%-var(--flow-tree-width)-var(--flow-inspector-base)-var(--flow-layout-gaps))*var(--flow-canvas-share))_minmax(0,1fr)] min-[1440px]:[--flow-tree-width:17rem] min-[1440px]:[--flow-inspector-base:21rem]"
+      data-testid="flow-workspace"
     >
-      <FlowStructurePanel
-        ref="structurePanel"
-        :screens="definition.screens"
-        :screen-index="currentScreen"
-        :selected="selected"
-        :block-key="blockKey"
-        :inert="isTrying"
-        class="min-w-0 min-[1200px]:max-h-[calc(100dvh-12rem)] min-[1200px]:overflow-y-auto"
-        :class="isTrying ? 'hidden opacity-50 min-[1200px]:flex' : ''"
-        @select-screen="goToScreen"
-        @add-screen="addScreen"
-        @rename-screen="renameScreen"
-        @remove-screen="removeScreen"
-        @reorder-screens="reorderScreens"
-        @select-block="selected = $event"
-        @add-block="addBlock"
-        @remove-block="removeBlock"
-        @reorder-blocks="reorderBlocks"
-      />
-
-      <div class="grid min-w-0 gap-4">
-        <FlowPhoneSimulator
-          v-if="isTrying"
-          :definition="definition"
-          :flow-name="name"
-          :attributes="attributes"
-          @edit="isTrying = false"
+      <FlowEditorPanel
+        ref="structureDrawer"
+        :desktop="isDesktop"
+        :title="$t('WHATSAPP_FLOWS.EDITOR.SCREENS')"
+      >
+        <FlowStructurePanel
+          ref="structurePanel"
+          :screens="definition.screens"
+          :screen-index="currentScreen"
+          :selected="selected"
+          :block-key="blockKey"
+          @select-screen="goToScreen"
+          @add-screen="addScreen"
+          @rename-screen="renameScreen"
+          @duplicate-screen="duplicateScreen"
+          @remove-screen="removeScreen"
+          @reorder-screens="reorderScreens"
+          @select-block="selectBlock"
+          @duplicate-block="duplicateBlock"
+          @move-block="moveBlock"
+          @add-block="addBlock"
+          @remove-block="removeBlock"
+          @reorder-blocks="reorderBlocks"
         />
+      </FlowEditorPanel>
+
+      <div
+        class="flex min-w-0 min-h-0 flex-col gap-3 rounded-xl bg-n-alpha-1 p-3 min-[1200px]:overflow-y-auto"
+        data-testid="flow-canvas-scroll"
+      >
         <FlowPhoneCanvas
-          v-else
           :definition="definition"
           :screen-index="currentScreen"
           :selected="selected"
-          @select="selected = $event"
+          @select="selectBlock"
         />
       </div>
 
-      <aside
-        class="flex flex-col min-w-0 gap-5 ps-4 border-s border-n-weak min-[1200px]:max-h-[calc(100dvh-12rem)] min-[1200px]:overflow-y-auto"
-        data-testid="flow-properties"
-        :inert="isTrying"
-        :class="isTrying ? 'hidden opacity-50 min-[1200px]:flex' : ''"
+      <FlowEditorPanel
+        ref="propertiesDrawer"
+        :desktop="isDesktop"
+        :title="$t('WHATSAPP_FLOWS.EDITOR.PROPERTIES')"
       >
-        <div
-          v-if="block"
-          class="grid gap-3 grid-cols-[minmax(0,1fr)]"
-          data-testid="flow-block-props"
-        >
-          <h2
-            class="m-0 text-xs font-semibold tracking-wider uppercase text-n-slate-11"
+        <div class="flex min-w-0 flex-col gap-5" data-testid="flow-properties">
+          <div
+            v-if="block"
+            class="grid gap-3 grid-cols-[minmax(0,1fr)]"
+            data-testid="flow-block-props"
           >
-            {{
-              $t('WHATSAPP_FLOWS.EDITOR.FIELD_PROPS', {
-                name: $t(`WHATSAPP_FLOWS.BLOCKS.${block.type}`),
-              })
-            }}
-          </h2>
-          <FlowBlockEditor
-            :key="blockKey(block)"
-            :model-value="block"
-            :attributes="attributes"
-            :definition="definition"
-            :screen-index="currentScreen"
-            :block-index="selected"
-            :errors="grouped.block[`${currentScreen}.${selected}`] || []"
-            @update:model-value="updateBlock"
-          />
-        </div>
-
-        <div
-          v-else
-          class="grid gap-3 grid-cols-[minmax(0,1fr)]"
-          data-testid="flow-form-props"
-        >
-          <ul
-            v-if="grouped.form.length"
-            class="grid gap-1 m-0 text-xs list-none text-n-ruby-11"
-          >
-            <li v-for="error in grouped.form" :key="error.code">
-              {{ errorText(error) }}
-            </li>
-          </ul>
-          <p class="m-0 text-sm text-n-slate-11">
-            {{ $t('WHATSAPP_FLOWS.EDITOR.PICK_HINT') }}
-          </p>
-        </div>
-        <details v-if="!block" open class="group" data-testid="flow-settings">
-          <summary
-            class="flex items-center justify-between text-sm font-medium cursor-pointer text-n-slate-12"
-          >
-            {{ $t('WHATSAPP_FLOWS.EDITOR.FLOW_PROPS') }}
-            <span class="i-lucide-chevron-down size-4 group-open:rotate-180" />
-          </summary>
-          <div class="grid gap-2 mt-3" data-testid="flow-editor-category">
-            <label for="flow-category" class="text-sm text-n-slate-12">{{
-              $t('WHATSAPP_FLOWS.NEW.CATEGORIES')
-            }}</label>
-            <ComboBox
-              id="flow-category"
-              v-model="categories"
-              multiple
-              teleport
-              :options="categoryOptions"
-              :aria-label="$t('WHATSAPP_FLOWS.NEW.CATEGORIES')"
-              :placeholder="$t('WHATSAPP_FLOWS.EDITOR.CATEGORY')"
-              data-testid="flow-category-select"
-              :disabled="isTrying"
+            <h2
+              class="m-0 text-xs font-semibold tracking-wider uppercase text-n-slate-11"
+            >
+              {{
+                $t('WHATSAPP_FLOWS.EDITOR.FIELD_PROPS', {
+                  name: $t(`WHATSAPP_FLOWS.BLOCKS.${block.type}`),
+                })
+              }}
+            </h2>
+            <FlowBlockEditor
+              :key="blockKey(block)"
+              :model-value="block"
+              :definition="definition"
+              :screen-index="currentScreen"
+              :block-index="selected"
+              :errors="grouped.block[`${currentScreen}.${selected}`] || []"
+              @update:model-value="updateBlock"
             />
-            <p class="m-0 text-xs text-n-slate-11">
-              {{ $t('WHATSAPP_FLOWS.NEW.CATEGORIES_HINT') }}
-            </p>
           </div>
-        </details>
-        <div
-          v-if="screen && !block"
-          class="grid gap-3 grid-cols-[minmax(0,1fr)]"
-        >
-          <h2
-            class="m-0 text-xs font-semibold tracking-wider uppercase text-n-slate-11"
+
+          <div
+            v-else-if="grouped.form.length"
+            class="grid gap-3 grid-cols-[minmax(0,1fr)]"
+            data-testid="flow-form-props"
           >
-            {{ $t('WHATSAPP_FLOWS.EDITOR.SCREEN_PROPS') }}
-          </h2>
-          <Input
-            ref="screenTitleInput"
-            v-model="screen.title"
-            size="sm"
-            :label="$t('WHATSAPP_FLOWS.EDITOR.SCREEN_TITLE')"
-            :max-length="LIMITS.screenTitle"
-            data-testid="flow-screen-title"
-            @update:model-value="touch(`screens.${currentScreen}.title`)"
-          />
-          <Input
-            v-model="screen.button"
-            size="sm"
-            :label="$t('WHATSAPP_FLOWS.EDITOR.BUTTON')"
-            :placeholder="
-              currentScreen === definition.screens.length - 1
-                ? $t('WHATSAPP_FLOWS.EDITOR.BUTTON_LAST')
-                : $t('WHATSAPP_FLOWS.EDITOR.BUTTON_NEXT')
-            "
-            :max-length="LIMITS.footer"
-            data-testid="flow-screen-button"
-            @update:model-value="touch(`screens.${currentScreen}.button`)"
-          />
-          <ul
-            v-if="screenErrors"
-            class="grid gap-1 m-0 text-xs list-none text-n-ruby-11"
-            data-testid="flow-screen-errors"
+            <ul
+              v-if="grouped.form.length"
+              class="grid gap-1 m-0 px-3 py-2 text-xs list-none text-n-ruby-11"
+            >
+              <li v-for="error in grouped.form" :key="error.code">
+                {{ errorText(error) }}
+              </li>
+            </ul>
+          </div>
+
+          <div
+            v-if="screen && !block"
+            class="grid gap-3 grid-cols-[minmax(0,1fr)]"
           >
-            <li v-for="error in screenErrors" :key="error.code">
-              {{ errorText(error) }}
-            </li>
-          </ul>
+            <h2
+              class="m-0 text-xs font-semibold tracking-wider uppercase text-n-slate-11"
+            >
+              {{ $t('WHATSAPP_FLOWS.EDITOR.SCREEN_PROPS') }}
+            </h2>
+            <Input
+              ref="screenTitleInput"
+              v-model="screen.title"
+              size="sm"
+              :label="$t('WHATSAPP_FLOWS.EDITOR.SCREEN_TITLE')"
+              :max-length="LIMITS.screenTitle"
+              data-testid="flow-screen-title"
+              @update:model-value="touch(`screens.${currentScreen}.title`)"
+            />
+            <Input
+              v-model="screen.button"
+              size="sm"
+              :label="$t('WHATSAPP_FLOWS.EDITOR.BUTTON')"
+              :placeholder="
+                currentScreen === definition.screens.length - 1
+                  ? $t('WHATSAPP_FLOWS.EDITOR.BUTTON_LAST')
+                  : $t('WHATSAPP_FLOWS.EDITOR.BUTTON_NEXT')
+              "
+              :max-length="LIMITS.footer"
+              data-testid="flow-screen-button"
+              @update:model-value="touch(`screens.${currentScreen}.button`)"
+            />
+            <ul
+              v-if="screenErrors"
+              class="grid gap-1 m-0 px-3 py-2 text-xs list-none text-n-ruby-11"
+              data-testid="flow-screen-errors"
+            >
+              <li v-for="error in screenErrors" :key="error.code">
+                {{ errorText(error) }}
+              </li>
+            </ul>
+          </div>
         </div>
-      </aside>
+      </FlowEditorPanel>
     </div>
   </div>
 </template>

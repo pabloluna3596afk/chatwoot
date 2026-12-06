@@ -34,6 +34,7 @@
       "EDIT": "Editar",
       "TRY": "Probar",
       "RESET": "Reiniciar",
+      "RESET_PREVIEW": "Reiniciar vista previa",
       "BACK_TO_EDIT": "Volver a editar",
       "NOTE": "Simulación: WhatsApp puede verse distinto",
       "RESULT": "Resultado de la prueba",
@@ -52,7 +53,9 @@
         "EMAIL": "Introduce un correo válido",
         "NUMBER": "Introduce un número válido",
         "SELECTION": "Revisa la cantidad de opciones o archivos seleccionados"
-      }
+      },
+      "FILE_NAME": "Nombre del archivo simulado",
+      "FILE_DIALOG_HINT": "Añade una respuesta de prueba local. No se sube ni se envía ningún archivo."
     },
     "PREVIEW": {
       "PICK_ONE": "Elegir una opción ▾",
@@ -148,7 +151,7 @@
       "TAB_HINT": "Arrastra una pantalla para reordenarla, o selecciónala y pulsa Alt + ← o Alt + →.",
       "TAB_MOVED": "Pantalla movida a la posición {n} de {total}.",
       "JSON_TITLE": "JSON de Meta",
-      "JSON_DESCRIPTION": "Este es el JSON que recibirá Meta para este Flow.",
+      "JSON_DESCRIPTION": "JSON del Flow exportado para Meta. Solo lectura; puedes copiarlo.",
       "JSON_COPY": "Copiar",
       "JSON_COPIED": "Copiado",
       "JSON_CLOSE": "Cerrar",
@@ -242,6 +245,8 @@
       "REMOVE_BLOCK_DESCRIPTION": "Se quitarán este bloque y su configuración.",
       "DRAG_HINT": "Haz clic en un bloque para añadirlo o arrástralo al teléfono.",
       "DRAG_BLOCK": "Arrastrar para reordenar el bloque",
+      "SAVE_CRM": "Guardar respuesta en CRM",
+      "CONDITIONS": "Condiciones",
       "BASIC_SETTINGS": "Ajustes básicos",
       "HELPER": "Texto de ayuda",
       "HAS_CONDITION": "Con condición",
@@ -252,7 +257,31 @@
       "SCREEN_FIELDS": "Bloques de esta pantalla",
       "NO_FIELDS": "Esta pantalla aún no tiene bloques.",
       "CATALOG_HINT": "Elige contenido, una pregunta o un archivo para añadir a esta pantalla.",
-      "ACTIONS_FOR": "Acciones de {name}"
+      "ACTIONS_FOR": "Acciones de {name}",
+      "EDIT_NAME": "Editar nombre del Flow",
+      "EDIT_SCREEN": "Editar pantalla",
+      "TOGGLE_SCREEN": "Mostrar u ocultar bloques de {name}",
+      "BLOCK_COUNT": "Bloques: {n}",
+      "ADD_SCREEN_DESCRIPTION": "Pon un nombre a la nueva pantalla vacía. Seguirá el orden actual.",
+      "PROPERTIES": "Propiedades",
+      "SEARCH_BLOCKS": "Buscar entre 13 tipos de bloque",
+      "NO_BLOCKS_FOUND": "No hay bloques coincidentes.",
+      "DUPLICATE_SCREEN": "Duplicar pantalla",
+      "DUPLICATE_BLOCK": "Duplicar bloque",
+      "MOVE_TO_SCREEN": "Mover a otra pantalla",
+      "MOVE_CONDITION_HINT": "Las condiciones necesitan una respuesta anterior. Revisa la validación después de mover un bloque.",
+      "SCREEN_POSITION": "Pantalla {n} de {total}",
+      "LOCAL_ONLY": "Simulación local: no se envían mensajes ni se escriben datos en el CRM.",
+      "VALIDATION_FAILED": "No se pudo validar. Reintenta antes de usar las acciones de Meta.",
+      "RETRY_VALIDATION": "Reintentar validación",
+      "JSON_COPY_ERROR": "No se pudo copiar el JSON. Reinténtalo.",
+      "VALIDATION": {
+        "checking": "Revisando los cambios actuales…",
+        "valid": "Cambios actuales validados",
+        "invalid": "Revisa los errores antes de usar las acciones de Meta",
+        "failed": "No se pudieron validar los cambios actuales"
+      },
+      "DEFAULT_SCREEN_TITLE": "Pantalla {n}"
     },
     "ERRORS": {
       "screens_required": "Añade al menos una pantalla.",

@@ -86,8 +86,8 @@ describe('FlowPhoneCanvas', () => {
     expect(wrapper.find('[data-testid="flow-canvas-remove"]').exists()).toBe(
       false
     );
-    expect(wrapper.findAll('h3')).toHaveLength(1);
-    expect(wrapper.get('h3').text()).toBe('Tu cita');
+    expect(wrapper.findAll('h2')).toHaveLength(1);
+    expect(wrapper.get('h2').text()).toBe('Tu cita');
     const selected = wrapper.findAll('[data-testid="flow-canvas-block"]')[1];
     expect(selected.classes()).toContain('border-n-brand');
     expect(selected.classes()).not.toContain('bg-n-brand/10');

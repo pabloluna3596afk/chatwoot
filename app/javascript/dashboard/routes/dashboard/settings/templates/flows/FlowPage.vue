@@ -78,10 +78,10 @@ watch(() => [route.name, route.params.flowId], load, { immediate: true });
 
 <template>
   <div
-    class="flex flex-col w-full h-full px-4 pt-4 pb-5 overflow-auto bg-n-surface-1"
+    class="flex flex-col w-full h-full min-h-0 p-3 overflow-y-auto min-[1200px]:overflow-hidden bg-n-surface-1"
     data-testid="flow-page"
   >
-    <div class="w-full mx-auto max-w-[100rem]">
+    <div class="w-full min-h-0 min-[1200px]:h-full mx-auto max-w-[100rem]">
       <FlowNewDialog ref="newDialog" @create="onCreated" @cancel="toList" />
       <FlowBuilderPage
         v-if="flow"

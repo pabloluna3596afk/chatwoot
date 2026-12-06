@@ -14,8 +14,8 @@ const SidePanelStub = {
   methods: { open: vi.fn(), close: vi.fn() },
 };
 const SimulatorStub = {
-  props: ['definition', 'flowName', 'attributes'],
-  template: '<div data-testid="simulator">{{ flowName }}</div>',
+  props: ['definition'],
+  template: '<div data-testid="simulator" />',
 };
 const flow = { id: 4, name: 'Registro', definition: { screens: [] } };
 
@@ -45,7 +45,12 @@ describe('FlowPreviewDrawer', () => {
     await wrapper.vm.open({ id: 4, name: 'Registro' });
     await flushPromises();
     expect(WhatsappFlowsAPI.show).toHaveBeenCalledWith(4);
-    expect(wrapper.get('[data-testid="simulator"]').text()).toBe('Registro');
+    expect(wrapper.findComponent(SimulatorStub).props('definition')).toEqual(
+      flow.definition
+    );
+    const close = vi.spyOn(wrapper.findComponent(SidePanelStub).vm, 'close');
+    wrapper.findComponent(SimulatorStub).vm.$emit('complete');
+    expect(close).toHaveBeenCalledOnce();
   });
 
   it('says so when the Flow cannot be loaded and does not draw the phone', async () => {

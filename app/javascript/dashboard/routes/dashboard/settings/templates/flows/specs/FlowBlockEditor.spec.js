@@ -5,6 +5,7 @@ let accountId = 500;
 import { flushPromises, mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
 import FlowBlockEditor from '../FlowBlockEditor.vue';
+import FilterSelect from 'dashboard/components-next/filter/inputs/FilterSelect.vue';
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key, te: () => false }),
@@ -97,6 +98,19 @@ const mountBlock = (
       ],
       mocks: { $t: key => key },
       stubs: {
+        Dialog: {
+          data: () => ({ isOpen: false }),
+          methods: {
+            open() {
+              this.isOpen = true;
+            },
+            close() {
+              this.isOpen = false;
+            },
+          },
+          template:
+            '<div v-if="isOpen"><slot /><button data-testid="option-confirm" @click="$emit(\'confirm\')" /></div>',
+        },
         Teleport: true,
         AddAttribute: {
           name: 'AddAttribute',
@@ -318,7 +332,13 @@ describe('FlowBlockEditor', () => {
     });
 
     await wrapper.get('[data-testid="flow-option-add"]').trigger('click');
+    expect(lastUpdate(wrapper).options).toHaveLength(2);
+    await wrapper
+      .get('[data-testid="flow-new-option-title"] input')
+      .setValue('Another choice');
+    await wrapper.get('[data-testid="option-confirm"]').trigger('click');
     expect(lastUpdate(wrapper).options).toHaveLength(3);
+    expect(lastUpdate(wrapper).options[2].title).toBe('Another choice');
   });
 
   it('commits a key rename once after typing finishes, even through a duplicate intermediate value', async () => {
@@ -439,6 +459,17 @@ describe('FlowBlockEditor', () => {
         },
       });
 
+      const operator = wrapper.findComponent(FilterSelect);
+      expect(operator.props('options').map(option => option.value)).toEqual([
+        'equals',
+        'not_equals',
+      ]);
+      operator.vm.$emit('update:modelValue', 'not_equals');
+      expect(lastUpdate(wrapper).visible_when).toEqual({
+        key: 'tipo',
+        op: 'not_equals',
+        value: 'a',
+      });
       expect(
         comboOf(wrapper, 'flow-show-value')
           .props('options')
@@ -512,13 +543,18 @@ describe('FlowBlockEditor', () => {
         save_to: { target: 'contact.email' },
       },
     });
-    const advanced = wrapper.get('[data-testid="flow-advanced-settings"]');
-    expect(advanced.attributes('open')).toBeDefined();
-    advanced.element.open = false;
-    expect(advanced.get('summary').text()).toContain(
+    const condition = wrapper.get('[data-testid="flow-condition-settings"]');
+    const destination = wrapper.get(
+      '[data-testid="flow-destination-settings"]'
+    );
+    expect(condition.attributes('open')).toBeDefined();
+    expect(destination.attributes('open')).toBeDefined();
+    condition.element.open = false;
+    destination.element.open = false;
+    expect(condition.get('summary').text()).toContain(
       'WHATSAPP_FLOWS.EDITOR.HAS_CONDITION'
     );
-    expect(advanced.get('summary').text()).toContain(
+    expect(destination.get('summary').text()).toContain(
       'WHATSAPP_FLOWS.EDITOR.HAS_DESTINATION'
     );
     await wrapper.setProps({
@@ -526,6 +562,9 @@ describe('FlowBlockEditor', () => {
         { code: 'key_duplicate', path: 'screens.0.blocks.0.key', details: {} },
       ],
     });
+    expect(
+      wrapper.get('[data-testid="flow-advanced-settings"]').attributes('open')
+    ).toBeDefined();
     expect(errors.text()).toContain('key_duplicate');
     wrapper.unmount();
   });

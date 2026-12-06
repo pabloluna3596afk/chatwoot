@@ -100,6 +100,7 @@ export const CATEGORIES = [
 ];
 
 export const LIMITS = {
+  screens: 20,
   screenTitle: 30,
   footer: 35,
   heading: 80,
@@ -167,8 +168,10 @@ export const uniqueKey = (base, taken) => {
   const root = slugify(base) || 'campo';
   if (!taken.includes(root)) return root;
   let counter = 2;
-  while (taken.includes(`${root}_${counter}`)) counter += 1;
-  return `${root}_${counter}`;
+  const candidate = () =>
+    `${root.slice(0, 40 - String(counter).length - 1)}_${counter}`;
+  while (taken.includes(candidate())) counter += 1;
+  return candidate();
 };
 
 const takenKeys = definition => fieldsOf(definition).map(field => field.key);
@@ -198,6 +201,26 @@ export const newScreen = (number, button = '') => ({
   button,
   blocks: [],
 });
+
+// Copies keep independent answer keys; conditions within the copy follow the copied answers.
+export const duplicateBlocks = (blocks, definition) => {
+  const copies = JSON.parse(JSON.stringify(blocks));
+  const taken = takenKeys(definition);
+  const renamed = new Map();
+  copies.filter(isAnswer).forEach(block => {
+    delete block.save_to;
+    const previous = block.key;
+    block.key = uniqueKey(previous, taken);
+    taken.push(block.key);
+    renamed.set(previous, block.key);
+  });
+  copies.forEach(block => {
+    const condition = block.visible_when;
+    if (condition && renamed.has(condition.key))
+      condition.key = renamed.get(condition.key);
+  });
+  return copies;
+};
 
 export const newOption = block => {
   const taken = (block.options || []).map(option => option.id);
